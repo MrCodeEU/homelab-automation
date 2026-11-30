@@ -151,7 +151,7 @@ unraid_backup_excluded:
   - path: /mnt/user/isos
     reason: "installer ISOs, re-downloadable"
   - path: /mnt/user/opencloud
-    reason: "on-hold test deployment (see project memory), not source data yet"
+    reason: "test deployments only: uploader-test/ is the 2026-11 phone-upload test (catalog entry opencloud), the rest is the old 2026-09 rig; no source data yet"
   - path: /mnt/user/photorec-recovery
     reason: "empty - vestigial share from the 2026-07-31 recovery incident"
   - path: /mnt/user/system
@@ -1056,16 +1056,19 @@ services_catalog:
     caddy_auth: authelia
 
   - name: opencloud
-    # Disabled 2026-11-22 (owner): the migration is on hold and nothing
-    # listens on 9200, so files.mljr.eu only answered 502; Tailscale, its
-    # only path, goes in Phase 5.
-    enabled: false
-    managed: false
+    # Phone-upload test instance (2026-11-30), first step towards replacing
+    # Nextcloud: docs/OPENCLOUD_UPLOAD_TEST.md. Public without Authelia on
+    # purpose: the mobile apps log in with OpenCloud's own IDP. Test data
+    # only, under /mnt/user/opencloud/uploader-test (not backed up). The old
+    # hand-made rig (Unraid compose.manager project, 7.0.0) is not used.
+    enabled: true
+    managed: true
     domain: "files.mljr.eu"
     port: 9200
     host: nas
-    description: "OpenCloud server"
-    icon: "mdi:cloud"
+    ziti_via_caddy: true
+    description: "OpenCloud (upload test)"
+    icon: "mdi:cloud-upload"
     monitor: false
 
   - name: test-ocis

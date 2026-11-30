@@ -1,0 +1,116 @@
+# OpenCloud on nas as a phone-upload test instance (files.mljr.eu), the first
+# step towards replacing Nextcloud. Plan and test: docs/OPENCLOUD_UPLOAD_TEST.md.
+#
+# Public on purpose: phones upload from anywhere (family outside the home
+# network has no Ziti). Caddy on mljr reaches it over Ziti. No Authelia in
+# front: the mobile apps cannot pass forward-auth, OpenCloud's own IDP does
+# the login for this test.
+#
+# Storage is PosixFS (the 9.x default): files are plain files on disk, the
+# personal space of user <name> is data/storage/users/users/<name>/. That is
+# the folder auto-media-sort can watch later (extra_upload_dirs).
+# STORAGE_USERS_POSIX_WATCH_FS stays false: OpenCloud then runs no
+# inotifywait over the share (the 2026-09 test hung shfs with one).
+#
+# Everything lives in /mnt/user/opencloud/uploader-test, a share that is
+# deliberately not backed up (unraid_backup_excluded_paths). Test data only.
+services:
+  # Creates the bind-mount folders owned by nobody:users (99:100), the
+  # Unraid default that auto-media-sort also runs as. Docker would create
+  # them as root, and OpenCloud runs unprivileged.
+  opencloud-init:
+    image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+    container_name: opencloud-init
+    network_mode: none
+    restart: "no"
+    command: ["sh", "-c", "mkdir -p /srv/config /srv/data && chown 99:100 /srv /srv/config /srv/data"]
+    volumes:
+      - /mnt/user/opencloud/uploader-test:/srv
+
+  opencloud:
+    image: opencloudeu/opencloud:9.1.1
+    container_name: opencloud
+    user: "99:100"
+    restart: unless-stopped
+    depends_on:
+      opencloud-init:
+        condition: service_completed_successfully
+      opencloud-thumbnails:
+        condition: service_healthy
+    networks:
+      - default
+      - opencloud-thumbnails
+    # `opencloud init` writes opencloud.yaml with random secrets on the first
+    # start and prints the generated admin password once (docker logs
+    # opencloud); it fails on later starts because the file exists.
+    entrypoint: ["/bin/sh"]
+    command: ["-c", "opencloud init || true; opencloud server"]
+    ports:
+      # nas's Ziti router (host network) dials it on loopback.
+      - "${BIND_ADDR:-127.0.0.1}:9200:9200"
+    environment:
+      TZ: ${TZ:-Europe/Vienna}
+      OC_URL: https://files.${DOMAIN:-mljr.eu}
+      OC_LOG_LEVEL: info
+      # Caddy terminates TLS; plain HTTP between Caddy (over Ziti) and here.
+      PROXY_TLS: "false"
+      OC_INSECURE: "false"
+      PROXY_ENABLE_BASIC_AUTH: "false"
+      IDM_CREATE_DEMO_USERS: "false"
+      FRONTEND_CHECK_FOR_UPDATES: "false"
+      OC_DEFAULT_LANGUAGE: de
+      # Personal spaces by username instead of user UUID, so the folder on
+      # disk is predictable for the upload check and for auto-media-sort.
+      STORAGE_USERS_POSIX_PERSONAL_SPACE_PATH_TEMPLATE: "users/{{.User.Username}}"
+      STORAGE_USERS_POSIX_WATCH_FS: "false"
+      # Thumbnails come from the separate container below (9.x push-based
+      # thumbnailer): untrusted images are decoded without access to config,
+      # secrets or data.
+      OC_EXCLUDE_RUN_SERVICES: thumbnails
+      WEBDAV_THUMBNAILS_GENERATOR_URL: http://opencloud-thumbnails:9186
+    volumes:
+      - /mnt/user/opencloud/uploader-test/config:/etc/opencloud
+      - /mnt/user/opencloud/uploader-test/data:/var/lib/opencloud
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "2"
+
+  opencloud-thumbnails:
+    # Same image and tag as opencloud; keep both in sync.
+    image: opencloudeu/opencloud:9.1.1
+    container_name: opencloud-thumbnails
+    user: "99:100"
+    restart: unless-stopped
+    command: ["thumbnails", "server"]
+    environment:
+      THUMBNAILS_HTTP_ADDR: 0.0.0.0:9186
+      # Found through WEBDAV_THUMBNAILS_GENERATOR_URL, no registry needed.
+      MICRO_REGISTRY: memory
+      OC_LOG_LEVEL: info
+    # No published port, internal network only: the resizer has no auth.
+    networks:
+      - opencloud-thumbnails
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "opencloud", "thumbnails", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+networks:
+  opencloud-thumbnails:
+    internal: true
