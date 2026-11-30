@@ -19,5 +19,6 @@ whitelist:
     # of files that have none and sent 404 bursts that read as probing
     # (opencloud-eu/ios#72, fixed in app 1.2.4; kept while testing from
     # hotspot and family IPs, which the home allowlist does not cover).
-    # Only preview 404s; everything else on files.mljr.eu still counts.
-    - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'files.mljr.eu' && evt.Meta.http_status == '404' && evt.Meta.http_verb == 'GET' && evt.Meta.http_path contains 'preview=1'"
+    # Only preview 404s on WebDAV file paths (anchored, so a scanner cannot
+    # hide a probe by adding ?preview=1); everything else still counts.
+    - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'files.mljr.eu' && evt.Meta.http_status == '404' && evt.Meta.http_verb == 'GET' && evt.Meta.http_path matches '^/(remote\\\\.php/)?dav/(spaces|files)/[^?]+\\\\?(.*&)?preview=1(&|$)'"

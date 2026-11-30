@@ -40,11 +40,12 @@ services:
     networks:
       - default
       - opencloud-thumbnails
-    # `opencloud init` writes opencloud.yaml with random secrets on the first
-    # start and prints the generated admin password once (docker logs
-    # opencloud); it fails on later starts because the file exists.
+    # `opencloud init` writes opencloud.yaml with random secrets and a
+    # generated admin password, on the first start only. Its output goes to
+    # config/init-admin.txt (mode 600), not to stdout: nas-alloy ships
+    # container logs to Loki.
     entrypoint: ["/bin/sh"]
-    command: ["-c", "opencloud init || true; opencloud server"]
+    command: ["-c", "[ -f /etc/opencloud/opencloud.yaml ] || (umask 077 && opencloud init > /etc/opencloud/init-admin.txt 2>&1); exec opencloud server"]
     ports:
       # nas's Ziti router (host network) dials it on loopback.
       - "${BIND_ADDR:-127.0.0.1}:9200:9200"
