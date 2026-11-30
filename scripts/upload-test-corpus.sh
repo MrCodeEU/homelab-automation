@@ -8,7 +8,8 @@
 #   --big     adds one ~2.2 GB video (multi-GB truncation,
 #             opencloud-eu/android#181). Takes a few minutes.
 #
-# Build a NEW corpus for every run, AFTER auto-upload is switched on in the
+# Build a NEW corpus for every run. If auto-upload is tested, build it AFTER
+# switching auto-upload on in the
 # app. Both apps only pick up media newer than a saved timestamp: iOS keeps
 # the creation date of the last uploaded asset and skips anything older,
 # Android skips files modified before its last sync. So capture dates here
@@ -128,4 +129,4 @@ done) > "$out/MANIFEST.tsv"
 count=$(wc -l < "$out/MANIFEST.tsv")
 bytes=$(awk -F'\t' '{s += $2} END {print s}' "$out/MANIFEST.tsv")
 echo "Run ${run}: ${count} files ($((bytes / 1024 / 1024)) MiB) in ${out}, manifest ${out}/MANIFEST.tsv"
-echo "Capture dates start $(stamp 0); import into the phone after auto-upload is on."
+echo "Capture dates start $(stamp 0) (the run sits at the top of the photo library)."
