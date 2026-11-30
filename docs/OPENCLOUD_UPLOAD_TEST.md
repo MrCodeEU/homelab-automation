@@ -60,7 +60,7 @@ must be built after switching it on.)
 On the workstation:
 
 ```bash
-scripts/upload-test-corpus.sh ~/upload-test/run1            # ~300 files, Wi-Fi runs
+scripts/upload-test-corpus.sh ~/upload-test/run1            # ~300 files, ~1.6 GB: Wi-Fi runs
 scripts/upload-test-corpus.sh ~/upload-test/run2 --small    # ~60 files, ~280 MB: hotspot / mobile data
 scripts/upload-test-corpus.sh ~/upload-test/run3 --big      # plus one ~2.2 GB video
 ```

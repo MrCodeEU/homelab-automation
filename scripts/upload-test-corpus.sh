@@ -3,7 +3,7 @@
 # and write MANIFEST.tsv (sha256, size, name) next to it.
 #
 # Usage: scripts/upload-test-corpus.sh OUTDIR [--small] [--big]
-#   (default) ~300 files, ~1 GB: the full volume run on Wi-Fi.
+#   (default) ~300 files, ~1.6 GB: the full volume run on Wi-Fi.
 #   --small   ~60 files, ~150 MB: hotspot and mobile-data runs.
 #   --big     adds one ~2.2 GB video (multi-GB truncation,
 #             opencloud-eu/android#181). Takes a few minutes.
