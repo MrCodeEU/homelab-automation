@@ -36,30 +36,31 @@ notices files that auto-media-sort moves away.
 
 ### App settings
 
-- iOS: give the app **full** photo library access (with partial access,
-  auto-upload breaks: opencloud-eu/ios#14). Turn on photo auto-upload into
-  one folder, for example `Photos`. If the app offers format options,
-  upload originals: no HEIC-to-JPEG conversion and no video re-encoding,
-  otherwise the hashes cannot match (converted files show as CHANGED).
-- Android: auto-upload for the camera folder into `Photos`.
+Uploads are picked by hand (select photos in the app's upload dialog),
+not auto-upload: only chosen photos go to the server.
+
+- Auto-upload stays **off** on both apps.
+- iOS: give the app **full** photo library access (partial access broke
+  photo uploads for others: opencloud-eu/ios#14). If the app offers
+  format options, upload originals: no HEIC-to-JPEG conversion and no
+  video re-encoding, otherwise the hashes cannot match (converted files
+  show as CHANGED).
 - Write down the app version, OS version and every upload setting.
 
 ## Test corpus
 
-**Build a new corpus for every run, after auto-upload is switched on in
-the app.** Both apps upload only media newer than a saved timestamp
-(checked in their sources): iOS skips assets whose creation date is not
-newer than the last uploaded one (`instantUploadPhotosAfter`), Android
-skips files modified before its last sync (`lastSyncTimestamp`). An old
-or reused corpus therefore uploads nothing, and deleting the server folder
-does not make the app send the same photos again. The generator sets
-capture dates just after "now" and gives each run its own file-name prefix
-(`IMG_<MMDDhhmm>_0001.jpg`) and content.
+Build a new corpus for every run. Each run gets its own file-name prefix
+(`IMG_<MMDDhhmm>_0001.jpg`) and content, so runs never mix up by name or
+hash, and its capture dates start at "now", so the run sits together at
+the top of the photo library and is easy to select. (If auto-upload is
+ever tested: both apps only pick up media newer than a saved timestamp,
+iOS `instantUploadPhotosAfter`, Android `lastSyncTimestamp`, so the corpus
+must be built after switching it on.)
 
 On the workstation:
 
 ```bash
-scripts/upload-test-corpus.sh ~/upload-test/run1            # ~300 files, Wi-Fi runs
+scripts/upload-test-corpus.sh ~/upload-test/run1            # ~300 files, ~1.6 GB: Wi-Fi runs
 scripts/upload-test-corpus.sh ~/upload-test/run2 --small    # ~60 files, ~280 MB: hotspot / mobile data
 scripts/upload-test-corpus.sh ~/upload-test/run3 --big      # plus one ~2.2 GB video
 ```
@@ -80,7 +81,8 @@ They are not in the manifest; they show up as EXTRA and are checked by eye
 
 ## Scenarios
 
-Each run: build a new corpus, import it, wait, verify. Between runs,
+Each run: build a new corpus, import it, select all of it in the app's
+upload dialog, wait, verify. Between runs,
 delete the previous run's media on the phone so the library stays small;
 the server folder can stay, files of other runs show up as EXTRA. After
 each run:
@@ -94,10 +96,10 @@ RENAMED, DUPLICATE, CHANGED (re-encoded or truncated), MISSING and EXTRA,
 plus the arrival window and MiB/s between the first and the last file.
 Exit code 1 means something is MISSING or CHANGED.
 
-1. **Volume.** Add the corpus to the photo library, open the app, let it
-   run in the foreground. Then upload `files/` by hand (multi-select from
-   the Files app / file manager) into a folder `Files`, and verify with
-   `--subdir Files`.
+1. **Volume.** Add the corpus to the photo library, select all of it in
+   the app's photo upload into `Photos`, keep the app in the foreground.
+   Then upload `files/` (multi-select from the Files app / file manager)
+   into a folder `Files`, and verify with `--subdir Files`.
 2. **Background and lock.** Start the volume run, then switch to another
    app for 5 minutes; then start again and lock the phone for 10 minutes.
    Note whether uploads keep going, pause and resume when the app opens,
