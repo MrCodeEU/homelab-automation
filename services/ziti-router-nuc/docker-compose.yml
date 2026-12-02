@@ -16,6 +16,16 @@ services:
     network_mode: host
     user: "2171:2171"
     command: run config.yml
+    # A/B test from 2026-12-02: router.ziti.mljr.eu has A and AAAA records,
+    # and this link to mljr was dialed over IPv6. Together with ugreen's
+    # (also IPv6) link, it missed heartbeats 150-530 times a day, stalling
+    # every nuc vhost for 10-47 s. nas dials over IPv4 and barely missed.
+    # Pinning the IPv4 address here forces an IPv4 link; ugreen stays on
+    # IPv6 as the control. If this link's misses stop, IPv6 is the cause:
+    # make it permanent (or fix the cause) and remove this note; if not,
+    # remove the pin.
+    extra_hosts:
+      - "router.ziti.mljr.eu:157.173.97.107"
     volumes:
       - ./data:/ziti-router
       - ./config.yml:/ziti-router/config.yml:ro
