@@ -84,6 +84,12 @@ services:
         max-file: "3"
 
   nocturne-gateway:
+    # Routes to nocturne-web keep the public Host header
+    # (RequestHeaderOriginalHost). nocturne-web derives its own origin from
+    # Host, not ORIGIN, since the 2026-11-28 image; with YARP's default
+    # (Host = nocturne-web:8000) SvelteKit's CSRF check rejects every
+    # remote-function POST, the login included, with 403 "Cross-site remote
+    # requests are forbidden".
     image: "mcr.microsoft.com/dotnet/nightly/yarp:2.3-preview"
     container_name: ${COMPOSE_PROJECT_NAME:-nocturne}-gateway
     restart: unless-stopped
@@ -110,10 +116,12 @@ services:
       REVERSEPROXY__ROUTES__route3__CLUSTERID: "cluster_nocturne-web"
       REVERSEPROXY__ROUTES__route3__TRANSFORMS__0__X-Forwarded: "Off"
       REVERSEPROXY__ROUTES__route3__TRANSFORMS__0__HeaderPrefix: "X-Forwarded-"
+      REVERSEPROXY__ROUTES__route3__TRANSFORMS__1__RequestHeaderOriginalHost: "true"
       REVERSEPROXY__ROUTES__route4__MATCH__PATH: "/auth/bot/{**catch-all}"
       REVERSEPROXY__ROUTES__route4__CLUSTERID: "cluster_nocturne-web"
       REVERSEPROXY__ROUTES__route4__TRANSFORMS__0__X-Forwarded: "Off"
       REVERSEPROXY__ROUTES__route4__TRANSFORMS__0__HeaderPrefix: "X-Forwarded-"
+      REVERSEPROXY__ROUTES__route4__TRANSFORMS__1__RequestHeaderOriginalHost: "true"
       REVERSEPROXY__ROUTES__route5__MATCH__PATH: "/scalar"
       REVERSEPROXY__ROUTES__route5__CLUSTERID: "cluster_nocturne-api"
       REVERSEPROXY__ROUTES__route5__TRANSFORMS__0__X-Forwarded: "Off"
@@ -143,6 +151,7 @@ services:
       REVERSEPROXY__ROUTES__route9__CLUSTERID: "cluster_nocturne-web"
       REVERSEPROXY__ROUTES__route9__TRANSFORMS__0__X-Forwarded: "Off"
       REVERSEPROXY__ROUTES__route9__TRANSFORMS__0__HeaderPrefix: "X-Forwarded-"
+      REVERSEPROXY__ROUTES__route9__TRANSFORMS__1__RequestHeaderOriginalHost: "true"
       REVERSEPROXY__CLUSTERS__cluster_nocturne-api__DESTINATIONS__destination1__ADDRESS: "http://nocturne-api:${NOCTURNE_API_PORT}"
       REVERSEPROXY__CLUSTERS__cluster_nocturne-web__DESTINATIONS__destination1__ADDRESS: "http://nocturne-web:8000"
       NOCTURNE_API_HTTP: "http://nocturne-api:${NOCTURNE_API_PORT}"
