@@ -66,8 +66,10 @@ owner on 2026-12-03). Immich 4xx responses still count.
 The profile `at_low_signal_alert_only` in `profiles.yaml` creates no
 decision for Austrian IPs on volume or 404 scenarios that ordinary app use
 trips: crawl-non_statics, probing, admin-interface and technology probing,
-dos-random-uri/bypass-cache, and the generic 401/403 brute-force
-scenarios. The alert is still recorded. Other scenarios (sensitive files,
+dos-random-uri/bypass-cache. The alert is still recorded. The generic
+401/403 brute-force scenarios ban AT for 15 min instead of 4h
+(`at_bruteforce_short_ban`): long enough to slow a credential guesser,
+short enough for an app retrying a stale token. Other scenarios (sensitive files,
 backdoors, CVE/vpatch, traversal, sqli/xss, ssh/mail brute force) still
 ban AT. A captcha would be softer than a ban, but neither bouncer supports
 captcha: caddy-crowdsec-bouncer and cs-firewall-bouncer both list it as
