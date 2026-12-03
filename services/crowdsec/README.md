@@ -56,6 +56,23 @@ Nextcloud client produces after uploads on `cloud.mljr.eu`: `GET
 /index.php/core/preview` (preview not generated yet) and `HEAD
 /remote.php/dav/files/` (upload target does not exist yet).
 
+Immich: successful (2xx/304) `/api/` responses on `immich.mljr.eu` are
+ignored. They need a valid session or API key, and bulk actions in the web
+UI fetch dozens of assets in seconds (http-crawl-non_statics banned the
+owner on 2026-12-03). Immich 4xx responses still count.
+
+## Austrian IPs: alert only for low-signal scenarios
+
+The profile `at_low_signal_alert_only` in `profiles.yaml` creates no
+decision for Austrian IPs on volume or 404 scenarios that ordinary app use
+trips: crawl-non_statics, probing, admin-interface and technology probing,
+dos-random-uri/bypass-cache, and the generic 401/403 brute-force
+scenarios. The alert is still recorded. Other scenarios (sensitive files,
+backdoors, CVE/vpatch, traversal, sqli/xss, ssh/mail brute force) still
+ban AT. A captcha would be softer than a ban, but neither bouncer supports
+captcha: caddy-crowdsec-bouncer and cs-firewall-bouncer both list it as
+unimplemented.
+
 ## Ban Duration
 
 `profiles.yaml` bans both IPs and ranges for a flat 4h. A progressive
