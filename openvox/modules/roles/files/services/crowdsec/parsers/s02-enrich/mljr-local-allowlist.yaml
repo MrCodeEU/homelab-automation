@@ -1,7 +1,7 @@
 name: mljr/local-allowlist
 description: "Ignore known app-specific false positives"
 whitelist:
-  reason: "Nocturne auth and Nextcloud/OpenCloud client preview/upload-check false positives are trusted"
+  reason: "Nocturne auth, authenticated Immich API calls and Nextcloud/OpenCloud client preview/upload-check false positives are trusted"
   # The home connection is not listed here: it changes, so home-ip sync
   # (roles::home_ip) keeps it in the centralized allowlist "home"
   # (cscli allowlists inspect home). Tailscale's 100.64.0.0/10 left with
@@ -15,6 +15,12 @@ whitelist:
     # http-admin-interface-probing and banned the uploader (2026-11-17).
     # Only these two 404s; other paths on cloud.mljr.eu still count.
     - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'cloud.mljr.eu' && evt.Meta.http_status == '404' && ((evt.Meta.http_verb == 'GET' && evt.Meta.http_path startsWith '/index.php/core/preview') || (evt.Meta.http_verb == 'HEAD' && evt.Meta.http_path startsWith '/remote.php/dav/files/'))"
+    # Immich: a successful /api/ response needs a valid session or API key
+    # (unauthenticated calls get 401), so 2xx/304 there is the owner's own
+    # web or mobile client, not a crawler. Bulk actions (e.g. copying GPS
+    # data to many photos) fetch dozens of assets in seconds and banned the
+    # owner via http-crawl-non_statics (2026-12-03). 4xx still counts.
+    - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'immich.mljr.eu' && evt.Meta.http_status in ['200', '204', '206', '304'] && evt.Meta.http_path startsWith '/api/'"
     # OpenCloud upload test on files.mljr.eu: the iOS app asked for previews
     # of files that have none and sent 404 bursts that read as probing
     # (opencloud-eu/ios#72, fixed in app 1.2.4; kept while testing from

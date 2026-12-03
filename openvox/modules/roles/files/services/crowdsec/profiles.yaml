@@ -10,6 +10,36 @@ filters:
 decisions: []
 on_success: break
 ---
+# Low-signal, volume/404 scenarios from Austrian IPs alert only, no ban.
+# The owner, family and their phones (mobile carriers, work networks) are
+# almost always in AT but outside the home allowlist, and these scenarios
+# fire on ordinary app use: 2026-12-03 an immich bulk geotag edit (43
+# authenticated GETs in 30 s, all 200) banned the owner's work IP via
+# http-crawl-non_statics; Nextcloud/OpenCloud apps trip http-probing with
+# 404 bursts. Neither bouncer can serve a captcha (caddy-crowdsec-bouncer
+# and cs-firewall-bouncer both list it as unimplemented), so alert-only is
+# the soft option. Alerts still show in cscli/web UI/healthreport.
+# High-signal scenarios (sensitive files, backdoors, CVE/vpatch, path
+# traversal, sqli/xss, ssh/mail brute force) still ban AT like anywhere else.
+name: at_low_signal_alert_only
+filters:
+ - Alert.GetScope() == "Ip" && Alert.Source.Cn == "AT" && Alert.GetScenario() in ["crowdsecurity/http-crawl-non_statics", "crowdsecurity/http-probing", "crowdsecurity/http-admin-interface-probing", "crowdsecurity/http-technology-probing", "crowdsecurity/http-dos-random-uri", "crowdsecurity/http-dos-bypass-cache"]
+decisions: []
+on_success: break
+---
+# Generic 401/403 bursts from AT: usually an app with a stale token
+# retrying, but also what credential brute force looks like, and not every
+# app behind Caddy has its own lockout (Authelia does). A short ban instead
+# of none: an app retrying stale credentials recovers quickly, while a
+# guesser is still slowed down. Other countries keep the 4h ban.
+name: at_bruteforce_short_ban
+filters:
+ - Alert.Remediation == true && Alert.GetScope() == "Ip" && Alert.Source.Cn == "AT" && Alert.GetScenario() in ["LePresidente/http-generic-401-bf", "LePresidente/http-generic-403-bf"]
+decisions:
+ - type: ban
+   duration: 15m
+on_success: break
+---
 name: default_ip_remediation
 #debug: true
 filters:
