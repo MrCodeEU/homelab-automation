@@ -62,7 +62,8 @@ UI fetch dozens of assets in seconds (http-crawl-non_statics banned the
 owner on 2026-12-03). Immich 4xx responses still count.
 
 OpenCloud: 401 responses on the API paths of `files.mljr.eu` (`/graph/`,
-`/ocs/`, `/dav/`, `/remote.php/`) are ignored. The apps send several
+`/ocs/`, `/dav/`, `/remote.php/`) are ignored, except password-protected public links under
+`dav/public-files` and paths with dot segments. The apps send several
 parallel requests with an expired access token, get 401 on each, then
 refresh; two such bursts banned the Android app via http-generic-bf
 (2026-12-04). Basic auth is off, so these paths only take signed OIDC

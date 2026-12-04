@@ -35,4 +35,6 @@ whitelist:
     # is off (PROXY_ENABLE_BASIC_AUTH=false), so these API paths only accept
     # signed OIDC tokens: a 401 there cannot be password guessing. Login runs
     # through the IdP under /signin/, which is not listed and still counts.
-    - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'files.mljr.eu' && evt.Meta.http_status == '401' && (evt.Meta.http_path startsWith '/graph/' || evt.Meta.http_path startsWith '/ocs/' || evt.Meta.http_path startsWith '/dav/' || evt.Meta.http_path startsWith '/remote.php/')"
+    # Password-protected public links (dav/public-files) take their own
+    # Basic auth, so 401s there still count, as do paths with dot segments.
+    - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'files.mljr.eu' && evt.Meta.http_status == '401' && (evt.Meta.http_path startsWith '/graph/' || evt.Meta.http_path startsWith '/ocs/' || evt.Meta.http_path startsWith '/dav/' || evt.Meta.http_path startsWith '/remote.php/') && !(evt.Meta.http_path matches '^/(remote\\\\.php/)?dav/public-files') && !(evt.Meta.http_path contains '..') && !(lower(evt.Meta.http_path) contains '%2e')"
