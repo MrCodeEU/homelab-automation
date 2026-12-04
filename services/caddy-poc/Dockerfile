@@ -15,7 +15,7 @@
 
 # renovate: datasource=docker depName=caddy
 ARG CADDY_TAG=2.11.9
-ARG CADDY_BUILDER_DIGEST=sha256:f9beaa5ddbe7df6f26ebbcf9cbf44e05a1917b9bba464f0c3229038d7e2e6e13
+ARG CADDY_BUILDER_DIGEST=sha256:cda07fe9d82728c7ac44d844306d435e98131423dc7b114f05a8a8ecfff94707
 ARG CADDY_RUNTIME_DIGEST=sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 # renovate: datasource=github-tags depName=hslatman/caddy-crowdsec-bouncer
 ARG BOUNCER_VERSION=v0.15.0
