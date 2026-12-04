@@ -168,10 +168,10 @@ func Assemble(cfg Config, rules RulesFile, results map[string]*CollectorResult, 
 	// Spike rules compare against the last run, so the previous values
 	// must be attached before classification. The full diff runs after,
 	// because it diffs the severities classification produces.
-	AttachPreviousValues(observations, seen)
+	nowISO := now.Format(time.RFC3339)
+	AttachPreviousValues(observations, seen, previous, nowISO)
 	Apply(observations, rules, candidateNew, &now)
 
-	nowISO := now.Format(time.RFC3339)
 	diffResult := Compute(observations, previous, seen, nowISO)
 
 	counts := map[string]int{"crit": 0, "warn": 0, "info": 0}

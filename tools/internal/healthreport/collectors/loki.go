@@ -47,7 +47,16 @@ const selfLogPattern = `(component=querier|component=ingester|caller=(metrics|en
 // probes a day (/etc/passwd, /wp-admin, /jmx-console, our own nightly Nuclei
 // scan), which crossed the 5000 threshold with 3,400 identical 404s. A real
 // server error still logs its own "Error:" line and stays counted.
-const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://)`
+//
+// The same scanner 404s, in four more formats, kept 9 apps at 8-11k "error"
+// lines a day each (2026-12-04), which buried anything real:
+//   - echo request logs (homepage, regex, cron, codec, ui-showcase):
+//     "error=code=404, message=Not Found" (405 for POST to a GET route)
+//   - Dawarich (Rails): "ActionController::RoutingError (No route matches"
+//   - canarytokens switchboard: "... did not correspond to a token. Error: /x"
+//   - nginx static sites (cglab, gameoflife): open() "..." failed
+//     (2: No such file or directory); other errnos (13 = permission) count.
+const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\))`
 
 // A signature must recur this often within the sample before it becomes an
 // observation, and only this many are reported per run.

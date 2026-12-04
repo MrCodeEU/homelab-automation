@@ -33,6 +33,9 @@ type PrevObservation struct {
 
 type PreviousFacts struct {
 	Observations []PrevObservation `json:"observations"`
+	Summary      struct {
+		CollectorsFailed []string `json:"collectors_failed"`
+	} `json:"summary"`
 }
 
 func readJSON[T any](path string) T {
@@ -72,13 +75,35 @@ func PreviousIDs(previous PreviousFacts) map[string]bool {
 
 // AttachPreviousValues gives each observation its value and first-seen date
 // from the last run. Must run before severity classification.
-func AttachPreviousValues(observations []*Observation, seen map[string]*SeenRecord) {
+//
+// An observation that was absent from the previous run is a new occurrence:
+// its first-seen date restarts now. Otherwise a condition that cleared and
+// came back (mljr "needs a reboot" after the weekly reboot, 2026-12-03)
+// inherited the first-seen date of the earlier occurrence and skipped
+// straight past min_age_days. Compute's reopen handling resets it too, but
+// only after classification and only for observations that were warn/crit.
+// Absence is ignored when the previous run had no observations or its
+// collector failed, so a flaky run does not restart the clock.
+func AttachPreviousValues(observations []*Observation, seen map[string]*SeenRecord, previous PreviousFacts, nowISO string) {
+	inPrevious := map[string]bool{}
+	for _, entry := range previous.Observations {
+		inPrevious[entry.ID] = true
+	}
+	failed := map[string]bool{}
+	for _, name := range previous.Summary.CollectorsFailed {
+		failed[name] = true
+	}
 	for _, obs := range observations {
-		if record, ok := seen[obs.ID]; ok {
-			obs.PreviousValue = record.LastValue
-			if record.FirstSeen != "" {
-				obs.FirstSeen = record.FirstSeen
-			}
+		record, ok := seen[obs.ID]
+		if !ok {
+			continue
+		}
+		obs.PreviousValue = record.LastValue
+		if len(inPrevious) > 0 && !inPrevious[obs.ID] && !failed[obs.Collector] {
+			record.FirstSeen = nowISO
+		}
+		if record.FirstSeen != "" {
+			obs.FirstSeen = record.FirstSeen
 		}
 	}
 }
