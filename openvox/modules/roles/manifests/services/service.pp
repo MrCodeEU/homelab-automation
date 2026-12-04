@@ -99,6 +99,14 @@ define roles::services::service (
     }
   }
 
+  # Staging gets its own project name in .env as well, not only via
+  # compose-deploy.sh's -p. With the prod name here, a hand-run
+  # `docker compose up -d` in a staging directory joins the prod project
+  # and replaces the prod container: on 2026-12-04 it removed nuc's
+  # service-template (:latest) for ~2 min. compose-deploy.sh is unaffected:
+  # -p already wins over .env for both the project and interpolation.
+  $env_project_name = $staging ? { true => "${real_name}-staging", default => $real_name }
+
   file { "${deploy_path}/.env":
     ensure    => file,
     mode      => '0600',
@@ -109,7 +117,7 @@ define roles::services::service (
       'email'        => $email,
       'timezone'     => $timezone,
       'bind_addr'    => $bind_addr,
-      'project_name' => $real_name,
+      'project_name' => $env_project_name,
       'secrets'      => $secrets,
       'image_tag'    => $image_tag,
     })),
