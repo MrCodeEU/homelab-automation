@@ -1,7 +1,7 @@
 name: mljr/local-allowlist
 description: "Ignore known app-specific false positives"
 whitelist:
-  reason: "Nocturne auth, authenticated Immich API calls and Nextcloud/OpenCloud client preview/upload-check false positives are trusted"
+  reason: "Nocturne auth, authenticated Immich API calls and Nextcloud/OpenCloud client preview/upload-check and OpenCloud expired-token false positives are trusted"
   # The home connection is not listed here: it changes, so home-ip sync
   # (roles::home_ip) keeps it in the centralized allowlist "home"
   # (cscli allowlists inspect home). Tailscale's 100.64.0.0/10 left with
@@ -28,3 +28,13 @@ whitelist:
     # Only preview 404s on WebDAV file paths (anchored, so a scanner cannot
     # hide a probe by adding ?preview=1); everything else still counts.
     - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'files.mljr.eu' && evt.Meta.http_status == '404' && evt.Meta.http_verb == 'GET' && evt.Meta.http_path matches '^/(remote\\\\.php/)?dav/(spaces|files)/[^?]+\\\\?(.*&)?preview=1(&|$)'"
+    # OpenCloud apps call the API with an access token that has just expired:
+    # 4+ parallel requests all get 401, then the app refreshes the token. Two
+    # such bursts inside 10 s tripped crowdsecurity/http-generic-bf and banned
+    # the Android app (1.3.2) for 4h on mobile data (2026-12-04). Basic auth
+    # is off (PROXY_ENABLE_BASIC_AUTH=false), so these API paths only accept
+    # signed OIDC tokens: a 401 there cannot be password guessing. Login runs
+    # through the IdP under /signin/, which is not listed and still counts.
+    # Password-protected public links (dav/public-files) take their own
+    # Basic auth, so 401s there still count, as do paths with dot segments.
+    - "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'files.mljr.eu' && evt.Meta.http_status == '401' && (evt.Meta.http_path startsWith '/graph/' || evt.Meta.http_path startsWith '/ocs/' || evt.Meta.http_path startsWith '/dav/' || evt.Meta.http_path startsWith '/remote.php/') && !(evt.Meta.http_path matches '^/(remote\\\\.php/)?dav/public-files') && !(evt.Meta.http_path contains '..') && !(lower(evt.Meta.http_path) contains '%2e')"

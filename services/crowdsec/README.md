@@ -61,13 +61,23 @@ ignored. They need a valid session or API key, and bulk actions in the web
 UI fetch dozens of assets in seconds (http-crawl-non_statics banned the
 owner on 2026-12-03). Immich 4xx responses still count.
 
+OpenCloud: 401 responses on the API paths of `files.mljr.eu` (`/graph/`,
+`/ocs/`, `/dav/`, `/remote.php/`) are ignored, except password-protected public links under
+`dav/public-files` and paths with dot segments. The apps send several
+parallel requests with an expired access token, get 401 on each, then
+refresh; two such bursts banned the Android app via http-generic-bf
+(2026-12-04). Basic auth is off, so these paths only take signed OIDC
+tokens and a 401 there cannot be password guessing. Logins go through the
+IdP under `/signin/`, which still counts.
+
 ## Austrian IPs: alert only for low-signal scenarios
 
 The profile `at_low_signal_alert_only` in `profiles.yaml` creates no
 decision for Austrian IPs on volume or 404 scenarios that ordinary app use
 trips: crawl-non_statics, probing, admin-interface and technology probing,
 dos-random-uri/bypass-cache. The alert is still recorded. The generic
-401/403 brute-force scenarios ban AT for 15 min instead of 4h
+401/403 brute-force scenarios (crowdsecurity/http-generic-bf and the
+LePresidente 401/403 variants) ban AT for 15 min instead of 4h
 (`at_bruteforce_short_ban`): long enough to slow a credential guesser,
 short enough for an app retrying a stale token. Other scenarios (sensitive files,
 backdoors, CVE/vpatch, traversal, sqli/xss, ssh/mail brute force) still
