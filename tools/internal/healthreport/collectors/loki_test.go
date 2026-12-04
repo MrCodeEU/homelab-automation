@@ -197,6 +197,11 @@ func TestKnownNoiseMatchesSyncthingUPnPChatter(t *testing.T) {
 		`nocturne-web: Error ID: 500b7928 SvelteKitError: Not found: /etc/passwd`,
 		`nocturne-web: Error occurred during request: GET https://nc.mljr.eu/jmx-console/`,
 		`nocturne-web: Error ID: 3c1f8a0e-1111-4222-8333-944455556666 { status: 404, message: 'Not Found' }`,
+		`2026/12/04 12:00:00 request remote_ip=1.2.3.4 host=mljr.eu method=GET uri=/.env status=404 latency=40µs error=code=404, message=Not Found user_agent="x"`,
+		`2026/12/04 12:00:00 request remote_ip=1.2.3.4 host=cron.mljr.eu method=POST uri=/ status=405 latency=40µs error=code=405, message=Method Not Allowed user_agent="x"`,
+		`ActionController::RoutingError (No route matches [GET] "/index.php"):`,
+		`[canarytokens.channel_http#info] HTTP b'GET' on path b'/wp-login.php' did not correspond to a token. Error: /wp-login.php`,
+		`2026/12/04 12:00:00 [error] 29#29: *1 open() "/usr/share/nginx/html/index.php" failed (2: No such file or directory), client: 1.2.3.4, server: localhost, request: "GET /index.php HTTP/1.1"`,
 	}
 	for _, line := range noisy {
 		if !re.MatchString(line) {
@@ -208,6 +213,15 @@ func TestKnownNoiseMatchesSyncthingUPnPChatter(t *testing.T) {
 	}
 	if re.MatchString(`nocturne-web: Error: connect ECONNREFUSED nocturne-api:8080`) {
 		t.Fatal("knownNoisePattern must not swallow a real backend failure")
+	}
+	for _, real := range []string{
+		`2026/12/04 12:00:00 request host=mljr.eu method=GET uri=/ status=500 latency=4ms error=code=500, message=Internal Server Error`,
+		`2026/12/04 12:00:00 [error] 29#29: *1 open() "/usr/share/nginx/html/index.html" failed (13: Permission denied), client: 1.2.3.4`,
+		`ActionView::Template::Error (undefined method 'x' for nil):`,
+	} {
+		if re.MatchString(real) {
+			t.Fatalf("knownNoisePattern must not swallow %q", real)
+		}
 	}
 }
 

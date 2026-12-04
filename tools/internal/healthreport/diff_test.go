@@ -1,6 +1,9 @@
 package healthreport
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 const testNow = "2026-07-28T06:00:00+02:00"
 const testYesterday = "2026-07-27T06:00:00+02:00"
@@ -140,7 +143,7 @@ func TestLastValueIsRecordedAndReadBack(t *testing.T) {
 	}
 
 	later := diffObs("a", "")
-	AttachPreviousValues([]*Observation{later}, seen)
+	AttachPreviousValues([]*Observation{later}, seen, PreviousFacts{}, testNow)
 	if later.PreviousValue != 1200.0 {
 		t.Fatalf("previous_value = %v", later.PreviousValue)
 	}
@@ -155,7 +158,7 @@ func TestFirstSeenIsReadBackForMinAgeRules(t *testing.T) {
 	}
 
 	later := diffObs("a", "")
-	AttachPreviousValues([]*Observation{later}, seen)
+	AttachPreviousValues([]*Observation{later}, seen, PreviousFacts{}, testNow)
 	if later.FirstSeen != testNow {
 		t.Fatalf("first_seen = %v", later.FirstSeen)
 	}
@@ -163,7 +166,7 @@ func TestFirstSeenIsReadBackForMinAgeRules(t *testing.T) {
 
 func TestFirstSeenStaysUnsetForAGenuinelyNewObservation(t *testing.T) {
 	later := diffObs("a", "")
-	AttachPreviousValues([]*Observation{later}, map[string]*SeenRecord{})
+	AttachPreviousValues([]*Observation{later}, map[string]*SeenRecord{}, PreviousFacts{}, testNow)
 	if later.FirstSeen != nil {
 		t.Fatalf("first_seen = %v", later.FirstSeen)
 	}
@@ -223,4 +226,55 @@ func TestPruneToleratesMissingOrBadTimestamps(t *testing.T) {
 	if len(seen) != 2 {
 		t.Fatalf("len(seen) = %d", len(seen))
 	}
+}
+
+// A pending reboot that cleared and came back must restart its age, not
+// inherit the first-seen date of the earlier occurrence (2026-12-03: mljr
+// warned on day one of a new pending reboot despite min_age_days: 7).
+func TestReappearanceRestartsAgeBeforeClassification(t *testing.T) {
+	week := 7.0
+	rule := Rule{Type: "present", Level: "warn", MinAgeDays: &week}
+	old := "2026-07-15T06:00:00+02:00"
+	now := mustTime(t, testNow)
+	cases := []struct {
+		name     string
+		previous PreviousFacts
+		want     string
+	}{
+		{"absent last run", prevFacts([2]string{"other", "info"}), "info"},
+		{"present last run", prevFacts([2]string{"reboot_required.mljr.", "info"}), "warn"},
+		{"no previous run", PreviousFacts{}, "warn"},
+	}
+	failedRun := prevFacts([2]string{"other", "info"})
+	failedRun.Summary.CollectorsFailed = []string{"ssh_facts"}
+	cases = append(cases, struct {
+		name     string
+		previous PreviousFacts
+		want     string
+	}{"collector failed last run", failedRun, "warn"})
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			seen := map[string]*SeenRecord{
+				"reboot_required.mljr.": {FirstSeen: old, LastSeen: old, Count: 3, Severity: "info"},
+			}
+			obs := &Observation{ID: "reboot_required.mljr.", Collector: "ssh_facts", Subject: "mljr", Kind: "reboot_required", Value: "k", Evidence: map[string]any{}}
+			AttachPreviousValues([]*Observation{obs}, seen, tc.previous, testNow)
+			if got := Classify(obs, rule, false, &now); got != tc.want {
+				t.Fatalf("severity = %s, want %s (first_seen %v)", got, tc.want, obs.FirstSeen)
+			}
+			if tc.want == "info" && seen["reboot_required.mljr."].FirstSeen != testNow {
+				t.Fatalf("seen first_seen = %s, want restarted to %s", seen["reboot_required.mljr."].FirstSeen, testNow)
+			}
+		})
+	}
+}
+
+func mustTime(t *testing.T, s string) time.Time {
+	t.Helper()
+	parsed, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parsed
 }
