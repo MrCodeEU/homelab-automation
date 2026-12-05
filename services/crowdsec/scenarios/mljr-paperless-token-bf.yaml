@@ -1,0 +1,23 @@
+# Password guessing against paperless-ngx's token login. /api/* on
+# paperless.mljr.eu bypasses Authelia so the mobile app can connect
+# (2026-12-05), which leaves POST /api/token/ open to the internet. A wrong
+# password there answers 400, not 401, so the generic 401 brute-force
+# scenarios never see it. Basic-auth failures on other /api/ paths answer
+# 401 with a Basic challenge and stay with crowdsecurity/http-generic-bf.
+type: leaky
+name: mljr/paperless-token-bf
+description: "Detect password guessing on paperless-ngx /api/token/"
+filter: "evt.Meta.log_type == 'http_access-log' && evt.Meta.target_fqdn == 'paperless.mljr.eu' && evt.Meta.http_verb == 'POST' && evt.Meta.http_path startsWith '/api/token' && evt.Meta.http_status in ['400', '401', '403']"
+groupby: evt.Meta.source_ip
+capacity: 4
+leakspeed: "1m"
+blackhole: 5m
+labels:
+  confidence: 3
+  spoofable: 0
+  classification:
+    - attack.T1110
+  behavior: "http:bruteforce"
+  label: "Paperless token brute force"
+  service: http
+  remediation: true

@@ -1132,6 +1132,12 @@ services_catalog:
     description: "Document management (paperless-ngx). Authelia two_factor at Caddy plus OIDC login."
     icon: "mdi:file-document-multiple"
     caddy_auth: authelia
+    # The mobile app talks only to the REST API and cannot pass Authelia's
+    # login page. The API authenticates itself (token or Basic); the web UI
+    # stays behind Authelia. Password guessing on /api/token/ is caught by
+    # the CrowdSec scenario mljr/paperless-token-bf (services/crowdsec).
+    caddy_auth_bypass:
+      - /api/*
     backup_critical: true
 
   - name: wordwiz
