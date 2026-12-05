@@ -38,6 +38,7 @@ services:
       - ./profiles.yaml:/etc/crowdsec/profiles.yaml:ro
       - ./appsec-configs/poc.yaml:/etc/crowdsec/appsec-configs/poc.yaml:ro
       - ./parsers/s02-enrich/mljr-local-allowlist.yaml:/etc/crowdsec/parsers/s02-enrich/mljr-local-allowlist.yaml:ro
+      - ./scenarios/mljr-paperless-token-bf.yaml:/etc/crowdsec/scenarios/mljr-paperless-token-bf.yaml:ro
       - /var/log:/var/log:ro
       # Read-only, for the docker-source acquisitions in acquis.yaml below
       # (netfilter-mailcow's F2B bans, Authelia's own auth log) - neither

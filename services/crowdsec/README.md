@@ -70,6 +70,14 @@ refresh; two such bursts banned the Android app via http-generic-bf
 tokens and a 401 there cannot be password guessing. Logins go through the
 IdP under `/signin/`, which still counts.
 
+## Local scenarios
+
+`scenarios/mljr-paperless-token-bf.yaml` bans password guessing on
+paperless-ngx's `POST /api/token/`. `/api/*` on `paperless.mljr.eu` bypasses
+Authelia for the mobile app, and a wrong password there answers 400, which
+the generic 401 brute-force scenarios do not count. 5 failures in a burst,
+or more than one a minute sustained, trigger it.
+
 ## Austrian IPs: alert only for low-signal scenarios
 
 The profile `at_low_signal_alert_only` in `profiles.yaml` creates no
@@ -77,7 +85,7 @@ decision for Austrian IPs on volume or 404 scenarios that ordinary app use
 trips: crawl-non_statics, probing, admin-interface and technology probing,
 dos-random-uri/bypass-cache. The alert is still recorded. The generic
 401/403 brute-force scenarios (crowdsecurity/http-generic-bf and the
-LePresidente 401/403 variants) ban AT for 15 min instead of 4h
+LePresidente 401/403 variants, mljr/paperless-token-bf) ban AT for 15 min instead of 4h
 (`at_bruteforce_short_ban`): long enough to slow a credential guesser,
 short enough for an app retrying a stale token. Other scenarios (sensitive files,
 backdoors, CVE/vpatch, traversal, sqli/xss, ssh/mail brute force) still

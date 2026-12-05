@@ -34,7 +34,7 @@ on_success: break
 # guesser is still slowed down. Other countries keep the 4h ban.
 name: at_bruteforce_short_ban
 filters:
- - Alert.Remediation == true && Alert.GetScope() == "Ip" && Alert.Source.Cn == "AT" && Alert.GetScenario() in ["crowdsecurity/http-generic-bf", "LePresidente/http-generic-401-bf", "LePresidente/http-generic-403-bf"]
+ - Alert.Remediation == true && Alert.GetScope() == "Ip" && Alert.Source.Cn == "AT" && Alert.GetScenario() in ["crowdsecurity/http-generic-bf", "LePresidente/http-generic-401-bf", "LePresidente/http-generic-403-bf", "mljr/paperless-token-bf"]
 decisions:
  - type: ban
    duration: 15m
