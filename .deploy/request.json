@@ -1,1 +1,1 @@
-{"id":"20261204T163829Z-47378124616","host":"nuc","commit":"15355cf100787302d9a5eb4091dfaeaf8bd025cd","trigger":"workflow_dispatch","service":"","staging_services":"service-template,homepage,ui-showcase","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261205T233513Z-47583164968","host":"nuc","commit":"9e2842ed06af162bee140611dfe75fcf158f0c01","trigger":"schedule","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
