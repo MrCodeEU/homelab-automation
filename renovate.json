@@ -24,6 +24,11 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "Container images wait 1 day instead of the global 7 (owner decision 2026-12-11), so fixes reach the hosts sooner.",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAge": "1 day"
+    },
+    {
       "description": "Gotenberg 9 removed /forms/pdfengines/merge, which paperless-ngx's gotenberg-client (1.2.0) uses to merge mail PDFs; upstream paperless still pins 8.x (2026-11-24, #660). Majors wait until paperless supports 9.",
       "matchPackageNames": ["docker.io/gotenberg/gotenberg", "gotenberg/gotenberg"],
       "matchUpdateTypes": ["major"],
