@@ -24,6 +24,12 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "Container images wait 1 day instead of the global 7 (owner decision 2026-12-11), so fixes reach the hosts sooner. timestamp-optional (owner decision, same day): ghcr.io and other registries report no release timestamp for a digest, and since Renovate 42 a missing timestamp held the update in 'Pending Status Checks' forever (immich stuck on 3.3.5 for seven weeks, uptime-kuma #709 since 2026-11-24). Accepted trade-off: an update without a timestamp now skips the wait entirely, and digest/patch updates automerge once CI passes. Where the registry has a timestamp (Docker Hub), the 1 day still applies.",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAge": "1 day",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "Gotenberg 9 removed /forms/pdfengines/merge, which paperless-ngx's gotenberg-client (1.2.0) uses to merge mail PDFs; upstream paperless still pins 8.x (2026-11-24, #660). Majors wait until paperless supports 9.",
       "matchPackageNames": ["docker.io/gotenberg/gotenberg", "gotenberg/gotenberg"],
       "matchUpdateTypes": ["major"],
