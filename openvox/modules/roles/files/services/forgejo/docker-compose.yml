@@ -116,7 +116,7 @@ services:
       - runner-control
 
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-forgejo}-db
     restart: unless-stopped
     environment:
