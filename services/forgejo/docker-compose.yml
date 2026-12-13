@@ -45,7 +45,7 @@ services:
       - forgejo-backend
 
   runner-dind:
-    image: docker:dind@sha256:4bbc7223f81db790097c6dea42fb93e05b8fead4f0431fbe6ccaba6e8473201c
+    image: docker:dind@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34
     container_name: ${COMPOSE_PROJECT_NAME:-forgejo}-runner-dind
     restart: unless-stopped
     privileged: true
@@ -69,7 +69,7 @@ services:
       - runner-egress
 
   runner-dind-cleanup:
-    image: docker:dind@sha256:4bbc7223f81db790097c6dea42fb93e05b8fead4f0431fbe6ccaba6e8473201c
+    image: docker:dind@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34
     container_name: ${COMPOSE_PROJECT_NAME:-forgejo}-runner-dind-cleanup
     restart: unless-stopped
     environment:
