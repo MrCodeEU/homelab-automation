@@ -1,6 +1,6 @@
 services:
   dawarich:
-    image: &dawarich-image freikin/dawarich:latest@sha256:e22d39339a00ab03b057a75897a8950dfd5d084e0f23202a7c6d5e8814f96aff
+    image: &dawarich-image freikin/dawarich:latest@sha256:fdab10079b4cb8f2eacbcf1f929e0b5070d7a2ee9f8e03c1e1465fcc4be2dd85
     container_name: Dawarich
     networks:
       - default
