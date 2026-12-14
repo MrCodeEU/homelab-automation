@@ -26,7 +26,7 @@ class roles::iperf3 (
     content => @("END"),
       services:
         iperf3:
-          image: networkstatic/iperf3:latest@sha256:bc267517f534d9f7cced2669f325799a1fd7fe1d5953c2ca2c6ea1db61affa08
+          image: networkstatic/iperf3:latest@sha256:e449b7d4aa1e06076cb7645308bee5e25f7ad430741aa3e3c1fe2c592d6ea2f6
           container_name: iperf3
           restart: unless-stopped
           network_mode: host
