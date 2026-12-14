@@ -41,6 +41,14 @@ services:
       - GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT=true
       - GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN=true
       - GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP=true
+      # The Authelia user "admin" has the same login as Grafana's local admin,
+      # so Grafana could not create it ("user.sync: Failed to create user
+      # error=user not found", 2026-12-11) and the login broke. With email
+      # lookup, the OIDC login attaches to the local admin instead: the
+      # post-deploy hook gives that user the Authelia email (admin@mljr.eu).
+      # Safe here because only the file backend in Authelia sets emails, and
+      # only the owner edits it.
+      - GF_AUTH_OAUTH_ALLOW_INSECURE_EMAIL_LOOKUP=true
       - GF_AUTH_OAUTH_AUTO_LOGIN=true
       - GF_AUTH_SIGNOUT_REDIRECT_URL=https://auth.mljr.eu/logout
       # Consumed by provisioning/datasources/datasources.yml's ${DMARC_POSTGRES_PASSWORD}

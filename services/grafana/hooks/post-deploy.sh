@@ -36,6 +36,20 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 
+# The local admin carries the Authelia admin's email, so the OIDC login of
+# Authelia user "admin" attaches to it by email lookup instead of failing to
+# create a second "admin" (GF_AUTH_OAUTH_ALLOW_INSECURE_EMAIL_LOOKUP in
+# docker-compose.yml).
+OIDC_ADMIN_EMAIL="admin@mljr.eu"
+admin_json="$(curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/users/lookup?loginOrEmail=${GRAFANA_USER}")"
+admin_id="$(printf '%s' "$admin_json" | jq -r .id)"
+if [ "$(printf '%s' "$admin_json" | jq -r .email)" != "$OIDC_ADMIN_EMAIL" ]; then
+  printf '%s' "$admin_json" | jq -c --arg e "$OIDC_ADMIN_EMAIL" '{login, name, email: $e}' |
+    curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" -H "Content-Type: application/json" \
+      -X PUT -d @- "${GRAFANA_URL}/api/users/${admin_id}" >/dev/null
+  echo "grafana: local admin email set to ${OIDC_ADMIN_EMAIL}"
+fi
+
 delete_datasource() {
   local name="$1"
   local encoded_name
