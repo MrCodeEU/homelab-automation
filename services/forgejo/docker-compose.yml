@@ -20,6 +20,13 @@ services:
       FORGEJO__server__HTTP_PORT: 3000
       FORGEJO__server__SSH_PORT: 2222
       FORGEJO__server__SSH_LISTEN_PORT: 22
+      # Git LFS. Objects go to /data/git/lfs in forgejo-data, which the
+      # backup already covers. Forgejo generates LFS_JWT_SECRET on first
+      # start and saves it to app.ini. There is no pure-SSH LFS
+      # (git-lfs-transfer, Gitea's LFS_ALLOW_PURE_SSH): Forgejo 15 does
+      # not implement it (checked 2026-12-14). Over SSH, git-lfs calls
+      # git-lfs-authenticate and sends the objects over HTTPS (git.mljr.eu).
+      FORGEJO__server__LFS_START_SERVER: "true"
       FORGEJO__actions__ENABLED: "true"
       FORGEJO__actions__DEFAULT_ACTIONS_URL: https://data.forgejo.org
       FORGEJO__service__DISABLE_REGISTRATION: "true"
