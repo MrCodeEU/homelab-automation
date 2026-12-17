@@ -4,7 +4,7 @@ services:
     # Renovate never proposed one, and immich stayed on 3.3.5 from 2026-10-24
     # until 2026-12-11. A version tag gets one PR per release, so breaking
     # changes in the immich release notes can be read before merging.
-    image: ghcr.io/imagegenius/immich:3.4.2@sha256:5acac3467fb20f99c327f80148ed08d530f8ba4cc43930b2c09798bb6831cef9
+    image: ghcr.io/imagegenius/immich:3.4.3@sha256:993e2004ccbff31d10e967119e99fbaa5a19715f8581bed5518f8e054c6444a4
     container_name: immich
     restart: unless-stopped
     depends_on:
