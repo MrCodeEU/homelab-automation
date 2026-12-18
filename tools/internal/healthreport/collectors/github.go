@@ -169,7 +169,20 @@ func collectGithub(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 			unavailable = append(unavailable, full+":actions")
 		} else {
 			runs, _ := runsRaw.(map[string]any)
-			workflowRuns, _ := runs["workflow_runs"].([]any)
+			allRuns, _ := runs["workflow_runs"].([]any)
+			// Skip Dependabot's own update jobs (event "dynamic"). Each has a
+			// unique name ("cargo in /x for lru - Update #123") and runs on
+			// the default branch, so one that cannot produce a fix would show
+			// as a failing workflow on main every day. The open alert itself
+			// is reported below.
+			var workflowRuns []any
+			for _, r := range allRuns {
+				run, _ := r.(map[string]any)
+				if ev, _ := run["event"].(string); ev == "dynamic" {
+					continue
+				}
+				workflowRuns = append(workflowRuns, r)
+			}
 			failures := 0
 			for _, r := range workflowRuns {
 				run, _ := r.(map[string]any)
