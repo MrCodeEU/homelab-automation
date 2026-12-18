@@ -1,1 +1,1 @@
-{"id":"20261218T204158Z-50384151452","host":"nuc","commit":"db03aa04214fe73953b2cd531a253c7124aec055","trigger":"repository_dispatch","service":"cglab","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261218T204348Z-50384421529","host":"nuc","commit":"2f025f003a59a7f53384688b2313a084c4c56769","trigger":"workflow_dispatch","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
