@@ -6,6 +6,11 @@ services:
       - default
       - dawarich-backend
     restart: unless-stopped
+    # Set explicitly: since the image of 2026-12 (#778) the default
+    # entrypoint is "bundle exec", which skips web-entrypoint.sh and with it
+    # the database migrations (40 pending, Exploration and Achievements jobs
+    # failing on missing tables, found 2026-12-18).
+    entrypoint: web-entrypoint.sh
     # The image has no usable default command; web-entrypoint.sh needs one.
     command: ["bin/rails", "server", "-p", "3000", "-b", "::"]
     depends_on:
