@@ -13,7 +13,7 @@
 # consume/<Group>/... subfolders become tags.
 services:
   paperless:
-    image: ghcr.io/paperless-ngx/paperless-ngx:3.4.0
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2
     container_name: paperless
     networks:
       - default
@@ -137,6 +137,10 @@ services:
     restart: unless-stopped
     # Same flags as upstream: no JavaScript, no external content (tracking
     # pixels) when converting mails/office files.
+    # Known exposure (2026-12-18): the Chromium in 8.40 has CVE-2026-125350
+    # (CISA KEV). No 8.x image ships the fixed Chromium, and 9.x breaks
+    # paperless's mail merge (Renovate rule in renovate.json). These flags
+    # are the mitigation until paperless supports 9 or 8.x is rebuilt.
     command:
       - "gotenberg"
       - "--chromium-disable-javascript=true"
