@@ -33,9 +33,11 @@ fi
 run="${remote_dir}/.openvox-deploy"
 "${SSH[@]}" "cd '${remote_dir}' && rm -f '${run}.status' && setsid -f nohup sh -c '${steps}; echo \$? > ${run}.status' > '${run}.log' 2>&1 < /dev/null"
 
-# Until shortly before the exec's 300 s timeout (roles::services_nas::service);
-# SSH failures while the router comes back are expected and retried.
-while [ "$SECONDS" -lt 280 ]; do
+# Until shortly before the exec's 1200 s timeout (roles::services_nas::service);
+# SSH failures while the router comes back are expected and retried. It was
+# 280 s until 2026-12-18, when the paperless 3.6.2 pull outlasted it and the
+# deploy reported a failure although compose finished.
+while [ "$SECONDS" -lt 1180 ]; do
   sleep 5
   status=$("${SSH[@]}" "cat '${run}.status' 2>/dev/null" 2>/dev/null) || continue
   [ -n "$status" ] || continue
@@ -46,5 +48,5 @@ while [ "$SECONDS" -lt 280 ]; do
   "${SSH[@]}" "tail -n 30 '${run}.log'" >&2 || true
   exit 1
 done
-echo "FAILED: no result from compose in ${remote_dir} after 280 s" >&2
+echo "FAILED: no result from compose in ${remote_dir} after 1180 s" >&2
 exit 1
