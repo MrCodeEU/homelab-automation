@@ -1,1 +1,1 @@
-{"id":"20261218T204646Z-50384579777","host":"mljr","commit":"2f025f003a59a7f53384688b2313a084c4c56769","trigger":"repository_dispatch","service":"homepage","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261218T204716Z-50384671858","host":"mljr","commit":"2f025f003a59a7f53384688b2313a084c4c56769","trigger":"repository_dispatch","service":"weather-cli","staging_services":"","docker_prune":false,"reboot_if_needed":false}
