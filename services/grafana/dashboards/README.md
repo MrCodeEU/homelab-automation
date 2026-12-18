@@ -23,6 +23,12 @@ Provisioned datasources use stable UIDs:
   low-first, unavailable entities, and device trackers. Built for maximal
   coverage of what's currently exported - expect to prune panels that turn
   out to be noise once this has been lived with for a while.
+- `homelab-web-traffic.json`: Caddy access logs from Loki (`job="caddy"`, the
+  per-site logs on mljr), the replacement for GoAccess (retired 2026-12-18):
+  requests, unique client IPs, bandwidth, response times, 4xx/5xx share,
+  sites, paths, 404s, 5xx, visitors, status codes, slowest paths,
+  browsers/OS/user agents, external referrers and the raw request log.
+  Filters: site and client IP (regex). History is Loki's retention (30 d).
 - `homelab-crowdsec.json`: active ban decisions (total and by origin - CAPI's
   community blocklist vs. this box's own local detections, since those are
   very different scales), alert/bucket-overflow rate, top ban reasons.

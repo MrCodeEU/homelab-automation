@@ -380,10 +380,6 @@ class roles::backup (
       'history_paths' => [{'label' => 'service-config', 'path' => '/opt/newsletter'}],
       'history_volumes' => ['newsletter_newsletter-data'],
     },
-    'goaccess' => {
-      'volumes'  => ['goaccess_goaccess-data', 'goaccess_goaccess-report'],
-      'critical' => false,
-    },
     'crowdsec' => {
       'volumes'  => ['crowdsec-config', 'crowdsec-data', 'crowdsec-web-ui-data'],
       'critical' => false,

@@ -40,7 +40,6 @@ roles::backup::services:
   - authelia
   - mailcow
   - ntfy
-  - goaccess
   - crowdsec
   - newsletter
   - canarytokens

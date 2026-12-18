@@ -37,7 +37,6 @@ var skipNames = map[string]bool{
 // this same set and never referenced it either.
 var authServices = map[string]bool{
 	"authelia": true, // SSO redirect
-	"goaccess": true, // auth protected
 }
 
 var acceptableStatus = map[int]bool{

@@ -1,0 +1,1320 @@
+{
+  "uid": "homelab-web-traffic",
+  "title": "Homelab Web Traffic",
+  "tags": [
+    "homelab",
+    "caddy",
+    "loki"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "description": "Caddy access logs on mljr from Loki (job=caddy). Replaces GoAccess (logs.mljr.eu, retired 2026-12-18).",
+  "templating": {
+    "list": [
+      {
+        "name": "vhost",
+        "label": "Site (regex)",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        }
+      },
+      {
+        "name": "ip",
+        "label": "Client IP (regex)",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Requests",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Unique visitors (IPs)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "count(sum by (ip) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range])))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Bandwidth sent",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(sum_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | unwrap size [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Avg response time",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(sum_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | status!=\"101\" | unwrap duration [$__range])) / sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "4xx share",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | status=~\"4..\" [$__range])) / sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "5xx share",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | status=~\"5..\" [$__range])) / sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Requests by status class",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (class) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | label_format class=`{{ substr 0 1 .status }}xx` [$__interval]))",
+          "legendFormat": "{{class}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30,
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Bandwidth sent by site",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(8, sum by (site) (sum_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | unwrap size [$__interval])))",
+          "legendFormat": "{{site}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30,
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Requests by site",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(10, sum by (site) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__interval])))",
+          "legendFormat": "{{site}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30,
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Response time p95 by site",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(8, quantile_over_time(0.95, {job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | status!=\"101\" | unwrap duration [$__interval]) by (site))",
+          "legendFormat": "{{site}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "stacking": {
+              "mode": "none"
+            },
+            "fillOpacity": 0,
+            "drawStyle": "line"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Sites",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(50, sum by (site) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\"  [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "site": "Site",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Requested paths",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 16,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(50, sum by (site, path) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | label_format path=`{{ regexReplaceAll \"[?].*\" .uri \"\" }}` [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "path": "Path",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Not found (404)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(50, sum by (site, path) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | status=\"404\" | label_format path=`{{ regexReplaceAll \"[?].*\" .uri \"\" }}` [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "path": "Path",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Server errors (5xx)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(50, sum by (site, path, status) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | status=~\"5..\" | label_format path=`{{ regexReplaceAll \"[?].*\" .uri \"\" }}` [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "path": "Path",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Visitors (client IP)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(50, sum by (ip) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\"  [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "ip": "Ip",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "Status codes",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 38,
+        "w": 4,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (status) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range]))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "status": "Status",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Slowest paths (avg)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(30, avg_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | label_format path=`{{ regexReplaceAll \"[?].*\" .uri \"\" }}` | status!=\"101\" | unwrap duration [$__range]) by (site, path))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "path": "Path",
+              "Value": "Avg time",
+              "Value #A": "Avg time"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Avg time",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Browsers",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 6,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(20, sum by (browser) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | label_format browser=`{{ $u := lower .ua }}{{ if or (contains \"bot\" $u) (contains \"crawl\" $u) (contains \"spider\" $u) (contains \"curl\" $u) (contains \"wget\" $u) (contains \"python\" $u) (contains \"go-http\" $u) (contains \"scan\" $u) (contains \"nuclei\" $u) (contains \"zgrab\" $u) }}Bot / tool{{ else if (contains \"edg/\" $u) }}Edge{{ else if (contains \"opr/\" $u) }}Opera{{ else if (contains \"firefox/\" $u) }}Firefox{{ else if or (contains \"chrome/\" $u) (contains \"crios/\" $u) }}Chrome{{ else if (contains \"safari/\" $u) }}Safari{{ else if or (contains \"immich\" $u) (contains \"nextcloud\" $u) (contains \"okhttp\" $u) (contains \"dart\" $u) (contains \"dalvik\" $u) (contains \"cfnetwork\" $u) (contains \"android\" $u) }}App{{ else if eq .ua \"\" }}(none){{ else }}Other{{ end }}` [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "browser": "Browser",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Operating systems",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 47,
+        "w": 6,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(20, sum by (os) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | label_format os=`{{ $u := lower .ua }}{{ if (contains \"windows\" $u) }}Windows{{ else if (contains \"android\" $u) }}Android{{ else if or (contains \"iphone\" $u) (contains \"ipad\" $u) }}iOS{{ else if or (contains \"macintosh\" $u) (contains \"mac os x\" $u) }}macOS{{ else if (contains \"linux\" $u) }}Linux{{ else if eq .ua \"\" }}(none){{ else }}Other{{ end }}` [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "os": "Os",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "User agents",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 47,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(30, sum by (ua) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\"  [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "ua": "Ua",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "Referrers (external)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(30, sum by (ref) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | ref!=\"\" | ref!~\"https?://([a-z0-9-]+[.])*mljr[.]eu.*\" [$__range])))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "ref": "Ref",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Request methods / protocols",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 4,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (method) (count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [$__range]))",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "method": "Method",
+              "Value": "Requests",
+              "Value #A": "Requests"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Requests",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Requests per hour (time distribution)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 56,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" [1h]))",
+          "legendFormat": "requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30,
+            "drawStyle": "bars"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "logs",
+      "title": "Requests (raw)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{job=\"caddy\", filename!=\"/var/log/caddy/access.log\"} | json site=\"request.host\", ip=\"request.client_ip\", method=\"request.method\", uri=\"request.uri\", ua=`request.headers[\"User-Agent\"][0]`, ref=`request.headers[\"Referer\"][0]`, status=\"status\", size=\"size\", duration=\"duration\" | site=~\"$vhost\" | ip=~\"$ip\" | __error__=\"\" | line_format `{{.status}} {{.method}} {{.site}}{{.uri}} {{.ip}} {{.duration}}s \"{{.ua}}\"`"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": false,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

@@ -79,7 +79,6 @@ app's own login (or OIDC client) is the only gate.
 | backup-dashboard | nuc | backup.mljr.eu | authelia | |
 | grafana | nuc | monitor/grafana.mljr.eu | authelia | |
 | mail-archiver | nuc | mail-archive.mljr.eu | authelia | |
-| goaccess | mljr | logs.mljr.eu | authelia | |
 | crowdsec | mljr | crowdsec/security.mljr.eu | authelia | |
 | cockpit | mljr | cockpit.mljr.eu | authelia | |
 | nas | nas | nas.mljr.eu | authelia | Unraid UI |

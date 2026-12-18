@@ -593,15 +593,6 @@ services_catalog:
     description: "OpenZiti proxy for machine-to-machine traffic"
     icon: "mdi:router-network"
 
-  - name: goaccess
-    enabled: true
-    domain: "logs.mljr.eu"
-    port: 7890
-    host: mljr
-    description: "Access Logs"
-    icon: "mdi:chart-bar"
-    caddy_auth: "authelia"
-
   - name: homeassistant
     enabled: true
     managed: false

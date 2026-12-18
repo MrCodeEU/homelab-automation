@@ -34,7 +34,7 @@
 <% } else { -%>
 <%= $domain.join(', ') %> {
 <% } -%>
-    log {
+    log <%= $name %> {
         output file <%= $log_path %>/caddy/<%= $name %>.log {
             # Rotated by logrotate (roles::caddy), not Caddy: SELinux blocks the rename
             roll_disabled
@@ -58,32 +58,6 @@
     }
 <% } -%>
 <% } -%>
-<% if $name == 'goaccess' { -%>
-    # WebSocket requests go directly to GoAccess real-time server (no auth needed for WS)
-    @websocket {
-        header Connection *Upgrade*
-        header Upgrade websocket
-    }
-    handle @websocket {
-        reverse_proxy <%= $target_host %>:<%= $target_port %>
-    }
-    # HTTP requests serve the static HTML report via nginx (port <%= $target_port + 1 %>)
-<% if $auth_type == 'basicauth' { -%>
-    handle {
-        import basicauth_block
-        reverse_proxy <%= $target_host %>:<%= $target_port + 1 %>
-    }
-<% } elsif $auth_type == 'authelia' { -%>
-    import authelia_auth
-    handle {
-        reverse_proxy <%= $target_host %>:<%= $target_port + 1 %>
-    }
-<% } else { -%>
-    handle {
-        reverse_proxy <%= $target_host %>:<%= $target_port + 1 %>
-    }
-<% } -%>
-<% } else { -%>
 <% if $auth_type == 'basicauth' { -%>
     import basicauth_block
 <% } elsif $auth_type == 'authelia' { -%>
@@ -165,7 +139,6 @@
     reverse_proxy <%= $target_host %>:<%= $target_port %>
 <% } -%>
 <% } -%>
-<% } -%>
 }
 <% if $has_dev_folder and $is_staging_deployment {
   $staging_port = $target_port + 10000
@@ -184,7 +157,7 @@
 -%>
 
 <%= $rendered_staging_domains.join(', ') %> {
-    log {
+    log <%= $name %>-staging {
         output file <%= $log_path %>/caddy/<%= $name %>-staging.log {
             # Rotated by logrotate (roles::caddy), not Caddy: SELinux blocks the rename
             roll_disabled

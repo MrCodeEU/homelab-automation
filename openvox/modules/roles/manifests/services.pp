@@ -332,7 +332,6 @@ class roles::services (
   # comment for why this is scoped per-file rather than
   # source_permissions=>use on the whole deploy_path.
   $service_executables = {
-    'goaccess'          => ['caddylog'],
     'syncthing-ugreen'  => ['hooks/provision-syncthing'],
     'healthreport'      => ['healthreport'],
     'backup-dashboard'  => ['backup-dashboard-collect'],

@@ -27,8 +27,8 @@ define roles::services::service (
   Boolean $run_post_deploy_hook = false,
   Boolean $critical = false,
   # Paths (relative to deploy_path) that need +x - e.g. a vendored static
-  # Go binary bind-mounted straight into a container (services/goaccess's
-  # caddylog). recurse=>remote below deliberately doesn't set
+  # Go binary bind-mounted straight into a container (e.g.
+  # healthreport). recurse=>remote below deliberately doesn't set
   # source_permissions=>use (that applies to the *whole* vendored tree,
   # and on this catalog's mixed ownership - see the file resource's own
   # comment - it silently reset every service directory's owner/group
