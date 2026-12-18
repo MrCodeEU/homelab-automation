@@ -65,7 +65,9 @@ define roles::services_nas::service (
   exec { "services-nas-${svc_name}-deploy":
     command => "${work_dir}/remote-compose-deploy.sh ${remote_dir} ${build_from_source}",
     path    => ['/usr/bin', '/bin'],
-    timeout => 300,
+    # Large images take longer than 5 min to pull on nas (paperless 3.6.2,
+    # 2026-12-18). Keep in sync with the wait in remote-compose-deploy.sh.
+    timeout => 1200,
     require => Exec["services-nas-${svc_name}-sync"],
   }
 
