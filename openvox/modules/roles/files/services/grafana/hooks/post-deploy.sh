@@ -61,9 +61,12 @@ if [ "$GRAFANA_USER" != "$LEGACY_USER" ] && legacy "${GRAFANA_URL}/api/user" >/d
     "${GRAFANA_URL}/api/org/users/${new_id}" >/dev/null
   # Proves the new login works before the old one is locked.
   curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/user" >/dev/null
-  jq -nc --arg p "$(head -c 33 /dev/urandom | base64)" '{password: $p}' |
-    legacy -H "Content-Type: application/json" -X PUT -d @- \
-      "${GRAFANA_URL}/api/admin/users/${legacy_id}/password" >/dev/null
+  # Not the HTTP API: it refuses a password change for a user with an OAuth
+  # link (PUT /api/admin/users/1/password returned 403 on 2026-12-18). The
+  # CLI writes the database directly.
+  head -c 33 /dev/urandom | base64 |
+    docker exec -i grafana grafana cli --homepath /usr/share/grafana \
+      admin reset-admin-password --user-id "$legacy_id" --password-from-stdin >/dev/null
   echo "grafana: local admin moved to ${GRAFANA_USER}; ${LEGACY_USER} is now Authelia-only"
 fi
 
