@@ -244,8 +244,11 @@ func collectGithub(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 			}
 		}
 
+		// Runtime dependencies only: development-scope alerts (build tools
+		// such as vite) do not reach the deployed image and would only add
+		// noise now that alerts are on for every deployed repo (2026-12-18).
 		alertsRaw, _, err := githubGet(auth, fmt.Sprintf("%s/repos/%s/dependabot/alerts", githubAPI, full), url.Values{
-			"state": {"open"}, "per_page": {fmt.Sprint(githubPage)},
+			"state": {"open"}, "scope": {"runtime"}, "per_page": {fmt.Sprint(githubPage)},
 		})
 		if err != nil {
 			panic(err)
