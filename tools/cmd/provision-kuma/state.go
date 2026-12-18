@@ -144,7 +144,7 @@ var pages = []page{
 	{
 		Slug: "all", Title: "MLJR",
 		Groups: []group{{Name: "Dienste", Monitors: []string{
-			"authelia", "cglab", "gameoflife", "glance", "goaccess", "homeassistant", "homepage",
+			"authelia", "cglab", "gameoflife", "glance", "homeassistant", "homepage",
 			"immich", "kuma", "mailcow", "nas", "nextcloud", "ntfy", "projects",
 			smtpPrefix + mailcowSMTPHost, "sudoku", "syncthing", "ui-showcase", "wordwiz",
 		}}},

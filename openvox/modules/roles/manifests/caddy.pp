@@ -64,7 +64,7 @@
 # scripts/ziti-enroll-caddy.sh; services and policy in ziti/tofu/). It is
 # the only way to a service on another host: an upstream that would need
 # one without it (no flag, $ziti_transport false, or a path the ziti
-# transport does not cover: https_backend, goaccess, __TARGET_HOST__ in
+# transport does not cover: https_backend, __TARGET_HOST__ in
 # caddy_extra_config) renders $no_transport and fails the compile. The
 # Tailscale fallback was removed on 2026-11-22 (Phase 5); rollback is a revert.
 class roles::caddy (
@@ -399,7 +399,7 @@ class roles::caddy (
   # CrowdSec and Loki saw nothing new for those sites (found 2026-11-08,
   # some stuck since 2026-10-27). logrotate runs as logrotate_t, which may
   # manage these logs, with copytruncate: Caddy keeps its open file and the
-  # tailers (CrowdSec, Alloy, GoAccess's caddylog) keep the inode. Rotated
+  # tailers (CrowdSec, Alloy) keep the inode. Rotated
   # copies are <name>.log-<date>, outside the *.log globs the tailers read.
   # The list is explicit so the access-*-size.log files Caddy rotated before
   # this are left to age out.
@@ -407,7 +407,7 @@ class roles::caddy (
     true    => $caddy_services.filter |$svc| { pick($svc['staging'], false) }.map |$svc| { "${svc['name']}-staging" },
     default => [],
   }
-  $log_names = ['access', 'deploy'] + $caddy_services.map |$svc| { $svc['name'] } + $staging_log_names
+  $log_names = ['access', 'deploy', 'www'] + $caddy_services.map |$svc| { $svc['name'] } + $staging_log_names
   $log_compress = $log_rotate_compress ? { true => 'compress', default => 'nocompress' }
   $logrotate_paths = $log_names.unique.sort.map |$n| { "${log_path}/caddy/${n}.log" }.join("\n")
 
@@ -483,6 +483,7 @@ class roles::caddy (
       'base_path'      => $base_path,
       'domain'         => $domain,
       'appsec_enabled' => $appsec_enabled,
+      'site_log_names' => $log_names - ['access'],
     }),
     require => Exec['caddy-dirs'],
   }

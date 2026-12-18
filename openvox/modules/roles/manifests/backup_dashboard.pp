@@ -80,7 +80,6 @@ class roles::backup_dashboard (
         '/opt/backups/mailcow-dumps', '/opt/mailcow-dockerized/data',
     ] },
     { 'name' => 'ntfy', 'host' => 'mljr', 'source' => ['ntfy_ntfy-data', 'ntfy_ntfy-cache'] },
-    { 'name' => 'goaccess', 'host' => 'mljr', 'source' => ['goaccess_goaccess-data', 'goaccess_goaccess-report'] },
     { 'name' => 'crowdsec', 'host' => 'mljr', 'source' => ['crowdsec-config', 'crowdsec-data', 'crowdsec-web-ui-data'] },
     { 'name' => 'newsletter', 'host' => 'mljr', 'source' => ['newsletter_newsletter-data'] },
     { 'name' => 'canarytokens', 'host' => 'mljr', 'source' => ['canarytokens_redis-data', 'canarytokens_canarytokens-uploads'] },
