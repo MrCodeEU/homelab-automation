@@ -1,1 +1,1 @@
-{"id":"20261218T204200Z-50384151452","host":"mljr","commit":"db03aa04214fe73953b2cd531a253c7124aec055","trigger":"repository_dispatch","service":"cglab","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261218T204355Z-50384362734","host":"mljr","commit":"2f025f003a59a7f53384688b2313a084c4c56769","trigger":"repository_dispatch","service":"service-template","staging_services":"","docker_prune":false,"reboot_if_needed":false}
