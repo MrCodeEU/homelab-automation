@@ -209,7 +209,9 @@ class roles::services (
       'password' => lookup('vault_kuma_password', { 'default_value' => '' }),
     },
     'grafana' => {
-      'admin_user'     => lookup('vault_grafana_admin_user', { 'default_value' => 'admin' }),
+      # Local break-glass admin. Not "admin": that login belongs to the
+      # Authelia admin (OIDC), see services/grafana/hooks/post-deploy.sh.
+      'admin_user'     => lookup('vault_grafana_admin_user', { 'default_value' => 'grafana-admin' }),
       'admin_password' => lookup('vault_grafana_admin_password', { 'default_value' => '' }),
       # Same value as dmarc-monitor's own db_password - Grafana just needs
       # read access to that one Postgres instance for the DMARC dashboard,

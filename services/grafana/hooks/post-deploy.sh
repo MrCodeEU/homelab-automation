@@ -16,7 +16,7 @@ else
 fi
 
 GRAFANA_URL="http://127.0.0.1:3000"
-GRAFANA_USER="${GRAFANA_ADMIN_USER:-admin}"
+GRAFANA_USER="${GRAFANA_ADMIN_USER:-grafana-admin}"
 
 if [ -z "${GRAFANA_ADMIN_PASSWORD:-}" ]; then
   echo "FAILED: GRAFANA_ADMIN_PASSWORD is empty."
@@ -24,7 +24,9 @@ if [ -z "${GRAFANA_ADMIN_PASSWORD:-}" ]; then
 fi
 
 for attempt in $(seq 1 30); do
-  if curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/health" >/dev/null; then
+  # No credentials: on the first deploy after the admin move below, the
+  # GRAFANA_USER login does not exist yet.
+  if curl -fsS "${GRAFANA_URL}/api/health" >/dev/null; then
     break
   fi
 
@@ -36,18 +38,33 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 
-# The local admin carries the Authelia admin's email, so the OIDC login of
-# Authelia user "admin" attaches to it by email lookup instead of failing to
-# create a second "admin" (GF_AUTH_OAUTH_ALLOW_INSECURE_EMAIL_LOOKUP in
-# docker-compose.yml).
-OIDC_ADMIN_EMAIL="admin@mljr.eu"
-admin_json="$(curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/users/lookup?loginOrEmail=${GRAFANA_USER}")"
-admin_id="$(printf '%s' "$admin_json" | jq -r .id)"
-if [ "$(printf '%s' "$admin_json" | jq -r .email)" != "$OIDC_ADMIN_EMAIL" ]; then
-  printf '%s' "$admin_json" | jq -c --arg e "$OIDC_ADMIN_EMAIL" '{login, name, email: $e}' |
-    curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" -H "Content-Type: application/json" \
-      -X PUT -d @- "${GRAFANA_URL}/api/users/${admin_id}" >/dev/null
-  echo "grafana: local admin email set to ${OIDC_ADMIN_EMAIL}"
+# Until 2026-12 the local admin was "admin", the same login as the Authelia
+# admin, so Grafana's OAuth sync could not create a user for it. That user
+# (id 1) holds the OAuth link now and stays the Authelia admin's user. The
+# local break-glass admin is a separate user (GRAFANA_USER), created here
+# from the old login. The old login's password is replaced with a random one
+# as the last step, so a failed run is retried on the next deploy, and
+# afterwards only the Authelia login reaches that user.
+LEGACY_USER="admin"
+legacy() { curl -fsS -u "${LEGACY_USER}:${GRAFANA_ADMIN_PASSWORD}" "$@"; }
+if [ "$GRAFANA_USER" != "$LEGACY_USER" ] && legacy "${GRAFANA_URL}/api/user" >/dev/null 2>&1; then
+  legacy_id="$(legacy "${GRAFANA_URL}/api/user" | jq -r .id)"
+  new_id="$(legacy "${GRAFANA_URL}/api/users/lookup?loginOrEmail=${GRAFANA_USER}" 2>/dev/null | jq -r .id || true)"
+  if [ -z "$new_id" ]; then
+    new_id="$(jq -nc --arg l "$GRAFANA_USER" --arg p "$GRAFANA_ADMIN_PASSWORD" \
+      '{name: "Grafana local admin", login: $l, email: ($l + "@localhost"), password: $p}' |
+      legacy -H "Content-Type: application/json" -X POST -d @- "${GRAFANA_URL}/api/admin/users" | jq -r .id)"
+  fi
+  legacy -H "Content-Type: application/json" -X PUT -d '{"isGrafanaAdmin":true}' \
+    "${GRAFANA_URL}/api/admin/users/${new_id}/permissions" >/dev/null
+  legacy -H "Content-Type: application/json" -X PATCH -d '{"role":"Admin"}' \
+    "${GRAFANA_URL}/api/org/users/${new_id}" >/dev/null
+  # Proves the new login works before the old one is locked.
+  curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/user" >/dev/null
+  jq -nc --arg p "$(head -c 33 /dev/urandom | base64)" '{password: $p}' |
+    legacy -H "Content-Type: application/json" -X PUT -d @- \
+      "${GRAFANA_URL}/api/admin/users/${legacy_id}/password" >/dev/null
+  echo "grafana: local admin moved to ${GRAFANA_USER}; ${LEGACY_USER} is now Authelia-only"
 fi
 
 delete_datasource() {
