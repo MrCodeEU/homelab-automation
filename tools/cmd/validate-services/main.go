@@ -44,6 +44,9 @@ type serviceEntry struct {
 	Host       string `yaml:"host"`
 	Port       *int   `yaml:"port"`
 	Domain     any    `yaml:"domain"`
+	// Why a service that keeps state is deliberately not backed up
+	// (see backup.go).
+	BackupExempt string `yaml:"backup_exempt"`
 }
 
 func (s serviceEntry) isEnabled() bool { return s.Enabled == nil || *s.Enabled }
@@ -126,7 +129,11 @@ func validateServices(repoRoot string) ([]string, []string, error) {
 		return []string{fmt.Sprintf("Failed to load %s", catalogPath)}, nil, nil
 	}
 	var doc struct {
-		ServicesCatalog []serviceEntry `yaml:"services_catalog"`
+		ServicesCatalog   []serviceEntry `yaml:"services_catalog"`
+		UnraidBackupPaths []struct {
+			Src string `yaml:"src"`
+		} `yaml:"unraid_backup_paths"`
+		UnraidBackupWatchDirs []string `yaml:"unraid_backup_watch_dirs"`
 	}
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return []string{fmt.Sprintf("YAML syntax error in %s: %v", catalogPath, err)}, nil, nil
@@ -236,6 +243,14 @@ func validateServices(repoRoot string) ([]string, []string, error) {
 			errors = append(errors, fmt.Sprintf("Domain conflict: '%s' used by multiple services: %s", d, strings.Join(names, ", ")))
 		}
 	}
+
+	var unraidSources []string
+	for _, p := range doc.UnraidBackupPaths {
+		unraidSources = append(unraidSources, p.Src)
+	}
+	be, bw := backupCoverage(repoRoot, services, unraidSources, doc.UnraidBackupWatchDirs)
+	errors = append(errors, be...)
+	warnings = append(warnings, bw...)
 
 	return errors, warnings, nil
 }
