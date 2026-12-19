@@ -115,6 +115,16 @@ prometheus.relabel "ziti" {
     regex         = "ziti_.*_bucket"
     action        = "drop"
   }
+
+  // The controller exposes its own ctrl-channel series (ziti_ctrl_*,
+  // source_id="mljr") twice per scrape with different values, so every
+  // scrape logged "Error on ingesting samples with different value but
+  // same timestamp" (~2.7k a day). Nothing reads them.
+  rule {
+    source_labels = ["__name__", "source_id"]
+    regex         = "ziti_ctrl_.*;mljr"
+    action        = "drop"
+  }
 }
 
 <% } -%>
@@ -265,6 +275,15 @@ discovery.relabel "containers" {
     source_labels = ["__meta_docker_container_name"]
     regex         = "/?(.*)"
     target_label  = "container"
+  }
+
+  // Containers run with --log-driver none (the Nuclei/Trivy scan runs) have
+  // no log to read; without this the tailer logged "could not fetch logs
+  // for container" ~120 times per scan. They carry this label.
+  rule {
+    source_labels = ["__meta_docker_container_label_homelab_logs"]
+    regex         = "none"
+    action        = "drop"
   }
 }
 
