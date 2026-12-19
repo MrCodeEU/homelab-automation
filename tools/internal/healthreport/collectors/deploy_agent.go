@@ -103,13 +103,47 @@ func collectDeployAgent(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 
 	now := time.Now()
 	for _, host := range cfg.DeployHosts {
-		req, err := fetchDeployRequest(cfg.DeployRepo, host)
+		req, err := fetchDeployRequestRetry(cfg.DeployRepo, host)
 		if err != nil {
-			panic(err)
+			// A GitHub timeout used to panic here and discard the whole
+			// collector, the metric checks of every host included
+			// (2026-12-18). Judge this host without its request instead and
+			// say why.
+			result.Observations = append(result.Observations, &hr.Observation{
+				ID: "deploy_request_fetch_failed." + host + ".", Collector: "deploy_agent", Subject: host,
+				Kind: "deploy_request_fetch_failed", Value: true, Severity: "info",
+				Message:  fmt.Sprintf("could not read the deploy request for %s from GitHub, request checks skipped: %v", host, err),
+				Evidence: map[string]any{"error": err.Error()},
+			})
+			req = nil
 		}
 		result.Observations = append(result.Observations, evaluateDeploy(host, now, req, views[host])...)
 	}
 	return result
+}
+
+// Overridable in tests.
+var (
+	fetchDeployRequestFn = fetchDeployRequest
+	deployFetchAttempts  = 3
+	deployFetchBackoff   = 5 * time.Second
+)
+
+// fetchDeployRequestRetry retries transient failures (timeouts, 5xx) of the
+// raw.githubusercontent.com read a few times before giving up.
+func fetchDeployRequestRetry(repo, host string) (*deployRequest, error) {
+	var err error
+	for attempt := 1; attempt <= deployFetchAttempts; attempt++ {
+		var req *deployRequest
+		req, err = fetchDeployRequestFn(repo, host)
+		if err == nil {
+			return req, nil
+		}
+		if attempt < deployFetchAttempts {
+			time.Sleep(deployFetchBackoff)
+		}
+	}
+	return nil, fmt.Errorf("%d attempts: %w", deployFetchAttempts, err)
 }
 
 // fetchDeployRequest reads the head request of deploy/<host>. The repository
