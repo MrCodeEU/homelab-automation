@@ -121,3 +121,40 @@ echo "SUCCESS: Grafana datasources converged to stable UIDs."
 curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
   -X POST "${GRAFANA_URL}/api/admin/provisioning/alerting/reload" >/dev/null
 echo "SUCCESS: Grafana alerting provisioning reloaded."
+
+# The deploy copies files but never deletes (roles::services::service,
+# recurse => remote without purge), so the dashboards moved into folders on
+# 2026-12-19 would stay behind at the top level as duplicate uids. Remove
+# exactly those copies.
+for f in homelab-overview homelab-healthreport homelab-storage homelab-speedtest \
+  homelab-ziti-mesh homelab-security homelab-crowdsec homelab-dmarc \
+  homelab-web-traffic homelab-homeassistant; do
+  if [ -f "dashboards/${f}.json" ]; then
+    rm -f "dashboards/${f}.json"
+    echo "grafana: removed old top-level dashboards/${f}.json"
+  fi
+done
+
+# Dashboard providers (provisioning/dashboards/) are also read only at
+# startup; the JSON files themselves are rescanned every 30 s. Reload so a
+# provider change (2026-12-19: one folder per subdirectory) applies now.
+curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
+  -X POST "${GRAFANA_URL}/api/admin/provisioning/dashboards/reload" >/dev/null
+echo "SUCCESS: Grafana dashboard provisioning reloaded."
+
+# The flat "Homelab" folder held every dashboard before the subfolders.
+# Remove it once nothing is left in it; never when it still holds a
+# dashboard (e.g. one made in the UI), so nothing is lost.
+homelab_uid="$(curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/folders" |
+  jq -r '.[] | select(.title == "Homelab") | .uid' | head -n 1)"
+if [ -n "$homelab_uid" ]; then
+  left="$(curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
+    "${GRAFANA_URL}/api/search?folderUIDs=${homelab_uid}" | jq 'length')"
+  if [ "$left" = "0" ]; then
+    curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
+      -X DELETE "${GRAFANA_URL}/api/folders/${homelab_uid}" >/dev/null
+    echo "SUCCESS: removed the empty legacy Homelab dashboard folder."
+  else
+    echo "NOTE: legacy Homelab folder still holds ${left} item(s) - kept."
+  fi
+fi

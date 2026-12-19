@@ -1,7 +1,22 @@
 # Grafana Dashboards
 
-Dashboard JSON files in this directory are provisioned into the `Homelab`
-folder on container start and refreshed by Grafana every 30 seconds.
+Dashboard JSON files are provisioned on container start and refreshed by
+Grafana every 30 seconds. Each subdirectory is a Grafana folder of the same
+name (`foldersFromFilesStructure`); put a new dashboard into the one that
+fits:
+
+| Folder | Dashboards |
+|---|---|
+| `Overview/` | Homelab Overview, Health report |
+| `Infrastructure/` | Storage & Host Health, Internet speed, Ziti mesh |
+| `Security/` | Homelab Security, CrowdSec, DMARC Reports |
+| `Logs/` | Logs explorer, Web Traffic |
+| `Home/` | Home Assistant |
+
+Moving a file between folders keeps its `uid`, so links stay valid. The
+grafana post-deploy hook reloads the provider and removed the old flat
+`Homelab` folder once it was empty. Alert rules live in the `Zero trust`
+folder (provisioning/alerting/).
 
 Provisioned datasources use stable UIDs:
 
@@ -23,6 +38,15 @@ Provisioned datasources use stable UIDs:
   low-first, unavailable entities, and device trackers. Built for maximal
   coverage of what's currently exported - expect to prune panels that turn
   out to be noise once this has been lived with for a while.
+- `homelab-logs.json` (Logs explorer): every log stream in Loki. Filters job,
+  host, container (multi-select) and a regex search. Line count, error lines
+  and share, volume by host and by job, error lines per container over time
+  and as a table, levels of the labelled sources (Home Assistant,
+  Nextcloud), and log panels for error lines and all lines. "Error" is the
+  healthreport's pattern including its false-positive and scanner-noise
+  exclusions (tools/internal/healthreport/collectors/loki.go), so the counts
+  match `log_error_rate`; if those constants change, regenerate or edit the
+  queries here too.
 - `homelab-web-traffic.json`: Caddy access logs from Loki (`job="caddy"`, the
   per-site logs on mljr), the replacement for GoAccess (retired 2026-12-18):
   requests, unique client IPs, bandwidth, response times, 4xx/5xx share,
