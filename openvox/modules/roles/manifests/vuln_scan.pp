@@ -42,9 +42,14 @@ class roles::vuln_scan (
   # DefectDojo product for the outside view (not a host).
   String $nuclei_product  = 'public hostnames',
   Boolean $nuclei_enabled = true,
-  # Network-only, so it can run in the quiet window before the backups
-  # (03:00); Trivy is disk-heavy and runs after them.
-  String $nuclei_schedule = '*-*-* 01:30:00',
+  # Network-only, so it can run in the quiet window before the backups;
+  # Trivy is disk-heavy and runs after them. A run takes ~90 min and must
+  # end before Nextcloud AIO's daily backup (03:00, stops Nextcloud, so the
+  # scan saw 502s there) and must not overlap the Sunday maintenance
+  # windows (nuc 01:00 reboots and would kill it, mljr 01:30). Hence 00:30
+  # Monday-Saturday, and Saturday 22:30 instead of Sunday 00:30. One
+  # OnCalendar= line per entry.
+  Array[String, 1] $nuclei_schedule = ['Mon..Sat *-*-* 00:30:00', 'Sat *-*-* 22:30:00'],
   # DefectDojo host only: hosts that push scans here. Each gets an account
   # import-<name> and a product <name>.
   Array[String] $importers = [],
@@ -169,10 +174,12 @@ class roles::vuln_scan (
       require => [File[$dir], File["${dir}/nuclei-targets.txt"]],
     }
 
+    $nuclei_on_calendar = $nuclei_schedule.map |$c| { "OnCalendar=${c}\n" }.join('')
+
     file { '/etc/systemd/system/nuclei-scan.timer':
       ensure  => file,
       mode    => '0644',
-      content => "[Unit]\nDescription=Nightly Nuclei scan of the public hostnames\n\n[Timer]\nOnCalendar=${nuclei_schedule}\nPersistent=true\nRandomizedDelaySec=10min\nUnit=nuclei-scan.service\n\n[Install]\nWantedBy=timers.target\n",
+      content => "[Unit]\nDescription=Nightly Nuclei scan of the public hostnames\n\n[Timer]\n${nuclei_on_calendar}Persistent=true\nRandomizedDelaySec=10min\nUnit=nuclei-scan.service\n\n[Install]\nWantedBy=timers.target\n",
     }
   }
 
