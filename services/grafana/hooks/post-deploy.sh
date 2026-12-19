@@ -142,19 +142,20 @@ curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
   -X POST "${GRAFANA_URL}/api/admin/provisioning/dashboards/reload" >/dev/null
 echo "SUCCESS: Grafana dashboard provisioning reloaded."
 
-# The flat "Homelab" folder held every dashboard before the subfolders.
-# Remove it once nothing is left in it; never when it still holds a
-# dashboard (e.g. one made in the UI), so nothing is lost.
-homelab_uid="$(curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "${GRAFANA_URL}/api/folders" |
-  jq -r '.[] | select(.title == "Homelab") | .uid' | head -n 1)"
-if [ -n "$homelab_uid" ]; then
-  left="$(curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
-    "${GRAFANA_URL}/api/search?folderUIDs=${homelab_uid}" | jq 'length')"
-  if [ "$left" = "0" ]; then
-    curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
-      -X DELETE "${GRAFANA_URL}/api/folders/${homelab_uid}" >/dev/null
-    echo "SUCCESS: removed the empty legacy Homelab dashboard folder."
+# Retired folders: "Homelab" held every dashboard before the subfolders,
+# "Zero trust" held only the Ziti alert rules (now in Infrastructure, moved
+# by the alerting reload above). Remove such a folder once it holds neither
+# a dashboard nor an alert rule, so nothing made in the UI is lost.
+gapi() { curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "$@"; }
+for title in "Homelab" "Zero trust"; do
+  uid="$(gapi "${GRAFANA_URL}/api/folders" | jq -r --arg t "$title" '.[] | select(.title == $t) | .uid' | head -n 1)"
+  [ -n "$uid" ] || continue
+  dashboards="$(gapi "${GRAFANA_URL}/api/search?folderUIDs=${uid}" | jq 'length')"
+  rules="$(gapi "${GRAFANA_URL}/api/v1/provisioning/alert-rules" | jq --arg u "$uid" '[.[] | select(.folderUID == $u)] | length')"
+  if [ "$dashboards" = "0" ] && [ "$rules" = "0" ]; then
+    gapi -X DELETE "${GRAFANA_URL}/api/folders/${uid}" >/dev/null
+    echo "SUCCESS: removed the empty retired folder \"${title}\"."
   else
-    echo "NOTE: legacy Homelab folder still holds ${left} item(s) - kept."
+    echo "NOTE: retired folder \"${title}\" still holds ${dashboards} dashboard(s), ${rules} alert rule(s) - kept."
   fi
-fi
+done
