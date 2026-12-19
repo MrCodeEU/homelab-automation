@@ -560,7 +560,9 @@ rules:
     type: present
     level: crit
 
-  dependabot_alert:
+  # One observation per repo (worst severity of its open runtime alerts),
+  # not one per alert - see dependabotRollup in collectors/github.go.
+  dependabot_alerts:
     type: equals
     crit_values: ["critical"]
     warn_values: ["high", "medium"]
