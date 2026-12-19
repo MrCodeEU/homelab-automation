@@ -157,6 +157,40 @@ loki.source.file "system_logs" {
   }
 }
 
+// Nextcloud's own log (log_type file, JSON lines) lives in the AIO
+// container's volume, not on stdout. Read through the /var/lib/docker mount;
+// the numeric level (0 debug .. 4 fatal) becomes a label.
+loki.source.file "nextcloud" {
+  targets = [
+    {
+      "__path__" = "/var/lib/docker/volumes/nextcloud_aio_nextcloud/_data/data/nextcloud.log",
+      "job"      = "nextcloud",
+      "instance" = "nas",
+      "host"     = "nas",
+    },
+  ]
+  forward_to    = [loki.process.nextcloud.receiver]
+  tail_from_end = true
+}
+
+loki.process "nextcloud" {
+  forward_to = [loki.process.recent.receiver]
+
+  stage.json {
+    expressions = { level = "level", app = "app" }
+  }
+  stage.template {
+    source   = "level"
+    template = "{{ if eq .Value \"0\" }}debug{{ else if eq .Value \"1\" }}info{{ else if eq .Value \"2\" }}warning{{ else if eq .Value \"3\" }}error{{ else if eq .Value \"4\" }}fatal{{ else }}{{ .Value }}{{ end }}"
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  stage.structured_metadata {
+    values = { app = "" }
+  }
+}
+
 loki.write "homelab" {
   endpoint {
     url = "http://127.0.0.1:3100/loki/api/v1/push"

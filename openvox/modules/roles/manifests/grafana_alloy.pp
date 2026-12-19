@@ -152,6 +152,43 @@ class roles::grafana_alloy (
     require => [File['/etc/systemd/system/grafana-alloy-containerd-remount.path'], Exec['grafana-alloy-systemd-reload']],
   }
 
+  # Home Assistant core log -> file -> Alloy (job "homeassistant"), nuc
+  # only, same token gate as the metrics scrape. See ha-log-follow.sh.
+  if $homeassistant_token =~ NotUndef {
+    file { ['/etc/ha-log-follow', '/var/log/homeassistant']:
+      ensure => directory,
+      mode   => '0700',
+    }
+
+    file { '/etc/ha-log-follow/auth-header':
+      ensure  => file,
+      mode    => '0600',
+      content => Sensitive("Authorization: Bearer ${homeassistant_token.unwrap}\n"),
+      notify  => Service['ha-log-follow'],
+    }
+
+    file { '/etc/systemd/system/ha-log-follow.service':
+      ensure  => file,
+      mode    => '0644',
+      content => "[Unit]\nDescription=Stream the Home Assistant core log to /var/log/homeassistant/core.log\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nEnvironment=HA_URL=http://192.168.50.31:8123\nExecStart=${work_dir}/ha-log-follow.sh\nRestart=always\nRestartSec=30\n\n[Install]\nWantedBy=multi-user.target\n",
+      notify  => [Exec['grafana-alloy-systemd-reload'], Service['ha-log-follow']],
+    }
+
+    # copytruncate: the follower keeps its file descriptor open.
+    file { '/etc/logrotate.d/homeassistant-core':
+      ensure  => file,
+      mode    => '0644',
+      content => "/var/log/homeassistant/core.log {\n  daily\n  rotate 3\n  maxsize 50M\n  compress\n  delaycompress\n  copytruncate\n  missingok\n  notifempty\n}\n",
+    }
+
+    service { 'ha-log-follow':
+      ensure    => running,
+      enable    => true,
+      require   => [File[$work_dir], File['/var/log/homeassistant'], Exec['grafana-alloy-systemd-reload']],
+      subscribe => File[$work_dir],
+    }
+  }
+
   exec { 'grafana-alloy-remount-current-containerd-socket':
     command     => '/usr/bin/docker restart grafana-alloy',
     refreshonly => true,
