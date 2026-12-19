@@ -15,7 +15,7 @@ func TestBackupSummaryAllGood(t *testing.T) {
 		{Kind: "disk_usage", Subject: "nuc", Value: 99.0, Severity: "crit", Message: "unrelated"},
 	}}
 	got := BackupSummaryText(facts)
-	want := "Backups OK - last runs: mljr 3 h ago, nuc 2 h ago; integrity + restore checks ok"
+	want := "Backups OK - last runs: mljr 3 h ago, nuc 2 h ago; integrity check ok (nuc); restore check ok (nuc)"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}

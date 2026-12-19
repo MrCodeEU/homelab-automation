@@ -31,7 +31,9 @@ func BackupSummary(facts *Facts) BackupSummaryState {
 	var problems []string
 	worst := "info"
 	seen := false
-	verified := map[string]bool{}
+	// check -> hosts with a passing result; only some hosts verify at all,
+	// so the line names them instead of implying fleet-wide coverage.
+	verified := map[string][]string{}
 	for _, obs := range facts.Observations {
 		if !backupKinds[obs.Kind] {
 			continue
@@ -50,7 +52,8 @@ func BackupSummary(facts *Facts) BackupSummaryState {
 			}
 		case "backup_verification", "backup_restore_verification":
 			if fmt.Sprint(obs.Value) == "ok" {
-				verified[strings.TrimPrefix(obs.Kind, "backup_")] = true
+				k := strings.TrimPrefix(obs.Kind, "backup_")
+				verified[k] = append(verified[k], obs.Subject)
 			}
 		}
 	}
@@ -68,15 +71,11 @@ func BackupSummary(facts *Facts) BackupSummaryState {
 	if len(ages) > 0 {
 		parts = append(parts, "last runs: "+strings.Join(ages, ", "))
 	}
-	var checks []string
-	if verified["verification"] {
-		checks = append(checks, "integrity")
-	}
-	if verified["restore_verification"] {
-		checks = append(checks, "restore")
-	}
-	if len(checks) > 0 {
-		parts = append(parts, strings.Join(checks, " + ")+" checks ok")
+	for _, c := range []struct{ key, label string }{{"verification", "integrity"}, {"restore_verification", "restore"}} {
+		if hosts := verified[c.key]; len(hosts) > 0 {
+			sort.Strings(hosts)
+			parts = append(parts, fmt.Sprintf("%s check ok (%s)", c.label, strings.Join(hosts, ", ")))
+		}
 	}
 	line := strings.Join(parts, "; ")
 	if status != "ok" {
