@@ -28,7 +28,7 @@ services:
       - /mnt/user/opencloud/uploader-test:/srv
 
   opencloud:
-    image: opencloudeu/opencloud:9.1.1
+    image: opencloudeu/opencloud:9.1.2
     container_name: opencloud
     user: "99:100"
     restart: unless-stopped
@@ -80,7 +80,7 @@ services:
 
   opencloud-thumbnails:
     # Same image and tag as opencloud; keep both in sync.
-    image: opencloudeu/opencloud:9.1.1
+    image: opencloudeu/opencloud:9.1.2
     container_name: opencloud-thumbnails
     user: "99:100"
     restart: unless-stopped
