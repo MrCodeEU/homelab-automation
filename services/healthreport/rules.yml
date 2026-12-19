@@ -122,6 +122,16 @@ rules:
     type: present
     level: info
 
+  # log_coverage collector: logs that never reach Loki also hide errors
+  # from log_error_rate/log_signature.
+  log_shipping_stopped:
+    type: present
+    level: crit
+
+  log_coverage_missing:
+    type: present
+    level: warn
+
   container_restarts:
     type: threshold
     direction: above

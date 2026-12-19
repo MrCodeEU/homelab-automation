@@ -31,6 +31,14 @@
     </table>
   </td></tr>
 
+  <tr><td style="padding-top:12px;">
+    <div class="hr-card" style="background:#ffffff;border:1px solid #e6e5e1;border-radius:8px;padding:10px 12px;">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ .BackupColor }};margin-right:6px;"></span>
+      <span class="hr-ink" style="color:#0b0b0b;font-size:13px;font-weight:600;">Backups {{ .BackupStatus }}</span>
+      <span class="hr-ink-2" style="color:#52514e;font-size:12px;"> · {{ .BackupLine }}</span>
+    </div>
+  </td></tr>
+
   {{ if .HasNarrative }}
   <tr><td style="padding-top:18px;">
     <div class="hr-card" style="background:#ffffff;border:1px solid #e6e5e1;border-radius:8px;padding:14px 16px;">
