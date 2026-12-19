@@ -11,6 +11,13 @@ describe 'roles::vuln_scan' do
     is_expected.not_to contain_service('dd-enrich.timer')
   end
 
+  it 'schedules Nuclei around the Sunday maintenance windows and the 03:00 Nextcloud backup' do
+    timer = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.timer')
+    expect(timer[:content]).to include(
+      "OnCalendar=Mon..Sat *-*-* 00:30:00\nOnCalendar=Sat *-*-* 22:30:00\nPersistent=true",
+    )
+  end
+
   context 'on the DefectDojo host' do
     let(:params) { super().merge(enrich_enabled: true) }
 
