@@ -42,12 +42,32 @@ type caddyAccessLine struct {
 // of Loki: ~100% of the 403s). Scanners fake a browser User-Agent or send
 // none; real clients (curl, ntfy app, Go/axios/python publishers) don't.
 // A topic denied in a browser tab is the owner testing the web UI.
+//
+// Nuclei (our own nightly scan, from the home WAN IP) also sends
+// browser-like agents that do not start with Mozilla/ ("Moz111a/5.0 (1Pad;
+// ... like Mac OS X)", "WMS/5.0 (Macintosh; ...)", "MSIE") and paths like
+// /cgi-bin/supportInstaller or /CDGServer3/SystemConfig. ntfy's API never
+// has a second path segment other than its own endpoints, so any other one
+// is a probe, whatever the agent. Native ntfy apps send "ntfy/x.y (...)",
+// which none of the browser tokens match.
+var browserLikeUA = regexp.MustCompile(`MSIE|Macintosh|Windows NT|like Mac OS X|like Gecko`)
+
+var ntfyEndpoints = map[string]bool{
+	"json": true, "sse": true, "raw": true, "ws": true, "auth": true,
+	"publish": true, "send": true, "trigger": true,
+}
+
 func isScannerNoise(line caddyAccessLine) bool {
 	ua := ""
 	if v := line.Request.Headers["User-Agent"]; len(v) > 0 {
 		ua = v[0]
 	}
-	return ua == "" || strings.HasPrefix(ua, "Mozilla/")
+	if ua == "" || strings.HasPrefix(ua, "Mozilla/") || browserLikeUA.MatchString(ua) {
+		return true
+	}
+	path, _, _ := strings.Cut(line.Request.URI, "?")
+	segments := strings.Split(strings.Trim(path, "/"), "/")
+	return len(segments) > 1 && !ntfyEndpoints[segments[1]]
 }
 
 func init() {

@@ -56,7 +56,21 @@ const selfLogPattern = `(component=querier|component=ingester|caller=(metrics|en
 //   - canarytokens switchboard: "... did not correspond to a token. Error: /x"
 //   - nginx static sites (cglab, gameoflife): open() "..." failed
 //     (2: No such file or directory); other errnos (13 = permission) count.
-const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\))`
+//
+// Scanner probes (mostly our own nightly Nuclei run, 01:40-04:00) still
+// added ~19k lines a day (2026-12-19), because errorPattern matches
+// anywhere in the line, including a probed URL like /error.log or
+// ?x=<img onerror=...>:
+//   - lines the app itself logged at info/debug level (key=value or JSON):
+//     Authelia's "Access to https://x/error.log ... is not authorized"
+//     (6.4k), Loki echoing a query that contains "error", Grafana's
+//     "flag evaluation succeeded ... ErrorCode:". Rails' "I, [" prefix is
+//     deliberately not included: Dawarich logs real PG::UndefinedTable
+//     errors at INFO.
+//   - Rails' empty "ERROR -- : [request-id]" continuation lines after the
+//     already-filtered RoutingError (sure, 8.7k)
+//   - Puma rejecting a malformed probe request (Puma::HttpParserError)
+const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\)|(^|\s)level=(info|debug)\s|"level":\s*"(info|debug)"|ERROR -- : \[[0-9a-f-]+\]\s*$|Puma::HttpParserError)`
 
 // A signature must recur this often within the sample before it becomes an
 // observation, and only this many are reported per run.
