@@ -366,7 +366,11 @@ record for a name outside the wildcard (e.g. a `CNAME` to a third party).
    a `nas`-hosted service) mapping them into the service's `.env`.
 4. Add `services/<name>/dev/docker-compose.yml` and set `staging: true` in
    the catalog entry if staging is needed.
-5. Run `make test`, then `make openvox-check-<host>` before a real
+5. If the service keeps state (named volume or writable bind mount), add it
+   to `roles::backup::services` in `openvox/data/nodes/<host>.yaml` or set
+   `backup_exempt: "<reason>"` in its catalog entry; `validate-services`
+   enforces this.
+6. Run `make test`, then `make openvox-check-<host>` before a real
    `openvox-deploy-<host>`.
 
 ## Migrating from Ansible

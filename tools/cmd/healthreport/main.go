@@ -31,6 +31,7 @@ var defaultCollectors = []string{
 	"ssh_facts", "github", "updates", "homeassistant", "dmarc",
 	"home_ip", "mail_dns", "defectdojo", "ntfy_access", "csp_reports",
 	"monitor_availability", "appsec", "pki", "deploy_agent", "ziti_certs",
+	"log_coverage",
 }
 
 type stringList []string
