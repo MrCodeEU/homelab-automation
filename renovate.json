@@ -36,6 +36,13 @@
       "enabled": false
     },
     {
+      "description": "A Postgres major version cannot open the previous major's data directory: the database needs a dump/restore or pg_upgrade first, so an image bump alone takes the service down (#755 proposed 18 -> 19 for defectdojo, dmarc-monitor, forgejo, mail-archiver). Majors move by hand, one service at a time, with a migration.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "docker.io/library/postgres", "docker.io/postgres", "postgis/postgis", "docker.io/postgis/postgis", "pgvector/pgvector", "tensorchord/pgvecto-rs", "ghcr.io/immich-app/postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "ziti/tofu runs on OpenTofu (TOFU_IMAGE in scripts/ziti-tofu.sh, 1.13.x), but Renovate reads required_version as HashiCorp Terraform and proposed ~> 1.17.0 (#656), which OpenTofu 1.13 refuses. required_version moves by hand with TOFU_IMAGE.",
       "matchManagers": ["terraform"],
       "matchDepTypes": ["required_version"],
