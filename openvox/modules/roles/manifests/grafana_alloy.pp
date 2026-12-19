@@ -160,6 +160,17 @@ class roles::grafana_alloy (
       mode   => '0700',
     }
 
+    # Alloy skips a file source whose file does not exist when it starts
+    # ("failed to create source, skipping") and does not retry, so on the
+    # first deploy it started before the follower had written anything.
+    # Create the (empty) file before Alloy runs; ensure => file without
+    # content never touches what the follower wrote.
+    file { '/var/log/homeassistant/core.log':
+      ensure => file,
+      mode   => '0644',
+      before => Exec['grafana-alloy-run'],
+    }
+
     file { '/etc/ha-log-follow/auth-header':
       ensure  => file,
       mode    => '0600',
