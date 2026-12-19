@@ -423,6 +423,11 @@ rules:
   deploy_request_suspended:
     type: present
     level: warn
+  # GitHub unreadable after retries: request checks skipped for the host,
+  # poll and drift checks still run.
+  deploy_request_fetch_failed:
+    type: truthy
+    level: warn
   # Daily noop of the applied commit in each agent (replaced openvox-drift.yml).
   deploy_drift:
     type: present
