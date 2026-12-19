@@ -121,3 +121,41 @@ echo "SUCCESS: Grafana datasources converged to stable UIDs."
 curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
   -X POST "${GRAFANA_URL}/api/admin/provisioning/alerting/reload" >/dev/null
 echo "SUCCESS: Grafana alerting provisioning reloaded."
+
+# The deploy copies files but never deletes (roles::services::service,
+# recurse => remote without purge), so the dashboards moved into folders on
+# 2026-12-19 would stay behind at the top level as duplicate uids. Remove
+# exactly those copies.
+for f in homelab-overview homelab-healthreport homelab-storage homelab-speedtest \
+  homelab-ziti-mesh homelab-security homelab-crowdsec homelab-dmarc \
+  homelab-web-traffic homelab-homeassistant; do
+  if [ -f "dashboards/${f}.json" ]; then
+    rm -f "dashboards/${f}.json"
+    echo "grafana: removed old top-level dashboards/${f}.json"
+  fi
+done
+
+# Dashboard providers (provisioning/dashboards/) are also read only at
+# startup; the JSON files themselves are rescanned every 30 s. Reload so a
+# provider change (2026-12-19: one folder per subdirectory) applies now.
+curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" \
+  -X POST "${GRAFANA_URL}/api/admin/provisioning/dashboards/reload" >/dev/null
+echo "SUCCESS: Grafana dashboard provisioning reloaded."
+
+# Retired folders: "Homelab" held every dashboard before the subfolders,
+# "Zero trust" held only the Ziti alert rules (now in Infrastructure, moved
+# by the alerting reload above). Remove such a folder once it holds neither
+# a dashboard nor an alert rule, so nothing made in the UI is lost.
+gapi() { curl -fsS -u "${GRAFANA_USER}:${GRAFANA_ADMIN_PASSWORD}" "$@"; }
+for title in "Homelab" "Zero trust"; do
+  uid="$(gapi "${GRAFANA_URL}/api/folders" | jq -r --arg t "$title" '.[] | select(.title == $t) | .uid' | head -n 1)"
+  [ -n "$uid" ] || continue
+  dashboards="$(gapi "${GRAFANA_URL}/api/search?folderUIDs=${uid}" | jq 'length')"
+  rules="$(gapi "${GRAFANA_URL}/api/v1/provisioning/alert-rules" | jq --arg u "$uid" '[.[] | select(.folderUID == $u)] | length')"
+  if [ "$dashboards" = "0" ] && [ "$rules" = "0" ]; then
+    gapi -X DELETE "${GRAFANA_URL}/api/folders/${uid}" >/dev/null
+    echo "SUCCESS: removed the empty retired folder \"${title}\"."
+  else
+    echo "NOTE: retired folder \"${title}\" still holds ${dashboards} dashboard(s), ${rules} alert rule(s) - kept."
+  fi
+done

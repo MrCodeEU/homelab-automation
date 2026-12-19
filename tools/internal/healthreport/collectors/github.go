@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -169,7 +170,20 @@ func collectGithub(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 			unavailable = append(unavailable, full+":actions")
 		} else {
 			runs, _ := runsRaw.(map[string]any)
-			workflowRuns, _ := runs["workflow_runs"].([]any)
+			allRuns, _ := runs["workflow_runs"].([]any)
+			// Skip Dependabot's own update jobs (event "dynamic"). Each has a
+			// unique name ("cargo in /x for lru - Update #123") and runs on
+			// the default branch, so one that cannot produce a fix would show
+			// as a failing workflow on main every day. The open alert itself
+			// is reported below.
+			var workflowRuns []any
+			for _, r := range allRuns {
+				run, _ := r.(map[string]any)
+				if ev, _ := run["event"].(string); ev == "dynamic" {
+					continue
+				}
+				workflowRuns = append(workflowRuns, r)
+			}
 			failures := 0
 			for _, r := range workflowRuns {
 				run, _ := r.(map[string]any)
@@ -258,33 +272,8 @@ func collectGithub(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 		} else {
 			alerts, _ := alertsRaw.([]any)
 			entry.DependabotOpen = len(alerts)
-			for _, a := range alerts {
-				alert, _ := a.(map[string]any)
-				advisory, _ := alert["security_advisory"].(map[string]any)
-				severity := "unknown"
-				if advisory != nil {
-					if s, _ := advisory["severity"].(string); s != "" {
-						severity = strings.ToLower(s)
-					}
-				}
-				dep, _ := alert["dependency"].(map[string]any)
-				pkg, _ := dep["package"].(map[string]any)
-				pkgName, _ := pkg["name"].(string)
-				if pkgName == "" {
-					pkgName = "?"
-				}
-				summary, _ := advisory["summary"].(string)
-				if len(summary) > 120 {
-					summary = summary[:120]
-				}
-				htmlURL, _ := alert["html_url"].(string)
-				number := jsonNumberString(alert["number"])
-				result.Observations = append(result.Observations, &hr.Observation{
-					ID: fmt.Sprintf("dependabot_alert.%s.%s", name, number), Collector: "github",
-					Subject: name, Kind: "dependabot_alert", Value: severity,
-					Message:  fmt.Sprintf("%s: %s Dependabot alert in %s - %s", full, severity, pkgName, summary),
-					Evidence: map[string]any{"url": htmlURL, "package": pkgName}, Severity: "info",
-				})
+			if obs := dependabotRollup(full, name, alerts, len(alerts) == githubPage); obs != nil {
+				result.Observations = append(result.Observations, obs)
 			}
 		}
 
@@ -342,5 +331,87 @@ func jsonNumberString(v any) string {
 		return fmt.Sprintf("%d", int64(n))
 	default:
 		return fmt.Sprint(v)
+	}
+}
+
+// dependabotSeverityOrder ranks advisory severities, worst first.
+var dependabotSeverityOrder = []string{"critical", "high", "medium", "low", "unknown"}
+
+// dependabotRollup turns a repo's open runtime alerts into one observation.
+// One per alert flooded the report: on 2026-12-19, 137 warn lines, ~100 of
+// them one Game-of-Life yarn.lock that GitHub classes as runtime. The value
+// is the worst severity (rules.yml dependabot_alerts); the message carries
+// the counts and the packages with the most alerts.
+// truncated means the one page fetched was full (the alerts endpoint pages by
+// cursor, which is not followed), so the count is a lower bound.
+func dependabotRollup(full, name string, alerts []any, truncated bool) *hr.Observation {
+	if len(alerts) == 0 {
+		return nil
+	}
+	bySeverity := map[string]int{}
+	byPackage := map[string]int{}
+	var numbers []string
+	for _, a := range alerts {
+		alert, _ := a.(map[string]any)
+		advisory, _ := alert["security_advisory"].(map[string]any)
+		severity := "unknown"
+		if s, _ := advisory["severity"].(string); s != "" {
+			severity = strings.ToLower(s)
+		}
+		bySeverity[severity]++
+		dep, _ := alert["dependency"].(map[string]any)
+		pkg, _ := dep["package"].(map[string]any)
+		pkgName, _ := pkg["name"].(string)
+		if pkgName == "" {
+			pkgName = "?"
+		}
+		byPackage[pkgName]++
+		numbers = append(numbers, jsonNumberString(alert["number"]))
+	}
+
+	worst := "unknown"
+	var counts []string
+	for _, sev := range dependabotSeverityOrder {
+		if n := bySeverity[sev]; n > 0 {
+			if worst == "unknown" {
+				worst = sev
+			}
+			counts = append(counts, fmt.Sprintf("%d %s", n, sev))
+		}
+	}
+
+	pkgs := make([]string, 0, len(byPackage))
+	for p := range byPackage {
+		pkgs = append(pkgs, p)
+	}
+	sort.Slice(pkgs, func(i, j int) bool {
+		if byPackage[pkgs[i]] != byPackage[pkgs[j]] {
+			return byPackage[pkgs[i]] > byPackage[pkgs[j]]
+		}
+		return pkgs[i] < pkgs[j]
+	})
+	top := pkgs
+	if len(top) > 5 {
+		top = top[:5]
+	}
+	labelled := make([]string, len(top))
+	for i, p := range top {
+		labelled[i] = fmt.Sprintf("%s (%d)", p, byPackage[p])
+	}
+
+	total := fmt.Sprint(len(alerts))
+	if truncated {
+		total += "+"
+	}
+	return &hr.Observation{
+		ID: "dependabot_alerts." + name + ".", Collector: "github",
+		Subject: name, Kind: "dependabot_alerts", Value: worst,
+		Message: fmt.Sprintf("%s: %s open runtime Dependabot alert(s) (%s) - most in %s",
+			full, total, strings.Join(counts, ", "), strings.Join(labelled, ", ")),
+		Evidence: map[string]any{
+			"url":         "https://github.com/" + full + "/security/dependabot",
+			"by_severity": bySeverity, "alert_numbers": numbers,
+		},
+		Severity: "info",
 	}
 }

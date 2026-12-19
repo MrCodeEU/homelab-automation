@@ -122,6 +122,16 @@ rules:
     type: present
     level: info
 
+  # log_coverage collector: logs that never reach Loki also hide errors
+  # from log_error_rate/log_signature.
+  log_shipping_stopped:
+    type: present
+    level: crit
+
+  log_coverage_missing:
+    type: present
+    level: warn
+
   container_restarts:
     type: threshold
     direction: above
@@ -413,6 +423,11 @@ rules:
   deploy_request_suspended:
     type: present
     level: warn
+  # GitHub unreadable after retries: request checks skipped for the host,
+  # poll and drift checks still run.
+  deploy_request_fetch_failed:
+    type: truthy
+    level: warn
   # Daily noop of the applied commit in each agent (replaced openvox-drift.yml).
   deploy_drift:
     type: present
@@ -550,7 +565,9 @@ rules:
     type: present
     level: crit
 
-  dependabot_alert:
+  # One observation per repo (worst severity of its open runtime alerts),
+  # not one per alert - see dependabotRollup in collectors/github.go.
+  dependabot_alerts:
     type: equals
     crit_values: ["critical"]
     warn_values: ["high", "medium"]

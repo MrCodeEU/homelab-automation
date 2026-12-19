@@ -51,7 +51,8 @@ trivy() {
   # json-file driver the whole JSON report also landed in Docker's log, Alloy
   # shipped it to Loki, and words like "thiserror" in CVE text became error
   # signatures on a random container name (dreamy_goldberg, funny_clarke).
-  docker run --rm --log-driver none --network host --security-opt label=disable \
+  # homelab.logs=none: Alloy skips the container (see nuclei-scan.sh).
+  docker run --rm --log-driver none --label homelab.logs=none --network host --security-opt label=disable \
     -v trivy-cache:/root/.cache \
     -v /var/run/docker.sock:/var/run/docker.sock \
     "$@" </dev/null

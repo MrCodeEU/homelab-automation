@@ -202,6 +202,12 @@ func TestKnownNoiseMatchesSyncthingUPnPChatter(t *testing.T) {
 		`ActionController::RoutingError (No route matches [GET] "/index.php"):`,
 		`[canarytokens.channel_http#info] HTTP b'GET' on path b'/wp-login.php' did not correspond to a token. Error: /wp-login.php`,
 		`2026/12/04 12:00:00 [error] 29#29: *1 open() "/usr/share/nginx/html/index.php" failed (2: No such file or directory), client: 1.2.3.4, server: localhost, request: "GET /index.php HTTP/1.1"`,
+		`time="2026-12-19T04:42:28+01:00" level=info msg="Access to https://paperless.mljr.eu/errors.log (method GET) is not authorized to user <anonymous>, responding with status code 401" method=GET path=/api/authz/forward-auth remote_ip=1.2.3.4`,
+		`{"level":"info","service":"proxy","method":"GET","status":404,"path":"/api/<img src=\"\" onerror=alert(document.domain)>"}`,
+		`E, [2026-12-19T03:06:48.588809 #1] ERROR -- : [ef493e80-2cae-4e18-a940-0d85c0c8960c]   `,
+		`{"channel":"transport.tls","endpoint":"tls:0.0.0.0:8441","error":"EOF","file":"github.com/openziti/transport/v2@v2.0.229/tls/listener.go:269","level":"error","msg":"handshake failed","remote":"[2a03:c100::1]:55058"}`,
+		`ts=2026-12-19T15:44:09.675406169Z level=warn msg="Error on ingesting samples with different value but same timestamp" component_path=/ component_id=prometheus.scrape.ziti scrape_pool=prometheus.scrape.ziti target=https://127.0.0.1:8440/metrics num_dropped=96`,
+		`2026-12-19 03:06:20 +0100 HTTP parse error, malformed request ("GET /auth/authorize" - (-)): #<Puma::HttpParserError: Invalid HTTP format, parsing fails. Bad protocol HTTP/1.1>`,
 	}
 	for _, line := range noisy {
 		if !re.MatchString(line) {
@@ -218,6 +224,11 @@ func TestKnownNoiseMatchesSyncthingUPnPChatter(t *testing.T) {
 		`2026/12/04 12:00:00 request host=mljr.eu method=GET uri=/ status=500 latency=4ms error=code=500, message=Internal Server Error`,
 		`2026/12/04 12:00:00 [error] 29#29: *1 open() "/usr/share/nginx/html/index.html" failed (13: Permission denied), client: 1.2.3.4`,
 		`ActionView::Template::Error (undefined method 'x' for nil):`,
+		`time="2026-12-19T09:40:43+01:00" level=error msg="Request timeout occurred while handling request from client." error="i/o timeout"`,
+		`{"channel":"transport.tls","endpoint":"tls:0.0.0.0:8441","error":"remote error: tls: bad certificate","level":"error","msg":"handshake failed"}`,
+		`ts=2026-12-19T15:44:09Z level=warn msg="Error on ingesting samples with different value but same timestamp" component_path=/ component_id=prometheus.scrape.host scrape_pool=prometheus.scrape.host num_dropped=3`,
+		`E, [2026-12-19T03:06:48.588809 #1] ERROR -- : [ef493e80-2cae-4e18-a940-0d85c0c8960c] PG::ConnectionBad: could not connect`,
+		`I, [2026-12-19T03:00:00.000000 #1]  INFO -- : PG::UndefinedTable: ERROR:  relation "exploration_states" does not exist`,
 	} {
 		if re.MatchString(real) {
 			t.Fatalf("knownNoisePattern must not swallow %q", real)

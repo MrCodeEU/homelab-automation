@@ -18,7 +18,11 @@ esac
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
-mapfile -t production_services < <(
+# Command substitution, not `mapfile < <(...)`: a process substitution's
+# exit status is ignored even under `set -e`, so a crashed parser (e.g.
+# Homebrew's python3 first on PATH, without PyYAML) gave an empty list and
+# the check reported "in sync" without comparing anything.
+production_list=$(
   python3 - <<'PY'
 import re
 import yaml
@@ -32,8 +36,13 @@ for service in yaml.safe_load(open('openvox/data/common.yaml'))['services_catalo
         print(name)
 PY
 )
+if [[ -z "$production_list" ]]; then
+  echo "no production services found in openvox/data/common.yaml" >&2
+  exit 1
+fi
+mapfile -t production_services <<<"$production_list"
 
-mapfile -t staging_services < <(
+staging_list=$(
   python3 - <<'PY'
 import re
 import yaml
@@ -46,6 +55,10 @@ for service in yaml.safe_load(open('openvox/data/common.yaml'))['services_catalo
         print(name)
 PY
 )
+staging_services=()
+if [[ -n "$staging_list" ]]; then
+  mapfile -t staging_services <<<"$staging_list"
+fi
 
 sync_tree() {
   local source="$1" destination="$2" label="$3"

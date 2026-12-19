@@ -154,7 +154,14 @@ name the wildcard doesn't cover (e.g. a `CNAME` to a third party).
    for any service selectable as staging there.
 4. Staging needed? Add `services/<name>/dev/docker-compose.yml` and set
    `staging: true`.
-5. `make test`, then `make openvox-check-<host>` before a real deploy.
+5. Keeps state (a named volume or writable bind mount)? Add it to
+   `roles::backup::services` in `openvox/data/nodes/<host>.yaml`, or set
+   `backup_exempt: "<reason>"` in the catalog entry. `validate-services`
+   (pre-commit, `make test`) fails otherwise. On nas, bind mounts under the
+   Unraid backup paths count as covered.
+6. `make test`, then `make openvox-check-<host>` before a real deploy. Once
+   it runs, the healthreport `log_coverage` collector warns if its logs never
+   reach Loki.
 
 ## Full reference
 

@@ -101,7 +101,14 @@ mkdir -p "${SERVICE_PATH}/runner-data/.cache"
 chmod 775 "${SERVICE_PATH}/runner-data/.cache"
 chown -R 1000:1000 "${SERVICE_PATH}/runner-data"
 
-cat > "${SERVICE_PATH}/runner-data/runner-config.yml" <<EOF
+# Written to a temp file first: the runner is restarted only when its
+# config changed (or it is not running). This hook runs on every apply, and
+# the unconditional restart recreated the runner on every nuc deploy (19
+# times on 2026-12-19), killing any CI job in progress.
+runner_config="${SERVICE_PATH}/runner-data/runner-config.yml"
+new_config="$(mktemp "${SERVICE_PATH}/runner-data/.runner-config.XXXXXX")"
+trap 'rm -f "${new_config}"' EXIT
+cat > "${new_config}" <<EOF
 log:
   level: info
 
@@ -146,8 +153,15 @@ server:
       token: ${RUNNER_SECRET}
 EOF
 
-chown 1000:1000 "${SERVICE_PATH}/runner-data/runner-config.yml"
-chmod 600 "${SERVICE_PATH}/runner-data/runner-config.yml"
+if cmp -s "${new_config}" "${runner_config}" \
+    && [ "$(docker inspect -f '{{.State.Running}}' forgejo-runner 2>/dev/null)" = true ]; then
+  echo "SUCCESS: Forgejo Actions runner nuc-runner (${runner_uuid}) registered, config unchanged, not restarted."
+  exit 0
+fi
+
+chown 1000:1000 "${new_config}"
+chmod 600 "${new_config}"
+mv -f "${new_config}" "${runner_config}"
 
 docker restart forgejo-runner >/dev/null
 echo "SUCCESS: Forgejo Actions runner registered as nuc-runner (${runner_uuid}) and restarted."

@@ -1,6 +1,7 @@
 package collectors
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -48,5 +49,32 @@ func TestEvaluateDeploy(t *testing.T) {
 				t.Errorf("%s: got %v, want %v", c.name, kinds, c.want)
 			}
 		}
+	}
+}
+
+func TestFetchDeployRequestRetry(t *testing.T) {
+	origFn, origBackoff := fetchDeployRequestFn, deployFetchBackoff
+	t.Cleanup(func() { fetchDeployRequestFn, deployFetchBackoff = origFn, origBackoff })
+	deployFetchBackoff = 0
+
+	calls := 0
+	fetchDeployRequestFn = func(repo, host string) (*deployRequest, error) {
+		calls++
+		if calls < 3 {
+			return nil, errors.New("context deadline exceeded")
+		}
+		return &deployRequest{ID: "x"}, nil
+	}
+	if req, err := fetchDeployRequestRetry("r", "nuc"); err != nil || req == nil || req.ID != "x" {
+		t.Fatalf("transient failures: got %v, %v", req, err)
+	}
+
+	calls = 0
+	fetchDeployRequestFn = func(repo, host string) (*deployRequest, error) {
+		calls++
+		return nil, errors.New("context deadline exceeded")
+	}
+	if _, err := fetchDeployRequestRetry("r", "nuc"); err == nil || calls != deployFetchAttempts {
+		t.Fatalf("persistent failure: err=%v calls=%d", err, calls)
 	}
 }

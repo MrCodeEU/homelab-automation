@@ -147,6 +147,7 @@ func Render(facts *Facts, narrative *Narrative) (body string, fallback string) {
 		b.WriteString(fallback + "\n")
 	}
 	b.WriteString("\n" + SummaryCounts(facts) + "\n\n")
+	b.WriteString("**" + BackupSummaryText(facts) + "**\n\n")
 
 	if len(facts.Diff.New) > 0 {
 		fmt.Fprintf(&b, "## New today (%d)\n", len(facts.Diff.New))
@@ -263,7 +264,7 @@ func Headline(facts *Facts, narrative *Narrative, fallback string) string {
 
 func NtfyBody(facts *Facts, narrative *Narrative, fallback string, limit int) string {
 	byID := obsByID(facts)
-	lines := []string{SummaryCounts(facts)}
+	lines := []string{SummaryCounts(facts), BackupSummaryText(facts)}
 
 	highlights := facts.Diff.New
 	if len(highlights) == 0 {

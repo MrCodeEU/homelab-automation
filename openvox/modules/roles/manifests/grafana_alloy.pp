@@ -125,11 +125,14 @@ class roles::grafana_alloy (
   # it replaces that socket, leaving cAdvisor in the existing Alloy container
   # permanently unable to collect container metrics. Restarting the container
   # remounts the current socket; the path unit makes this self-healing rather
-  # than waiting for a future Puppet run.
+  # than waiting for a future Puppet run. /run/systemd/private has the same
+  # problem: a systemd update (daemon-reexec) replaced it on nuc on
+  # 2026-12-18 and the node_exporter systemd collector failed 60 times an
+  # hour until the next reboot.
   file { '/etc/systemd/system/grafana-alloy-containerd-remount.service':
     ensure  => file,
     mode    => '0644',
-    content => "[Unit]\nDescription=Remount containerd socket for Grafana Alloy\nAfter=containerd.service docker.service\nWants=containerd.service docker.service\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/docker restart grafana-alloy\n",
+    content => "[Unit]\nDescription=Remount the containerd and systemd sockets for Grafana Alloy\nAfter=containerd.service docker.service\nWants=containerd.service docker.service\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/docker restart grafana-alloy\n",
     notify  => Exec['grafana-alloy-systemd-reload'],
     require => Exec['grafana-alloy-run'],
   }
@@ -137,7 +140,7 @@ class roles::grafana_alloy (
   file { '/etc/systemd/system/grafana-alloy-containerd-remount.path':
     ensure  => file,
     mode    => '0644',
-    content => "[Unit]\nDescription=Watch for containerd socket replacement\n\n[Path]\nPathChanged=/run/containerd/containerd.sock\nUnit=grafana-alloy-containerd-remount.service\n\n[Install]\nWantedBy=multi-user.target\n",
+    content => "[Unit]\nDescription=Watch for containerd or systemd socket replacement\n\n[Path]\nPathChanged=/run/containerd/containerd.sock\nPathChanged=/run/systemd/private\nUnit=grafana-alloy-containerd-remount.service\n\n[Install]\nWantedBy=multi-user.target\n",
     notify  => Exec['grafana-alloy-systemd-reload'],
   }
 
@@ -146,10 +149,61 @@ class roles::grafana_alloy (
     refreshonly => true,
   }
 
+  # subscribe: a running path unit only watches a new PathChanged= after a
+  # restart.
   service { 'grafana-alloy-containerd-remount.path':
-    ensure  => running,
-    enable  => true,
-    require => [File['/etc/systemd/system/grafana-alloy-containerd-remount.path'], Exec['grafana-alloy-systemd-reload']],
+    ensure    => running,
+    enable    => true,
+    subscribe => File['/etc/systemd/system/grafana-alloy-containerd-remount.path'],
+    require   => Exec['grafana-alloy-systemd-reload'],
+  }
+
+  # Home Assistant core log -> file -> Alloy (job "homeassistant"), nuc
+  # only, same token gate as the metrics scrape. See ha-log-follow.sh.
+  if $homeassistant_token =~ NotUndef {
+    file { ['/etc/ha-log-follow', '/var/log/homeassistant']:
+      ensure => directory,
+      mode   => '0700',
+    }
+
+    # Alloy skips a file source whose file does not exist when it starts
+    # ("failed to create source, skipping") and does not retry, so on the
+    # first deploy it started before the follower had written anything.
+    # Create the (empty) file before Alloy runs; ensure => file without
+    # content never touches what the follower wrote.
+    file { '/var/log/homeassistant/core.log':
+      ensure => file,
+      mode   => '0644',
+      before => Exec['grafana-alloy-run'],
+    }
+
+    file { '/etc/ha-log-follow/auth-header':
+      ensure  => file,
+      mode    => '0600',
+      content => Sensitive("Authorization: Bearer ${homeassistant_token.unwrap}\n"),
+      notify  => Service['ha-log-follow'],
+    }
+
+    file { '/etc/systemd/system/ha-log-follow.service':
+      ensure  => file,
+      mode    => '0644',
+      content => "[Unit]\nDescription=Stream the Home Assistant core log to /var/log/homeassistant/core.log\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nEnvironment=HA_URL=http://192.168.50.31:8123\nExecStart=${work_dir}/ha-log-follow.sh\nRestart=always\nRestartSec=30\n\n[Install]\nWantedBy=multi-user.target\n",
+      notify  => [Exec['grafana-alloy-systemd-reload'], Service['ha-log-follow']],
+    }
+
+    # copytruncate: the follower keeps its file descriptor open.
+    file { '/etc/logrotate.d/homeassistant-core':
+      ensure  => file,
+      mode    => '0644',
+      content => "/var/log/homeassistant/core.log {\n  daily\n  rotate 3\n  maxsize 50M\n  compress\n  delaycompress\n  copytruncate\n  missingok\n  notifempty\n}\n",
+    }
+
+    service { 'ha-log-follow':
+      ensure    => running,
+      enable    => true,
+      require   => [File[$work_dir], File['/var/log/homeassistant'], Exec['grafana-alloy-systemd-reload']],
+      subscribe => File[$work_dir],
+    }
   }
 
   exec { 'grafana-alloy-remount-current-containerd-socket':
