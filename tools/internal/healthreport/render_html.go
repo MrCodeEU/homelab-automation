@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"math"
+	"strings"
 )
 
 //go:embed report.html.tmpl
@@ -106,6 +107,9 @@ type htmlPageData struct {
 	RunHost          string
 	ObservationCount int
 	Tiles            []htmlTile
+	BackupStatus     string
+	BackupColor      string
+	BackupLine       string
 	HasNarrative     bool
 	Assessment       string
 	Trend            []htmlTrendPoint
@@ -315,6 +319,8 @@ func buildHTMLPageData(facts *Facts, narrative *Narrative, headline, stateDir st
 		htmlTargets = append(htmlTargets, bt)
 	}
 
+	backup := BackupSummary(facts)
+
 	var topIssues []htmlTopIssue
 	var suggestedActions []string
 	assessment := ""
@@ -348,6 +354,7 @@ func buildHTMLPageData(facts *Facts, narrative *Narrative, headline, stateDir st
 			{"New", len(diff.New), "#0b0b0b"},
 			{"Resolved", len(diff.Resolved), "#0ca30c"},
 		},
+		BackupStatus: strings.ToUpper(backup.Status), BackupColor: backupColor(backup.Status), BackupLine: backup.Line,
 		HasNarrative: hasNarrative, Assessment: assessment,
 		Trend: trend, ByHost: hostRows,
 		TopIssues: topIssues, SuggestedActions: suggestedActions,
@@ -368,4 +375,15 @@ func RenderHTML(facts *Facts, narrative *Narrative, headline, stateDir string) (
 		return "", err
 	}
 	return buf.String(), nil
+}
+
+func backupColor(status string) string {
+	switch status {
+	case "ok":
+		return "#0ca30c"
+	case "unknown":
+		return "#52514e"
+	default:
+		return severityColor(status)
+	}
 }
