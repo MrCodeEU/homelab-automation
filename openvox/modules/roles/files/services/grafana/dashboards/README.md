@@ -15,8 +15,9 @@ fits:
 
 Moving a file between folders keeps its `uid`, so links stay valid. The
 grafana post-deploy hook reloads the provider and removed the old flat
-`Homelab` folder once it was empty. Alert rules live in the `Zero trust`
-folder (provisioning/alerting/).
+`Homelab` folder once it was empty. The Ziti alert rules
+(provisioning/alerting/) are in `Infrastructure`, next to the Ziti mesh
+dashboard; the old `Zero trust` folder is removed by the same hook.
 
 Provisioned datasources use stable UIDs:
 

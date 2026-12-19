@@ -68,7 +68,8 @@ deleteRules:
 groups:
   - orgId: 1
     name: ziti
-    folder: Zero trust
+    # Same folder as the Ziti mesh dashboard (dashboards/Infrastructure/).
+    folder: Infrastructure
     interval: 1m
     rules:
       # Controller down, or its metrics no longer reach VictoriaMetrics.
