@@ -1,1 +1,1 @@
-{"id":"20261213T071104Z-49080389212","host":"ugreen","commit":"f0066960ef75cf90c429c7afe7211638741010bf","trigger":"schedule","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261219T074056Z-50460953657","host":"ugreen","commit":"74957a0c95c15fd4c0da135c99686864afcb37cd","trigger":"workflow_dispatch","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
