@@ -41,8 +41,9 @@ if ! (cd "$REPO_ROOT/tools" && go run ./cmd/validate-services); then
 fi
 
 if ! "$REPO_ROOT/scripts/sync-openvox-service-files.sh" check; then
-    echo -e "${RED}✗ OpenVox service assets are out of sync!${NC}"
-    echo -e "${RED}  Run: make sync-openvox-services${NC}"
+    echo -e "${RED}✗ OpenVox service asset check failed (see above)!${NC}"
+    echo -e "${RED}  Out of sync: make sync-openvox-services. A Python traceback: put${NC}"
+    echo -e "${RED}  a python3 with PyYAML first on PATH (e.g. PATH=/usr/bin:\$PATH).${NC}"
     exit 1
 fi
 
