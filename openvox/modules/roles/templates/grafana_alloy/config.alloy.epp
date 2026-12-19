@@ -266,6 +266,15 @@ discovery.relabel "containers" {
     regex         = "/?(.*)"
     target_label  = "container"
   }
+
+  // Containers run with --log-driver none (the Nuclei/Trivy scan runs) have
+  // no log to read; without this the tailer logged "could not fetch logs
+  // for container" ~120 times per scan. They carry this label.
+  rule {
+    source_labels = ["__meta_docker_container_label_homelab_logs"]
+    regex         = "none"
+    action        = "drop"
+  }
 }
 
 loki.source.docker "containers" {
@@ -297,7 +306,8 @@ loki.source.file "system_logs" {
       "host"     = "<%= $hostname %>",
     },
     {
-      "__path__" = "/var/log/secure",
+      // UGOS (Debian) writes auth.log; there is no /var/log/secure on ugreen.
+      "__path__" = "<%= $hostname ? { 'ugreen' => '/var/log/auth.log', default => '/var/log/secure' } %>",
       "job"      = "auth",
       "instance" = "<%= $hostname %>",
       "host"     = "<%= $hostname %>",
@@ -363,6 +373,35 @@ loki.process "ziti_events" {
 
   stage.labels {
     values = { namespace = "" }
+  }
+}
+
+<% } -%>
+<% if $hostname == 'nuc' and $homeassistant_token =~ NotUndef { -%>
+// Home Assistant core log, written by ha-log-follow.service (roles::
+// grafana_alloy). Lines look like "2026-12-19 07:59:17.563+01:00 WARNING
+// (MainThread) [component] message"; the level becomes a label.
+loki.source.file "homeassistant" {
+  targets = [
+    {
+      "__path__" = "/var/log/homeassistant/core.log",
+      "job"      = "homeassistant",
+      "instance" = "homeassistant",
+      "host"     = "homeassistant",
+    },
+  ]
+  forward_to    = [loki.process.homeassistant.receiver]
+  tail_from_end = true
+}
+
+loki.process "homeassistant" {
+  forward_to = [loki.process.recent.receiver]
+
+  stage.regex {
+    expression = "^\\S+ \\S+ (?P<level>[A-Z]+) "
+  }
+  stage.labels {
+    values = { level = "" }
   }
 }
 

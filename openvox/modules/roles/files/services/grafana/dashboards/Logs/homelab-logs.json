@@ -1,0 +1,893 @@
+{
+  "uid": "homelab-logs",
+  "title": "Logs explorer",
+  "tags": [
+    "homelab",
+    "loki",
+    "logs"
+  ],
+  "description": "All logs in Loki: volume, errors per source, search. Error pattern = the healthreport's.",
+  "editable": true,
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "graphTooltip": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "job",
+        "label": "Job",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "label": "job",
+          "stream": "",
+          "type": 1,
+          "refId": "LokiVariableQueryEditor-VariableQuery"
+        },
+        "definition": "",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "hide": 0
+      },
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "label": "host",
+          "stream": "{job=~\"$job\"}",
+          "type": 1,
+          "refId": "LokiVariableQueryEditor-VariableQuery"
+        },
+        "definition": "",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "hide": 0
+      },
+      {
+        "name": "container",
+        "label": "Container",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "label": "container",
+          "stream": "{job=~\"$job\", host=~\"$host\"}",
+          "type": 1,
+          "refId": "LokiVariableQueryEditor-VariableQuery"
+        },
+        "definition": "",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "hide": 0
+      },
+      {
+        "name": "search",
+        "label": "Search (regex)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Web traffic",
+      "type": "link",
+      "url": "/d/homelab-web-traffic",
+      "icon": "dashboard"
+    },
+    {
+      "title": "Health report",
+      "type": "link",
+      "url": "/d/homelab-healthreport",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Log lines",
+      "description": "All lines matching the filters in the time range.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` [$__range]))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "id": 1,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Error lines",
+      "description": "Lines matching the healthreport's error pattern, minus its known false positives and scanner 404 noise (tools/internal/healthreport/collectors/loki.go).",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` |~ `(?i)(error|fatal|panic|traceback|exception)` !~ `(?i)(error=<nil>|error=null|\"error\":null|\"error\":\"\"|err=<nil>|error=\\s*$|error:\\s*none\\b)` !~ `(component=querier|component=ingester|caller=(metrics|engine)\\.go)` !~ `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \\{ status: 40[45], message: '[^']*' \\}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \\(No route matches|did not correspond to a token|open\\(\\) \"[^\"]*\" failed \\(2: No such file or directory\\)|(^|\\s)level=(info|debug)\\s|\"level\":\\s*\"(info|debug)\"|ERROR -- : \\[[0-9a-f-]+\\]\\s*$|Puma::HttpParserError|\"error\":\"EOF\",.*\"msg\":\"handshake failed\"|different value but same timestamp\" component_path=\\S+ component_id=prometheus\\.scrape\\.ziti )` [$__range]))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "id": 2,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Error share",
+      "description": "Error lines as a share of all lines.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` |~ `(?i)(error|fatal|panic|traceback|exception)` !~ `(?i)(error=<nil>|error=null|\"error\":null|\"error\":\"\"|err=<nil>|error=\\s*$|error:\\s*none\\b)` !~ `(component=querier|component=ingester|caller=(metrics|engine)\\.go)` !~ `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \\{ status: 40[45], message: '[^']*' \\}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \\(No route matches|did not correspond to a token|open\\(\\) \"[^\"]*\" failed \\(2: No such file or directory\\)|(^|\\s)level=(info|debug)\\s|\"level\":\\s*\"(info|debug)\"|ERROR -- : \\[[0-9a-f-]+\\]\\s*$|Puma::HttpParserError|\"error\":\"EOF\",.*\"msg\":\"handshake failed\"|different value but same timestamp\" component_path=\\S+ component_id=prometheus\\.scrape\\.ziti )` [$__range])) / sum(count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` [$__range]))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.01
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "id": 3,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Streams with errors",
+      "description": "Distinct host/job/container combinations with at least one error line.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(sum by (host, container, job) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` |~ `(?i)(error|fatal|panic|traceback|exception)` !~ `(?i)(error=<nil>|error=null|\"error\":null|\"error\":\"\"|err=<nil>|error=\\s*$|error:\\s*none\\b)` !~ `(component=querier|component=ingester|caller=(metrics|engine)\\.go)` !~ `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \\{ status: 40[45], message: '[^']*' \\}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \\(No route matches|did not correspond to a token|open\\(\\) \"[^\"]*\" failed \\(2: No such file or directory\\)|(^|\\s)level=(info|debug)\\s|\"level\":\\s*\"(info|debug)\"|ERROR -- : \\[[0-9a-f-]+\\]\\s*$|Puma::HttpParserError|\"error\":\"EOF\",.*\"msg\":\"handshake failed\"|different value but same timestamp\" component_path=\\S+ component_id=prometheus\\.scrape\\.ziti )` [$__range])))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "id": 4,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Sources",
+      "description": "Distinct host/job/container combinations that logged anything.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(sum by (host, job, container) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` [$__range])))",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "id": 5,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Log volume by host",
+      "description": "Lines per interval and host. A host dropping to zero means its log shipping stopped (healthreport: log_shipping_stopped).",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (host) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` [$__interval]))",
+          "legendFormat": "{{host}}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "id": 6,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Log volume by job",
+      "description": "docker = container stdout/stderr; system/auth = host journals and files; caddy = mljr access logs; homeassistant, nextcloud = app log files.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (job) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` [$__interval]))",
+          "legendFormat": "{{job}}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "id": 7,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Error lines by container (top 10)",
+      "description": "Error lines per interval, the 10 noisiest sources.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, sum by (host, container, job) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` |~ `(?i)(error|fatal|panic|traceback|exception)` !~ `(?i)(error=<nil>|error=null|\"error\":null|\"error\":\"\"|err=<nil>|error=\\s*$|error:\\s*none\\b)` !~ `(component=querier|component=ingester|caller=(metrics|engine)\\.go)` !~ `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \\{ status: 40[45], message: '[^']*' \\}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \\(No route matches|did not correspond to a token|open\\(\\) \"[^\"]*\" failed \\(2: No such file or directory\\)|(^|\\s)level=(info|debug)\\s|\"level\":\\s*\"(info|debug)\"|ERROR -- : \\[[0-9a-f-]+\\]\\s*$|Puma::HttpParserError|\"error\":\"EOF\",.*\"msg\":\"handshake failed\"|different value but same timestamp\" component_path=\\S+ component_id=prometheus\\.scrape\\.ziti )` [$__interval])))",
+          "legendFormat": "{{host}} {{container}}{{job}}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 16,
+        "h": 9
+      },
+      "id": 8,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Lines by host/container",
+      "description": "Busiest sources in the time range.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(15, sum by (host, container) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` [$__range])))",
+          "legendFormat": "{{host}} {{container}}",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "continuous-BlPu"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 9
+      },
+      "id": 9,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Error lines per source",
+      "description": "Sorted by error count. Click a row's container value, or set the Container filter, to drill down.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc(sum by (host, job, container) (count_over_time({job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` |~ `(?i)(error|fatal|panic|traceback|exception)` !~ `(?i)(error=<nil>|error=null|\"error\":null|\"error\":\"\"|err=<nil>|error=\\s*$|error:\\s*none\\b)` !~ `(component=querier|component=ingester|caller=(metrics|engine)\\.go)` !~ `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \\{ status: 40[45], message: '[^']*' \\}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \\(No route matches|did not correspond to a token|open\\(\\) \"[^\"]*\" failed \\(2: No such file or directory\\)|(^|\\s)level=(info|debug)\\s|\"level\":\\s*\"(info|debug)\"|ERROR -- : \\[[0-9a-f-]+\\]\\s*$|Puma::HttpParserError|\"error\":\"EOF\",.*\"msg\":\"handshake failed\"|different value but same timestamp\" component_path=\\S+ component_id=prometheus\\.scrape\\.ziti )` [$__range])))",
+          "format": "table",
+          "queryType": "instant",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "errors"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "errors"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 100
+                    },
+                    {
+                      "color": "red",
+                      "value": 1000
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "errors",
+            "desc": true
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 10,
+        "h": 10
+      },
+      "id": 10,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Levels: Home Assistant and Nextcloud",
+      "description": "Sources that carry a level label (HA core log, nextcloud.log). Warnings and worse.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (job, level) (count_over_time({job=~\"homeassistant|nextcloud\", host=~\"$host\"} | level=~\"(?i)warn.*|error|fatal|critical\" |~ `$search` [$__interval]))",
+          "legendFormat": "{{job}} {{level}}",
+          "queryType": "range",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 21,
+        "w": 14,
+        "h": 10
+      },
+      "id": 11,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Error lines",
+      "description": "Newest 1000 error lines matching the filters. Expand a line for its labels.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search` |~ `(?i)(error|fatal|panic|traceback|exception)` !~ `(?i)(error=<nil>|error=null|\"error\":null|\"error\":\"\"|err=<nil>|error=\\s*$|error:\\s*none\\b)` !~ `(component=querier|component=ingester|caller=(metrics|engine)\\.go)` !~ `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \\{ status: 40[45], message: '[^']*' \\}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \\(No route matches|did not correspond to a token|open\\(\\) \"[^\"]*\" failed \\(2: No such file or directory\\)|(^|\\s)level=(info|debug)\\s|\"level\":\\s*\"(info|debug)\"|ERROR -- : \\[[0-9a-f-]+\\]\\s*$|Puma::HttpParserError|\"error\":\"EOF\",.*\"msg\":\"handshake failed\"|different value but same timestamp\" component_path=\\S+ component_id=prometheus\\.scrape\\.ziti )`",
+          "queryType": "range",
+          "maxLines": 1000,
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 12
+      },
+      "id": 12,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    },
+    {
+      "type": "logs",
+      "title": "All log lines",
+      "description": "Newest 1000 lines matching the filters. Use Search for a regex (case-insensitive: (?i)foo).",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=~\"$job\", host=~\"$host\", container=~\"$container\"} |~ `$search`",
+          "queryType": "range",
+          "maxLines": 1000,
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          }
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 14
+      },
+      "id": 13,
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      }
+    }
+  ]
+}

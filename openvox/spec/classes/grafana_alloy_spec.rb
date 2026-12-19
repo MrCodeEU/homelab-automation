@@ -46,14 +46,21 @@ describe 'roles::grafana_alloy' do
     )
   end
 
+  it 'skips containers that run with --log-driver none' do
+    config = rendered_file('/opt/grafana-alloy/config.alloy')
+    config = config.unwrap if config.respond_to?(:unwrap)
+    expect(config).to include('source_labels = ["__meta_docker_container_label_homelab_logs"]')
+  end
+
   it 'self-heals the containerd socket remount without running on ordinary applies' do
     is_expected.to contain_file('/etc/systemd/system/grafana-alloy-containerd-remount.path').with(
-      content: %r{PathChanged=/run/containerd/containerd\.sock},
+      content: %r{PathChanged=/run/containerd/containerd\.sock\nPathChanged=/run/systemd/private\n},
       notify: 'Exec[grafana-alloy-systemd-reload]',
     )
     is_expected.to contain_service('grafana-alloy-containerd-remount.path').with(
       ensure: 'running',
       enable: true,
+      subscribe: 'File[/etc/systemd/system/grafana-alloy-containerd-remount.path]',
     )
     is_expected.to contain_exec('grafana-alloy-remount-current-containerd-socket').with(
       refreshonly: true,
