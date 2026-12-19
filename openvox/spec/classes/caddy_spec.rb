@@ -72,9 +72,11 @@ describe 'roles::caddy' do
     )
   end
 
-  it 'redirects www to the apex, keeping path and query' do
-    expect(catalogue.resource('file', '/etc/caddy/Caddyfile.openvox-staging')[:content])
-      .to include("www.mljr.eu {\n    redir https://mljr.eu{uri} permanent\n}\n")
+  it 'redirects www to the apex, keeping path and query, logging to its own file' do
+    content = catalogue.resource('file', '/etc/caddy/Caddyfile.openvox-staging')[:content]
+    www = content[%r{^www\.mljr\.eu \{\n.*?^\}\n}m]
+    expect(www).to include("    redir https://mljr.eu{uri} permanent\n")
+    expect(www).to include('log www {')
   end
 
   context 'log rotation' do
