@@ -77,7 +77,14 @@ const selfLogPattern = `(component=querier|component=ingester|caller=(metrics|en
 // ziti-edge-tunnel ~3/min while awake, mljr itself, the home IPv4).
 // Real failures (bad certificate, timeout, reset) carry a different error
 // and stay counted.
-const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\)|(^|\s)level=(info|debug)\s|"level":\s*"(info|debug)"|ERROR -- : \[[0-9a-f-]+\]\s*$|Puma::HttpParserError|"error":"EOF",.*"msg":"handshake failed")`
+//
+// The Ziti controller's /metrics lists its own ctrl-channel series
+// (ziti_ctrl_*, source_id="mljr") twice per scrape, an upstream bug, so
+// Alloy warns "Error on ingesting samples with different value but same
+// timestamp" on every 30 s scrape (~2.7k a day). Alloy detects this in
+// the scrape itself, before prometheus.relabel, so it cannot be dropped
+// there (tried in #824). Only this scrape pool is exempt.
+const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\)|(^|\s)level=(info|debug)\s|"level":\s*"(info|debug)"|ERROR -- : \[[0-9a-f-]+\]\s*$|Puma::HttpParserError|"error":"EOF",.*"msg":"handshake failed"|different value but same timestamp" component_path=\S+ component_id=prometheus\.scrape\.ziti )`
 
 // A signature must recur this often within the sample before it becomes an
 // observation, and only this many are reported per run.
