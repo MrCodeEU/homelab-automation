@@ -206,6 +206,7 @@ func TestKnownNoiseMatchesSyncthingUPnPChatter(t *testing.T) {
 		`{"level":"info","service":"proxy","method":"GET","status":404,"path":"/api/<img src=\"\" onerror=alert(document.domain)>"}`,
 		`E, [2026-12-19T03:06:48.588809 #1] ERROR -- : [ef493e80-2cae-4e18-a940-0d85c0c8960c]   `,
 		`{"channel":"transport.tls","endpoint":"tls:0.0.0.0:8441","error":"EOF","file":"github.com/openziti/transport/v2@v2.0.229/tls/listener.go:269","level":"error","msg":"handshake failed","remote":"[2a03:c100::1]:55058"}`,
+		`ts=2026-12-19T15:44:09.675406169Z level=warn msg="Error on ingesting samples with different value but same timestamp" component_path=/ component_id=prometheus.scrape.ziti scrape_pool=prometheus.scrape.ziti target=https://127.0.0.1:8440/metrics num_dropped=96`,
 		`2026-12-19 03:06:20 +0100 HTTP parse error, malformed request ("GET /auth/authorize" - (-)): #<Puma::HttpParserError: Invalid HTTP format, parsing fails. Bad protocol HTTP/1.1>`,
 	}
 	for _, line := range noisy {
@@ -225,6 +226,7 @@ func TestKnownNoiseMatchesSyncthingUPnPChatter(t *testing.T) {
 		`ActionView::Template::Error (undefined method 'x' for nil):`,
 		`time="2026-12-19T09:40:43+01:00" level=error msg="Request timeout occurred while handling request from client." error="i/o timeout"`,
 		`{"channel":"transport.tls","endpoint":"tls:0.0.0.0:8441","error":"remote error: tls: bad certificate","level":"error","msg":"handshake failed"}`,
+		`ts=2026-12-19T15:44:09Z level=warn msg="Error on ingesting samples with different value but same timestamp" component_path=/ component_id=prometheus.scrape.host scrape_pool=prometheus.scrape.host num_dropped=3`,
 		`E, [2026-12-19T03:06:48.588809 #1] ERROR -- : [ef493e80-2cae-4e18-a940-0d85c0c8960c] PG::ConnectionBad: could not connect`,
 		`I, [2026-12-19T03:00:00.000000 #1]  INFO -- : PG::UndefinedTable: ERROR:  relation "exploration_states" does not exist`,
 	} {
