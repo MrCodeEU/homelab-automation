@@ -70,7 +70,14 @@ const selfLogPattern = `(component=querier|component=ingester|caller=(metrics|en
 //   - Rails' empty "ERROR -- : [request-id]" continuation lines after the
 //     already-filtered RoutingError (sure, 8.7k)
 //   - Puma rejecting a malformed probe request (Puma::HttpParserError)
-const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\)|(^|\s)level=(info|debug)\s|"level":\s*"(info|debug)"|ERROR -- : \[[0-9a-f-]+\]\s*$|Puma::HttpParserError)`
+//
+// The Ziti controller logs "handshake failed" with error EOF whenever a
+// client closes the connection during the TLS handshake: ~2k a day
+// (2026-12-19), almost all our own clients (the laptop's
+// ziti-edge-tunnel ~3/min while awake, mljr itself, the home IPv4).
+// Real failures (bad certificate, timeout, reset) carry a different error
+// and stay counted.
+const knownNoisePattern = `(?i)(ConflictInMappingEntry|Failed to acquire open port|Couldn't add pinhole|SvelteKitError: Not found|Error ID: [0-9a-f-]+ \{ status: 40[45], message: '[^']*' \}|Error occurred during request: (GET|POST|HEAD|PUT|DELETE|OPTIONS) https://|error=code=40[45], message=|ActionController::RoutingError \(No route matches|did not correspond to a token|open\(\) "[^"]*" failed \(2: No such file or directory\)|(^|\s)level=(info|debug)\s|"level":\s*"(info|debug)"|ERROR -- : \[[0-9a-f-]+\]\s*$|Puma::HttpParserError|"error":"EOF",.*"msg":"handshake failed")`
 
 // A signature must recur this often within the sample before it becomes an
 // observation, and only this many are reported per run.
