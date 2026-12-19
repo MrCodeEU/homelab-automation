@@ -8,7 +8,7 @@ require (
 	github.com/go-git/go-billy/v5 v5.9.2
 	github.com/go-git/go-git/v5 v5.19.3
 	github.com/lib/pq v1.12.3
-	github.com/openziti/sdk-golang v1.8.4
+	github.com/openziti/sdk-golang v1.8.5
 	github.com/showwin/speedtest-go v1.8.3
 	golang.org/x/text v0.44.0
 	gopkg.in/yaml.v3 v3.0.1
