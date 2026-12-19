@@ -97,7 +97,7 @@ services:
         max-file: "2"
 
   paperless_db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: paperless_db
     networks:
       - paperless-backend
