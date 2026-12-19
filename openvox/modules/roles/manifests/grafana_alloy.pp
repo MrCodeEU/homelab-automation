@@ -125,11 +125,14 @@ class roles::grafana_alloy (
   # it replaces that socket, leaving cAdvisor in the existing Alloy container
   # permanently unable to collect container metrics. Restarting the container
   # remounts the current socket; the path unit makes this self-healing rather
-  # than waiting for a future Puppet run.
+  # than waiting for a future Puppet run. /run/systemd/private has the same
+  # problem: a systemd update (daemon-reexec) replaced it on nuc on
+  # 2026-12-18 and the node_exporter systemd collector failed 60 times an
+  # hour until the next reboot.
   file { '/etc/systemd/system/grafana-alloy-containerd-remount.service':
     ensure  => file,
     mode    => '0644',
-    content => "[Unit]\nDescription=Remount containerd socket for Grafana Alloy\nAfter=containerd.service docker.service\nWants=containerd.service docker.service\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/docker restart grafana-alloy\n",
+    content => "[Unit]\nDescription=Remount the containerd and systemd sockets for Grafana Alloy\nAfter=containerd.service docker.service\nWants=containerd.service docker.service\n\n[Service]\nType=oneshot\nExecStart=/usr/bin/docker restart grafana-alloy\n",
     notify  => Exec['grafana-alloy-systemd-reload'],
     require => Exec['grafana-alloy-run'],
   }
@@ -137,7 +140,7 @@ class roles::grafana_alloy (
   file { '/etc/systemd/system/grafana-alloy-containerd-remount.path':
     ensure  => file,
     mode    => '0644',
-    content => "[Unit]\nDescription=Watch for containerd socket replacement\n\n[Path]\nPathChanged=/run/containerd/containerd.sock\nUnit=grafana-alloy-containerd-remount.service\n\n[Install]\nWantedBy=multi-user.target\n",
+    content => "[Unit]\nDescription=Watch for containerd or systemd socket replacement\n\n[Path]\nPathChanged=/run/containerd/containerd.sock\nPathChanged=/run/systemd/private\nUnit=grafana-alloy-containerd-remount.service\n\n[Install]\nWantedBy=multi-user.target\n",
     notify  => Exec['grafana-alloy-systemd-reload'],
   }
 
@@ -146,10 +149,13 @@ class roles::grafana_alloy (
     refreshonly => true,
   }
 
+  # subscribe: a running path unit only watches a new PathChanged= after a
+  # restart.
   service { 'grafana-alloy-containerd-remount.path':
-    ensure  => running,
-    enable  => true,
-    require => [File['/etc/systemd/system/grafana-alloy-containerd-remount.path'], Exec['grafana-alloy-systemd-reload']],
+    ensure    => running,
+    enable    => true,
+    subscribe => File['/etc/systemd/system/grafana-alloy-containerd-remount.path'],
+    require   => Exec['grafana-alloy-systemd-reload'],
   }
 
   # Home Assistant core log -> file -> Alloy (job "homeassistant"), nuc

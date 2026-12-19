@@ -49,7 +49,9 @@ nuclei() {
   # json-file driver the whole JSON report also landed in Docker's log, Alloy
   # shipped it to Loki, and words like "thiserror" in CVE text became error
   # signatures on a random container name (dreamy_goldberg, funny_clarke).
-  docker run --rm --log-driver none --security-opt label=disable \
+  # homelab.logs=none: Alloy skips the container instead of retrying to read
+  # a log the none driver cannot serve (~120 errors per run).
+  docker run --rm --log-driver none --label homelab.logs=none --security-opt label=disable \
     -v nuclei-data:/root \
     -v "$workdir":/work \
     "$NUCLEI_IMAGE" "$@"
