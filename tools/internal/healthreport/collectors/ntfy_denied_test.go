@@ -32,10 +32,15 @@ func TestTopicFromDeniedLineHandlesGarbage(t *testing.T) {
 
 func TestIsScannerNoise(t *testing.T) {
 	cases := map[string]bool{
-		`{"request":{"uri":"/api","headers":{"User-Agent":["Mozilla/5.0 (X11; Linux x86_64)"]}}}`: true,
-		`{"request":{"uri":"/cgi/logout","headers":{}}}`:                                          true,
-		`{"request":{"uri":"/backup","headers":{"User-Agent":["curl/8.6.0"]}}}`:                   false,
-		`{"request":{"uri":"/","headers":{"User-Agent":["axios/1.7.2"]}}}`:                        false,
+		`{"request":{"uri":"/api","headers":{"User-Agent":["Mozilla/5.0 (X11; Linux x86_64)"]}}}`:                         true,
+		`{"request":{"uri":"/cgi/logout","headers":{}}}`:                                                                  true,
+		`{"request":{"uri":"/backup","headers":{"User-Agent":["curl/8.6.0"]}}}`:                                           false,
+		`{"request":{"uri":"/","headers":{"User-Agent":["axios/1.7.2"]}}}`:                                                false,
+		`{"request":{"uri":"/sdk","headers":{"User-Agent":["Moz111a/5.0 (1Pad; CPU 0S 17_2 like Mac OS X)"]}}}`:           true,
+		`{"request":{"uri":"/","headers":{"User-Agent":["WMS/5.0 (Macintosh; Intel Mac OS X 10_15_2)"]}}}`:                true,
+		`{"request":{"uri":"/cgi-bin/supportInstaller","headers":{"User-Agent":["curl/8.6.0"]}}}`:                         true,
+		`{"request":{"uri":"/alerts/json?poll=1","headers":{"User-Agent":["ntfy/1.16.0 (fdroid; Android 14; SDK 34)"]}}}`: false,
+		`{"request":{"uri":"/alerts/auth","headers":{"User-Agent":["Go-http-client/2.0"]}}}`:                              false,
 	}
 	for line, want := range cases {
 		var parsed caddyAccessLine
