@@ -116,6 +116,16 @@ discovery.relabel "containers" {
     regex         = "/?(.*)"
     target_label  = "container"
   }
+
+  // Containers run with --log-driver none (the remote Trivy scan from nuc,
+  // DOCKER_HOST=ssh://nas-mgmt) have no log to read; without this the tailer
+  // logged "could not fetch logs for container" on every scan. They carry
+  // this label (same rule as the OpenVox-managed Alloy config).
+  rule {
+    source_labels = ["__meta_docker_container_label_homelab_logs"]
+    regex         = "none"
+    action        = "drop"
+  }
 }
 
 loki.source.docker "containers" {
