@@ -16,8 +16,12 @@
 #   (Collabora, Talk, ...) are not env vars: they live in configuration.json
 #   and are changed in the AIO UI.
 #
-# The AIO UI is loopback-only now; reach it with an SSH tunnel:
-#   ssh -L 7282:127.0.0.1:7282 root@nas-ssh.ziti  ->  https://localhost:7282
+# The AIO UI is published on nas's LAN address (static, Unraid
+# network.cfg) on purpose: AIO's login after setup goes through the
+# "Open AIO interface" link in Nextcloud's admin settings, which points at
+# the stored AIO_URL (nas:7282), so a loopback port plus SSH tunnel breaks
+# that link. LAN only, not 0.0.0.0, so it stays off the Ziti/Tailscale
+# interfaces.
 services:
   nextcloud-aio-mastercontainer:
     image: nextcloud/all-in-one:latest
@@ -26,7 +30,7 @@ services:
     restart: always
     network_mode: bridge
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:7282:8080"
+      - "192.168.50.80:7282:8080" # LAN on purpose, see header
     environment:
       TZ: Europe/Berlin
       APACHE_PORT: "11000"
