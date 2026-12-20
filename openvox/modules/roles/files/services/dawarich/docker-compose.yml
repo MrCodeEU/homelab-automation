@@ -95,7 +95,7 @@ services:
         max-file: "2"
 
   dawarich_db:
-    image: postgis/postgis:17-3.5-alpine@sha256:894f570c0cf0664ed5576a8fd5d5bfb8fb1b19d592885b686c3a88c8bd90c41f
+    image: postgis/postgis:17-3.7-alpine@sha256:9eb18b515eace6b57f7b91f39132a050135b69cc5b9a1819225d649364b48ae8
     container_name: dawarich_db
     networks:
       - dawarich-backend
