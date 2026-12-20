@@ -18,6 +18,20 @@ describe 'roles::vuln_scan' do
     )
   end
 
+  it 'quotes the DefectDojo product so systemd does not split it at a space' do
+    unit = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.service')
+    expect(unit[:content]).to include(%(Environment="DOJO_PRODUCT=public"\n))
+  end
+
+  context 'with a product name that contains a space' do
+    let(:params) { super().merge(nuclei_product: 'public hostnames') }
+
+    it 'keeps the whole name in one assignment' do
+      unit = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.service')
+      expect(unit[:content]).to include(%(Environment="DOJO_PRODUCT=public hostnames"\n))
+    end
+  end
+
   context 'on the DefectDojo host' do
     let(:params) { super().merge(enrich_enabled: true) }
 
