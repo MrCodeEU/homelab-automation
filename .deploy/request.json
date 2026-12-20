@@ -1,1 +1,1 @@
-{"id":"20261220T194944Z-50671768936","host":"nuc","commit":"d366a405054f320047226133865be7197cda43f3","trigger":"repository_dispatch","service":"dawarich","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261220T203015Z-50676079776","host":"nuc","commit":"a217f316898642df5b4435948b4018a974b65ace","trigger":"repository_dispatch","service":"nextcloud-aio","staging_services":"","docker_prune":false,"reboot_if_needed":false}
