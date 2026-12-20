@@ -1,10 +1,4 @@
 filenames:
-  - /var/log/vaultwarden.log
-labels:
-  type: vaultwarden
-
----
-filenames:
   - /var/log/nextcloud.log
 labels:
   type: nextcloud

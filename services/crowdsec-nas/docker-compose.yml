@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       - TZ=${TZ}
-      - COLLECTIONS=Dominic-Wagner/vaultwarden crowdsecurity/nextcloud gauth-fr/immich Azlaroc/sftpgo
+      - COLLECTIONS=crowdsecurity/nextcloud gauth-fr/immich Azlaroc/sftpgo
       # Agent-only: no local API, no bouncer, no web UI on nas. Detections
       # push to mljr's LAPI (the actual enforcement point - firewall
       # bouncer runs there) via these agent credentials, registered as
@@ -18,13 +18,12 @@ services:
       - crowdsec-nas-config:/etc/crowdsec
       - crowdsec-nas-data:/var/lib/crowdsec/data
       - ./acquis.yaml:/etc/crowdsec/acquis.yaml:ro
-      # Vaultwarden and Nextcloud (AIO, both Unraid-UI-managed, not this
-      # repo's business otherwise) both log to a real file inside their
-      # own named docker volume on nas - read directly, no docker-source
-      # involved, so none of the JSON-wrapper pitfall from services/crowdsec/
-      # applies here. Paths are nas's own live Docker volume mounts,
-      # verified live 2026-09-07 via `docker inspect`.
-      - /var/lib/docker/volumes/nextcloud_aio_vaultwarden_logs/_data/vaultwarden.log:/var/log/vaultwarden.log:ro
+      # Nextcloud (AIO) logs to a real file inside its own named docker
+      # volume on nas - read directly, no docker-source involved, so none
+      # of the JSON-wrapper pitfall from services/crowdsec/ applies here.
+      # Path is nas's own live Docker volume mount, verified live
+      # 2026-09-07 via `docker inspect`. (Vaultwarden was dropped from AIO
+      # on 2026-12-20.)
       - /var/lib/docker/volumes/nextcloud_aio_nextcloud/_data/data/nextcloud.log:/var/log/nextcloud.log:ro
       # Immich and SFTPGo log to their own container's stdout only - this
       # is the only way to see them. Read-only, and acquis.yaml scopes

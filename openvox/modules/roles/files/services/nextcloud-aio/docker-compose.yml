@@ -1,0 +1,47 @@
+# Nextcloud AIO mastercontainer only. AIO itself creates and updates the
+# child containers (nextcloud-aio-nextcloud, -apache, -database, ...) over
+# the Docker socket; this file only replaces the hand-made Unraid-template
+# container (taken over 2026-12-20).
+#
+# Do not change without care:
+# - container_name and the volume name are fixed by AIO. A different volume
+#   name means an empty config and AIO's first-run setup page.
+# - The image stays on :latest without a digest: AIO updates the
+#   mastercontainer itself, a pinned digest would roll it back.
+# - Never enable staging for this service: a second mastercontainer on the
+#   same socket and volume would fight over the child containers.
+# - Env vars here override AIO's configuration.json and are written back
+#   into it. Anything left out keeps its configuration.json value.
+#   Community containers (vaultwarden etc.) and optional containers
+#   (Collabora, Talk, ...) are not env vars: they live in configuration.json
+#   and are changed in the AIO UI.
+#
+# The AIO UI is loopback-only now; reach it with an SSH tunnel:
+#   ssh -L 7282:127.0.0.1:7282 root@nas-ssh.ziti  ->  https://localhost:7282
+services:
+  nextcloud-aio-mastercontainer:
+    image: nextcloud/all-in-one:latest
+    container_name: nextcloud-aio-mastercontainer
+    init: true
+    restart: always
+    network_mode: bridge
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:7282:8080"
+    environment:
+      TZ: Europe/Berlin
+      APACHE_PORT: "11000"
+      NEXTCLOUD_DATADIR: /mnt/user/cloud/data
+      NEXTCLOUD_MOUNT: /mnt/user
+      NEXTCLOUD_UPLOAD_LIMIT: 16G
+      NEXTCLOUD_MEMORY_LIMIT: 2048M
+      # AIO's default is imagick; the Unraid template replaced it with
+      # inotify alone, which disabled imagick (theming favicons, setup check).
+      NEXTCLOUD_ADDITIONAL_PHP_EXTENSIONS: imagick inotify
+    volumes:
+      - nextcloud_aio_mastercontainer:/mnt/docker-aio-config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  nextcloud_aio_mastercontainer:
+    name: nextcloud_aio_mastercontainer
+    external: true

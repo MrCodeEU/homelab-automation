@@ -930,7 +930,7 @@ services_catalog:
     managed: true
     port: 0
     host: nas
-    description: "CrowdSec agent (Vaultwarden/Nextcloud/Immich/SFTPGo brute-force detection, reports to mljr's LAPI)"
+    description: "CrowdSec agent (Nextcloud/Immich/SFTPGo brute-force detection, reports to mljr's LAPI)"
     icon: "mdi:shield-search"
 
   - name: syncthing-ugreen
@@ -1040,6 +1040,15 @@ services_catalog:
           # Sized above the 10MB Nextcloud client chunk size.
           request_buffers 16m
       }
+
+  - name: nextcloud-aio
+    backup_exempt: "AIO mastercontainer config volume only; AIO's own borg backup covers it and the Nextcloud data"
+    enabled: true
+    managed: true
+    port: 0
+    host: nas
+    description: "Nextcloud AIO mastercontainer (creates and updates the nextcloud-aio-* containers)"
+    icon: "mdi:cloud-cog"
 
   - name: dockhand
     enabled: true
