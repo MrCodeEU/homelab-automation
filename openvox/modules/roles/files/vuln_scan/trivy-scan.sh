@@ -27,6 +27,7 @@
 #        TRIVY_SEVERITY default HIGH,CRITICAL
 #        TRIVY_SCAN_HOST default true; false skips the host package scan
 #        DOCKER_HOST    scan the containers of a remote daemon (see above)
+#        SO_URL         also upload each report into SecObserve (trial, so-import.sh)
 set -uo pipefail
 
 dry_run=false
@@ -67,8 +68,31 @@ import_report() {
       | "\($t): \($v | length) findings (\($v | map(select(.Severity == "CRITICAL")) | length) critical)"' "$2"
     return 0
   fi
+  local rc=0
   "$script_dir/dd-import.sh" --scan-type "Trivy Scan" --file "$2" \
-    --product "$DOJO_PRODUCT" --engagement "$engagement" --test-title "$1"
+    --product "$DOJO_PRODUCT" --engagement "$engagement" --test-title "$1" || rc=$?
+  [ -z "${SO_URL:-}" ] || so_upload "$@"
+  return "$rc"
+}
+
+# SecObserve trial (so-import.sh): the same filtered report as CycloneDX,
+# SecObserve has no parser for Trivy's JSON. Logged only, never counted as a
+# failure. $1 test title, $2 report file, $3 image reference (images only).
+so_upload() {
+  local cdx="$workdir/report.cdx.json" name
+  # Local daemon on purpose: in remote mode DOCKER_HOST points at the
+  # scanned host, which cannot see $workdir.
+  if ! DOCKER_HOST='' docker run --rm --log-driver none --label homelab.logs=none \
+      --security-opt label=disable -v "$workdir":/work "$TRIVY_IMAGE" convert --quiet \
+      --format cyclonedx --output /work/report.cdx.json "/work/$(basename "$2")" </dev/null; then
+    echo "secobserve: trivy convert of $1 failed" >&2
+    return 0
+  fi
+  # One upload name per target and stable across nights (see so-import.sh).
+  name="trivy-$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-200).cdx.json"
+  "$script_dir/so-import.sh" --file "$cdx" --product "$DOJO_PRODUCT" \
+    --upload-name "$name" ${3:+--docker-image "$3"} \
+    || echo "secobserve: import of $1 failed (DefectDojo import unaffected)" >&2
 }
 
 # $1 test title, $2 image to scan (an image ID, so it is exactly what runs)
@@ -87,7 +111,7 @@ scan_image() {
   local filtered="$workdir/image-filtered.json"
   jq '.Results |= (. // [] | map(.Vulnerabilities |= (. // [] | map(select(.PkgName != "linux-libc-dev")))))' \
     "$report" > "$filtered" && report="$filtered"
-  if ! import_report "$title" "$report"; then
+  if ! import_report "$title" "$report" "$title"; then
     echo "FAILED: import of $title" >&2
     failed=$((failed + 1))
   fi

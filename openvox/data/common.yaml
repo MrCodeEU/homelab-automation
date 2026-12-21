@@ -413,6 +413,33 @@ services_catalog:
     backup_critical: true
     ziti_via_caddy: true
 
+  - name: secobserve
+    enabled: true
+    domain: "secobserve.mljr.eu"
+    port: 8102
+    host: nuc
+    description: "SecObserve vulnerability management (trial as DefectDojo replacement, #810). Frontend here, /api goes to secobserve-api."
+    caddy_auth: authelia
+    icon: "mdi:shield-bug"
+    ziti_via_caddy: true
+    caddy_extra_config: |
+      # Single-page app: the browser calls the backend at <same host>/api.
+      handle /api/* {
+          reverse_proxy catalog:secobserve-api
+      }
+
+  # SecObserve's backend (services/secobserve): no vhost of its own, only the
+  # /api route of the secobserve vhost above. Importers on nuc use
+  # 127.0.0.1:8103.
+  - name: secobserve-api
+    enabled: true
+    managed: false
+    port: 8103
+    host: nuc
+    description: "SecObserve backend API (reached through secobserve.mljr.eu/api)"
+    ziti_via_caddy: true
+    caddy_vhost: false
+
   - name: kuma
     enabled: true
     domain: "uptime.mljr.eu"

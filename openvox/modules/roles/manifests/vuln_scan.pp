@@ -69,8 +69,17 @@ class roles::vuln_scan (
   # the same morning.
   Boolean $enrich_enabled = false,
   String $enrich_schedule = '*-*-* 05:55:00',
+  # SecObserve host only (trial, services/secobserve): also upload every
+  # Trivy and Nuclei report there (so-import.sh), as the SecObserve admin
+  # from /opt/secobserve/.env. Unset = off. A failed upload is logged and
+  # never fails the DefectDojo import.
+  Optional[String] $secobserve_url = undef,
 ) {
   $dir = '/usr/local/libexec/vuln-scan'
+  $so_env = $secobserve_url ? {
+    undef   => '',
+    default => "Environment=SO_URL=${secobserve_url}\n",
+  }
 
   # Every enabled catalog entry with a domain is publicly routed through
   # mljr's Caddy (wildcard DNS), so this is the list of what the internet
@@ -156,7 +165,7 @@ class roles::vuln_scan (
   file { '/etc/systemd/system/trivy-scan.service':
     ensure  => file,
     mode    => '0644',
-    content => "[Unit]\nDescription=Trivy scan of ${product} (images + host packages) into DefectDojo\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=TRIVY_IMAGE=${trivy_image}\nEnvironment=\"DOJO_PRODUCT=${product}\"\nEnvironment=DOJO_URL=${dojo_url}\n${login_env}ExecStart=${dir}/trivy-scan.sh\nTimeoutStartSec=3h\nNice=19\nIOSchedulingClass=idle\nStandardOutput=journal\nStandardError=journal\n",
+    content => "[Unit]\nDescription=Trivy scan of ${product} (images + host packages) into DefectDojo\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=TRIVY_IMAGE=${trivy_image}\nEnvironment=\"DOJO_PRODUCT=${product}\"\nEnvironment=DOJO_URL=${dojo_url}\n${login_env}${so_env}ExecStart=${dir}/trivy-scan.sh\nTimeoutStartSec=3h\nNice=19\nIOSchedulingClass=idle\nStandardOutput=journal\nStandardError=journal\n",
     require => [File[$dir], $login_require],
   }
 
@@ -173,7 +182,7 @@ class roles::vuln_scan (
     file { '/etc/systemd/system/nuclei-scan.service':
       ensure  => file,
       mode    => '0644',
-      content => "[Unit]\nDescription=Nuclei scan of the public hostnames into DefectDojo\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=NUCLEI_IMAGE=${nuclei_image}\nEnvironment=NUCLEI_TARGETS=${dir}/nuclei-targets.txt\nEnvironment=\"DOJO_PRODUCT=${nuclei_product}\"\nEnvironment=DOJO_URL=${dojo_url}\nExecStart=${dir}/nuclei-scan.sh\nTimeoutStartSec=2h\nNice=19\nIOSchedulingClass=idle\nStandardOutput=journal\nStandardError=journal\n",
+      content => "[Unit]\nDescription=Nuclei scan of the public hostnames into DefectDojo\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=NUCLEI_IMAGE=${nuclei_image}\nEnvironment=NUCLEI_TARGETS=${dir}/nuclei-targets.txt\nEnvironment=\"DOJO_PRODUCT=${nuclei_product}\"\nEnvironment=DOJO_URL=${dojo_url}\n${so_env}ExecStart=${dir}/nuclei-scan.sh\nTimeoutStartSec=2h\nNice=19\nIOSchedulingClass=idle\nStandardOutput=journal\nStandardError=journal\n",
       require => [File[$dir], File["${dir}/nuclei-targets.txt"]],
     }
 
@@ -198,7 +207,7 @@ class roles::vuln_scan (
     file { "/etc/systemd/system/trivy-scan-${name}.service":
       ensure  => file,
       mode    => '0644',
-      content => "[Unit]\nDescription=Trivy scan of the containers on ${name} into DefectDojo\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=TRIVY_IMAGE=${trivy_image}\nEnvironment=\"DOJO_PRODUCT=${name}\"\nEnvironment=DOJO_URL=${dojo_url}\nEnvironment=DOCKER_HOST=${docker_host}\nEnvironment=TRIVY_SCAN_HOST=false\nExecStart=${dir}/trivy-scan.sh\nTimeoutStartSec=3h\nNice=19\nStandardOutput=journal\nStandardError=journal\n",
+      content => "[Unit]\nDescription=Trivy scan of the containers on ${name} into DefectDojo\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=TRIVY_IMAGE=${trivy_image}\nEnvironment=\"DOJO_PRODUCT=${name}\"\nEnvironment=DOJO_URL=${dojo_url}\nEnvironment=DOCKER_HOST=${docker_host}\nEnvironment=TRIVY_SCAN_HOST=false\n${so_env}ExecStart=${dir}/trivy-scan.sh\nTimeoutStartSec=3h\nNice=19\nStandardOutput=journal\nStandardError=journal\n",
       require => File[$dir],
     }
 

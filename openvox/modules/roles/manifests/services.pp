@@ -187,6 +187,12 @@ class roles::services (
       'aes_key'           => lookup('vault_defectdojo_aes_key', { 'default_value' => '' }),
       'admin_password'    => lookup('vault_defectdojo_admin_password', { 'default_value' => '' }),
     },
+    'secobserve' => {
+      'postgres_password'    => lookup('vault_secobserve_postgres_password', { 'default_value' => '' }),
+      'secret_key'           => lookup('vault_secobserve_secret_key', { 'default_value' => '' }),
+      'field_encryption_key' => lookup('vault_secobserve_field_encryption_key', { 'default_value' => '' }),
+      'admin_password'       => lookup('vault_secobserve_admin_password', { 'default_value' => '' }),
+    },
     'umami' => {
       'app_secret'        => lookup('vault_umami_app_secret', { 'default_value' => '' }),
       'postgres_password' => lookup('vault_umami_postgres_password', { 'default_value' => '' }),
