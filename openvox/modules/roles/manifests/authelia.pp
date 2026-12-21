@@ -61,6 +61,19 @@ class roles::authelia (
     }, "\n"),
     default => [],
   }
+  # Browser apps that talk to Authelia from their own origin (a single-page
+  # app fetching the token itself, e.g. SecObserve) need CORS on the token
+  # and userinfo endpoints. Opt-in per client with cors_origin, so only those
+  # origins are allowed.
+  $cors_origins = $oidc_clients.filter |$c| { $c['cors_origin'] =~ NotUndef }.map |$c| { $c['cors_origin'] }
+  $oidc_cors = $cors_origins.empty ? {
+    false   => join([
+      '    cors:',
+      "      endpoints: ['token', 'userinfo', 'revocation']",
+      '      allowed_origins:',
+    ] + $cors_origins.unique.map |$o| { "        - '${o}'" }, "\n"),
+    default => [],
+  }
   $oidc_block = $oidc_clients.empty ? {
     true    => '',
     default => join([
@@ -78,6 +91,7 @@ class roles::authelia (
       # apps, e.g. Unraid, only read the ID token).
       $oidc_claims_policy,
       $oidc_lifespans,
+      $oidc_cors,
       '    clients:',
       $oidc_clients.map |$c| {
         join([

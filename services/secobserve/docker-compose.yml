@@ -7,8 +7,11 @@
 # filtered JSON that goes to DefectDojo), Nuclei in SecObserve's own JSON
 # format (nuclei2so.jq; Nuclei's SARIF export does not import).
 #
-# Browser: https://secobserve.mljr.eu behind Authelia, then SecObserve's own
-# local login (admin, password in nuc's eyaml: vault_secobserve_admin_password).
+# Browser: https://secobserve.mljr.eu behind Authelia, then "Sign in with
+# OpenID Connect" against Authelia again (client `secobserve` in common.yaml:
+# public, PKCE, ID token claims, CORS for this origin). The local admin login
+# (password in nuc's eyaml: vault_secobserve_admin_password) stays for the
+# nightly importer and as the fallback.
 # The frontend is a single-page app that calls the backend from the browser
 # at <same host>/api, so mljr's Caddy routes /api/* to the secobserve-api
 # catalog entry (common.yaml) and everything else to the frontend.
@@ -31,12 +34,13 @@ services:
     restart: unless-stopped
     environment:
       API_BASE_URL: https://secobserve.${DOMAIN:-mljr.eu}/api
-      OIDC_ENABLE: "false"
-      OIDC_AUTHORITY: dummy
-      OIDC_CLIENT_ID: dummy
+      OIDC_ENABLE: "true"
+      OIDC_AUTHORITY: https://auth.${DOMAIN:-mljr.eu}
+      OIDC_CLIENT_ID: secobserve
       OIDC_REDIRECT_URI: https://secobserve.${DOMAIN:-mljr.eu}
       OIDC_POST_LOGOUT_REDIRECT_URI: https://secobserve.${DOMAIN:-mljr.eu}
-      OIDC_SCOPE: openid profile email
+      OIDC_SCOPE: openid profile email groups
+      OIDC_PROMPT: ""
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8102:3000"
     security_opt:
@@ -76,6 +80,15 @@ services:
       # (API configurations); losing it makes those unreadable.
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?}
       TIME_ZONE: ${TZ:-Europe/Vienna}
+      # OIDC: the backend checks the ID token the frontend sends against
+      # Authelia's JWKS (issuer and audience = client ID). Users are created
+      # on first login, without rights; grant them in the UI as admin.
+      OIDC_AUTHORITY: https://auth.${DOMAIN:-mljr.eu}
+      OIDC_CLIENT_ID: secobserve
+      OIDC_USERNAME: preferred_username
+      OIDC_FULL_NAME: name
+      OIDC_EMAIL: email
+      OIDC_GROUPS: groups
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8103:5000"
     security_opt:
