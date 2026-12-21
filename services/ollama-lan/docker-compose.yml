@@ -1,0 +1,26 @@
+# Home Assistant OS (192.168.50.31) cannot run a Ziti client, so it reaches
+# nas's Ollama through nuc: this listens on nuc's LAN address and forwards
+# to ziti-proxy-nuc's "ollama" port (127.0.0.1:2428), which dials the Ollama
+# service over Ziti.
+#
+# Host network on purpose: nuc runs firewalld with StrictForwardPorts=yes,
+# which drops Docker-published ports from the LAN. As a host listener the
+# port goes through firewalld's public zone, where one rich rule
+# (roles::base::public_rich_rules in nuc's hiera) lets only Home Assistant
+# in - Ollama itself has no authentication.
+#
+# HA: Settings -> Devices & services -> Ollama, URL http://192.168.50.30:11434
+services:
+  ollama-lan:
+    image: alpine/socat:latest@sha256:9377a8c05fe81402d2f68885eb417d485c02c1456b9ca6b8b60ce09064252908
+    container_name: ollama-lan
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - TCP-LISTEN:11434,bind=192.168.50.30,fork,reuseaddr
+      - TCP:127.0.0.1:2428
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

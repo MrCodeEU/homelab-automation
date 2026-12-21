@@ -38,6 +38,9 @@ class roles::base (
   # range (100.64.0.0/10) was the default until the hosts left the tailnet
   # (Phase 5). nuc's hiera adds its real LAN (192.168.50.0/24).
   Array[String] $trusted_zone_sources = [],
+  # Rich rules in the public zone, name => rule. For a host port that only
+  # one LAN source may reach (nuc: Home Assistant -> ollama-lan).
+  Hash[String, String] $public_rich_rules = {},
 ) {
   $work_dir = '/usr/local/libexec/openvox-base'
 
@@ -169,6 +172,13 @@ class roles::base (
   roles::firewalld::zone_sources { 'trusted':
     zone    => 'trusted',
     sources => $trusted_zone_sources,
+  }
+
+  $public_rich_rules.each |$name, $rule| {
+    roles::firewalld::rich_rule { $name:
+      zone => 'public',
+      rule => $rule,
+    }
   }
 
   # Ports nothing in this repo opened and nothing listens on (found in the

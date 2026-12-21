@@ -457,6 +457,14 @@ services_catalog:
     description: "Hourly internet speedtest into VictoriaMetrics"
     icon: "mdi:speedometer"
 
+  - name: ollama-lan
+    backup_exempt: "stateless socat forwarder, no data"
+    enabled: true
+    port: 0
+    host: nuc
+    description: "LAN door for Home Assistant to nas's Ollama (via ziti-proxy-nuc)"
+    icon: "mdi:robot-outline"
+
   - name: crowdsec-nuc
     backup_exempt: "hub, CAPI registration and short-lived local decisions, rebuilt on a fresh start; ./ziti is an enrollment identity (docs/DISASTER_RECOVERY.md)"
     enabled: true
