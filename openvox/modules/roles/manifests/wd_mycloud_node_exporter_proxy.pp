@@ -1,7 +1,7 @@
 # node_exporter monitoring agent on the WD My Cloud EX2 Ultra - same
 # no-agent-possible device as roles::wd_mycloud_proxy (BusyBox/ARMv7,
 # no package manager), so this too runs on nuc and drives the device
-# entirely over Tailscale SSH. Kept as its own class (rather than folded
+# entirely over SSH through OpenZiti. Kept as its own class (rather than folded
 # into roles::wd_mycloud_proxy) to preserve the 1:1 mapping with
 # ansible/roles/wd-mycloud-node-exporter, same as roles::unraid_proxy vs
 # roles::unraid_backup_proxy both targeting nas separately.

@@ -1,0 +1,121 @@
+# SecObserve: vulnerability management, on trial as a DefectDojo
+# replacement (homelab-automation#810). https://github.com/SecObserve/SecObserve
+#
+# Runs next to DefectDojo; nothing is replaced yet. The nuc scan timers
+# also upload their reports here once roles::vuln_scan::secobserve_url is
+# set (so-import.sh): Trivy as CycloneDX (`trivy convert` of the same
+# filtered JSON that goes to DefectDojo), Nuclei in SecObserve's own JSON
+# format (nuclei2so.jq; Nuclei's SARIF export does not import).
+#
+# Browser: https://secobserve.mljr.eu behind Authelia, then SecObserve's own
+# local login (admin, password in nuc's eyaml: vault_secobserve_admin_password).
+# The frontend is a single-page app that calls the backend from the browser
+# at <same host>/api, so mljr's Caddy routes /api/* to the secobserve-api
+# catalog entry (common.yaml) and everything else to the frontend.
+# Importers on nuc call the backend on 127.0.0.1:8103 directly.
+#
+# Derived from upstream's docker-compose/docker-compose-prod-postgres.yml,
+# without its Traefik (published :80, mounted docker.sock) and without the
+# insecure default secrets: every secret comes from the .env (nuc's eyaml).
+# Frontend and backend must stay on the same release (one Renovate group).
+x-logging: &logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  frontend:
+    image: ghcr.io/secobserve/secobserve-frontend:1.70.0@sha256:04a1b5c1d502c0c7381167e850a0089bc09a9413fbb64deb8a3b066877f936e3
+    container_name: secobserve-frontend
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: https://secobserve.${DOMAIN:-mljr.eu}/api
+      OIDC_ENABLE: "false"
+      OIDC_AUTHORITY: dummy
+      OIDC_CLIENT_ID: dummy
+      OIDC_REDIRECT_URI: https://secobserve.${DOMAIN:-mljr.eu}
+      OIDC_POST_LOGOUT_REDIRECT_URI: https://secobserve.${DOMAIN:-mljr.eu}
+      OIDC_SCOPE: openid profile email
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8102:3000"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    networks:
+      - secobserve-frontend
+    logging: *logging
+
+  backend:
+    image: ghcr.io/secobserve/secobserve-backend:1.70.0@sha256:2d7977cc0585f5baf460c99c3da175e42e330ef94c0634af4439547ea85bc300
+    container_name: secobserve-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Creates the admin on first start only; later changes go through the UI.
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      ADMIN_EMAIL: admin@${DOMAIN:-mljr.eu}
+      GUNICORN_WORKERS: "2"
+      GUNICORN_THREADS: "4"
+      GUNICORN_LIMIT_REQUEST_FIELD_SIZE: "16380"
+      DATABASE_ENGINE: django.db.backends.postgresql
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_DB: secobserve
+      DATABASE_USER: secobserve
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      # Django drops the port before matching, so 127.0.0.1 covers the
+      # importers on 127.0.0.1:8103.
+      ALLOWED_HOSTS: secobserve.${DOMAIN:-mljr.eu},127.0.0.1,localhost
+      CORS_ALLOWED_ORIGINS: https://secobserve.${DOMAIN:-mljr.eu}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+      # Fernet key (32 url-safe base64 bytes). Encrypts stored credentials
+      # (API configurations); losing it makes those unreadable.
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?}
+      TIME_ZONE: ${TZ:-Europe/Vienna}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8103:5000"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    networks:
+      - secobserve-frontend
+      - secobserve-backend
+    logging: *logging
+
+  postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    container_name: secobserve-db
+    restart: unless-stopped
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_DB: secobserve
+      POSTGRES_USER: secobserve
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - secobserve-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secobserve -d secobserve"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    networks:
+      - secobserve-backend
+    logging: *logging
+
+volumes:
+  secobserve-postgres-data:
+    name: secobserve-postgres-data
+
+networks:
+  secobserve-frontend:
+    name: secobserve-frontend
+  secobserve-backend:
+    name: secobserve-backend
+    internal: true

@@ -2,7 +2,7 @@
 # firmware, no package manager, no libc match for any Puppet-family
 # runtime - see the FINAL DECISION section of the migration research for
 # why). This class runs on a capable proxy host (nuc) and drives the
-# device entirely over Tailscale SSH.
+# device entirely over SSH through OpenZiti (roles::wd_mycloud_mgmt_key).
 #
 # Straight logic-port of spot/playbooks/wd-mycloud-tailscale.yml
 # (migration/spot, already validated live in production) - same device

@@ -77,5 +77,6 @@ order of steps and what must exist outside the lab:
 
 ## What is left of Tailscale
 
-`tailscaled` still runs on the hosts as a safety net and carries no
-traffic (checked 2026-11-26). It is removed at the end of the plan.
+`tailscaled` still runs on the hosts as emergency access and carries no
+traffic (checked 2026-11-26). Owner decision 2026-12-21: keep it for now
+([BREAKGLASS.md](BREAKGLASS.md#tailscale-emergency-access)).

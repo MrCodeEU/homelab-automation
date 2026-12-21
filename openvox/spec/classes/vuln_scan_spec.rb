@@ -32,6 +32,24 @@ describe 'roles::vuln_scan' do
     end
   end
 
+  it 'does not upload to SecObserve unless asked to' do
+    unit = catalogue.resource('file', '/etc/systemd/system/trivy-scan.service')
+    expect(unit[:content]).not_to include('SO_URL')
+  end
+
+  context 'with SecObserve (trial)' do
+    let(:params) do
+      super().merge(secobserve_url: 'http://127.0.0.1:8103', remote_docker_scans: { 'nas' => 'ssh://nas-mgmt' })
+    end
+
+    it 'passes SO_URL to the Trivy, remote Trivy and Nuclei units' do
+      ['trivy-scan', 'trivy-scan-nas', 'nuclei-scan'].each do |unit|
+        content = catalogue.resource('file', "/etc/systemd/system/#{unit}.service")[:content]
+        expect(content).to include("Environment=SO_URL=http://127.0.0.1:8103\nExecStart=")
+      end
+    end
+  end
+
   context 'on the DefectDojo host' do
     let(:params) { super().merge(enrich_enabled: true) }
 

@@ -23,6 +23,7 @@
 #        NUCLEI_TARGETS file with one URL per line (required)
 #        DOJO_PRODUCT   DefectDojo product for the external view (required)
 #        NUCLEI_SEVERITY default medium,high,critical
+#        SO_URL         also upload the report into SecObserve (trial, so-import.sh)
 set -uo pipefail
 
 dry_run=false
@@ -87,6 +88,18 @@ if ! "$script_dir/dd-import.sh" --scan-type "Nuclei Scan" --file "$workdir/repor
     --test-title "public hostnames from $(hostname -s)"; then
   echo "FAILED: import into DefectDojo" >&2
   exit 1
+fi
+
+# SecObserve trial (so-import.sh): converted to SecObserve's own format,
+# empty reports included (they resolve what is gone). Logged only.
+if [ -n "${SO_URL:-}" ]; then
+  if jq -s -f "$script_dir/nuclei2so.jq" "$workdir/report.jsonl" > "$workdir/report.so.json"; then
+    "$script_dir/so-import.sh" --file "$workdir/report.so.json" --product "$DOJO_PRODUCT" \
+      --upload-name nuclei.json \
+      || echo "secobserve: import failed (DefectDojo import unaffected)" >&2
+  else
+    echo "secobserve: converting the Nuclei report failed" >&2
+  fi
 fi
 [ "${update_failed:-false}" = true ] && exit 1
 exit 0

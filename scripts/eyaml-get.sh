@@ -12,7 +12,7 @@ host="${1:-}"
 key="${2:-}"
 # Puppet certname (identity: names the secrets file and on-host key dir) is
 # decoupled from the SSH transport for migrated hosts (Phase 2,
-# docs/ZERO_TRUST_PLAN.md); transport stays Tailscale until the OpenZiti phase.
+# docs/ZERO_TRUST_PLAN.md); the transport is OpenZiti.
 case "$host" in
   mljr)   cert="mljr.int.mljr.eu";        ssh_target="mljr.ziti" ;;
   nuc)    cert="nuc.int.mljr.eu";         ssh_target="nuc.ziti" ;;

@@ -1032,7 +1032,9 @@ Progress, 2026-11-27 (the gate itself waits for Phase 7's enforcement):
 
 - **Access flow on one page:** docs/ACCESS_FLOW.md. The qualitative metric
   was "no" at the baseline.
-- **Tailscale's final role:** owner decision 2026-11-25, uninstall
+- **Tailscale's final role, revised 2026-12-21:** keep `tailscaled` as
+  emergency access for now (docs/BREAKGLASS.md). The code listed below stays
+  while it does. Superseded: owner decision 2026-11-25, uninstall
   `tailscaled` everywhere at the end of the plan; it carries no traffic
   today. The code that goes with it: `roles::ugreen_tailscale`, wd_mycloud's
   tailscale update, watchdog, cron and boot-hook scripts (the Ziti tunneler

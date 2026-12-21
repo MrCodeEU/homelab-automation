@@ -7,11 +7,11 @@
 # IMPORTANT, carried over from the Ansible role's own header comment,
 # verified by hand before this role existed in its current form:
 # Tailscale SSH is enabled here too and intercepts port 22 on the
-# tailnet interface, handling every real connection this backup
-# pipeline actually makes (nuc/mljr/nas -> ugreen) itself - none of
-# sshd_config/authorized_keys/ChrootDirectory below is ever consulted
-# for that path. The real boundary is Tailscale's ACL policy plus plain
-# Unix file permissions on this user's home directory. The sshd Match
+# tailnet interface. While this backup pipeline (nuc/mljr/nas -> ugreen)
+# ran over the tailnet, none of sshd_config/authorized_keys/ChrootDirectory
+# below was consulted. That still holds for any login over the tailnet,
+# which is kept as emergency access: there the boundary is Tailscale's ACL
+# policy plus plain Unix file permissions on this user's home directory. The sshd Match
 # block is defense-in-depth only, for the one case it DOES cover: a
 # leaked private key used from off the tailnet, where the real sshd
 # (which does honor ChrootDirectory) is what answers port 22.

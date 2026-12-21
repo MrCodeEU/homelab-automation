@@ -30,6 +30,7 @@ roles::backup::services:
   - glucava
   - sure
   - defectdojo
+  - secobserve
 roles::backup::hostname: 'nuc'
 # SFTP to ugreen over Ziti: services/ziti-proxy-nuc on 127.0.0.1:2422 (the role's
 # default address).
@@ -74,8 +75,10 @@ roles::canary_decoys::hostname: 'nuc'
 docker::extra_parameters:
   - '--default-address-pool base=172.16.0.0/12,size=24'
 
-# DefectDojo is published on nuc's Tailscale IP only (services/defectdojo).
+# DefectDojo is published on nuc's loopback only (services/defectdojo).
 roles::vuln_scan::dojo_url: 'http://127.0.0.1:8101'
+# SecObserve trial (services/secobserve): the nuc scans also upload there.
+roles::vuln_scan::secobserve_url: 'http://127.0.0.1:8103'
 # Remote hosts that push Trivy scans here; each needs
 # vault_dojo_import_<name>_password in this file and vault_dojo_import_password
 # in its own.

@@ -47,7 +47,7 @@ declare -A HOST_CERTNAME=(
   [ugreen]="ugreen.int.mljr.eu"
 )
 
-# SSH transport (still Tailscale until the OpenZiti phase).
+# SSH transport (OpenZiti).
 declare -A HOST_SSH=(
   [mljr]="mljr.ziti"
   [nuc]="nuc.ziti"

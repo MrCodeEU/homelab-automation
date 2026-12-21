@@ -1,9 +1,9 @@
 # Break-glass SSH keys + optional password-login lockout for hosts sshd can
-# be reached on without Tailscale (LAN, or mljr's public break-glass port).
+# be reached on without any overlay (LAN, or mljr's public break-glass port).
 #
-# Daily access goes over Tailscale SSH, which does not use sshd's password
-# or key files. This class covers the case where Tailscale and every device
-# are gone: the keys in `breakglass_pubkeys` (an offline recovery key in
+# Daily access is opkssh over OpenZiti; Tailscale SSH is kept as emergency
+# access (docs/BREAKGLASS.md). This class covers the case where both overlays
+# and every device are gone: the keys in `breakglass_pubkeys` (an offline recovery key in
 # Bitwarden, plus FIDO2 YubiKey keys) must still open a shell, so password
 # login can then be switched off.
 #

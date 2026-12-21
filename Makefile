@@ -3,7 +3,7 @@
 #
 # Testing:
 #   make test              Fast local tests — no Docker needed (CI default)
-#   make test-services     Ping all production services (requires VPN/Tailscale)
+#   make test-services     Ping all production services (requires VPN/OpenZiti)
 #   make test-openvox-unit Catalog tests in the pinned OpenVox VoxBox image
 #   make test-openvox-caddy-render Render and validate a fixture Caddy catalog
 #
@@ -97,7 +97,7 @@ _check-compose:
 	      && echo "OK  {}" || (echo "FAIL  {}" && exit 1)'
 
 ################################################################################
-# Production service reachability (requires Tailscale / VPN)
+# Production service reachability (requires OpenZiti / VPN)
 ################################################################################
 
 test-services:
@@ -252,7 +252,7 @@ help:
 	@echo "  make test-services-verbose    — same, verbose"
 	@echo "  make test-healthreport        — health report unit tests"
 	@echo ""
-	@echo "OpenVox deploy (requires Tailscale, see openvox/README.md):"
+	@echo "OpenVox deploy (requires OpenZiti, see openvox/README.md):"
 	@echo "  make openvox-check-<host>    — noop, one host (mljr|nuc|ugreen)"
 	@echo "  make openvox-deploy-<host>   — real apply, one host"
 	@echo "  make openvox-check           — noop, all hosts (parallel)"

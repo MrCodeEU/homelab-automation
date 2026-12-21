@@ -5,6 +5,17 @@ laptop, or all of them are gone. Part of Phase 1 in
 [ZERO_TRUST_PLAN.md](ZERO_TRUST_PLAN.md). Daily access is opkssh over Ziti
 (`ssh root@<host>.ziti`); nothing here is needed while that works.
 
+## Tailscale emergency access
+
+Owner decision 2026-12-21: `tailscaled` stays installed for now, as a second
+way in from off site when Ziti or Authelia are down. Nothing else uses it.
+`tailscale status` on the laptop lists the reachable hosts, then
+`ssh <user>@<tailnet name>`. Until this has been tested again, prefer the
+break-glass keys below where they reach the host.
+
+Not re-tested since the move to Ziti. It only works while the tailnet device
+keys are unexpired, so check key expiry in the Tailscale admin console.
+
 ## Keys
 
 The keys are listed in `breakglass_pubkeys` in `openvox/data/common.yaml`.

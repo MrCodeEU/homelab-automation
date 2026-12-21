@@ -1,6 +1,6 @@
 # Decoy Canarytoken placement for nas (Unraid) - no real Puppet agent
 # (see roles::unraid_proxy's own header for why), so this runs on nuc and
-# drives nas entirely over Tailscale SSH via real script files, same
+# drives nas entirely over OpenZiti SSH via real script files, same
 # proxy-exec shape as roles::unraid_proxy/roles::backup_remote_target.
 #
 # Placed at the top level of /mnt/user/Fotos - the single most-browsed
