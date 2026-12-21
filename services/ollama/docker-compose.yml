@@ -10,12 +10,15 @@ services:
       - "127.0.0.1:11434:11434"
     environment:
       - TZ=${TZ:-Europe/Vienna}
-      # The health report explicitly unloads its model after each run. This is
-      # the backstop: if the reporter crashes mid-run, the model still cannot
-      # stay resident in NAS RAM.
-      - OLLAMA_KEEP_ALIVE=30s
-      - OLLAMA_MAX_LOADED_MODELS=1
-      - OLLAMA_NUM_PARALLEL=1
+      # Home Assistant uses it too (via services/ollama-lan on nuc), so a
+      # model stays loaded 10 minutes after the last request instead of 30 s:
+      # a cold load costs several seconds on every voice request otherwise.
+      # The health report still unloads its own model after each run. nas has
+      # 64 GB RAM; two models (HA's and the report's) plus two parallel
+      # requests each fit comfortably (qwen3:8b is 5.2 GB, CPU only).
+      - OLLAMA_KEEP_ALIVE=10m
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_NUM_PARALLEL=2
     volumes:
       # Explicit array path, not a named volume: models are several GB and
       # Unraid users expect them under appdata.

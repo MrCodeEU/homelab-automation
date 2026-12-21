@@ -9,6 +9,11 @@
 # No container on nuc has to be reachable from outside, so firewalld also
 # drops anything Docker DNATs from outside (StrictForwardPorts).
 roles::firewalld::strict_forward_ports: true
+# Home Assistant OS (192.168.50.31) cannot join Ziti; services/ollama-lan
+# (host network) listens on nuc's LAN address 11434 and forwards to the
+# Ziti proxy for nas's Ollama. Only HA may connect: Ollama has no auth.
+roles::base::public_rich_rules:
+  ollama-lan-homeassistant: 'rule family="ipv4" source address="192.168.50.31/32" port port="11434" protocol="tcp" accept'
 
 roles::iperf3::base_path: '/opt'
 # Loopback only: the local Ziti router (host network) publishes it

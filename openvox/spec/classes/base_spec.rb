@@ -49,6 +49,19 @@ describe 'roles::base' do
     )
   end
 
+  context 'with a public rich rule' do
+    let(:params) do
+      { public_rich_rules: { 'ollama-lan-homeassistant' => 'rule family="ipv4" source address="192.168.50.31/32" port port="11434" protocol="tcp" accept' } }
+    end
+
+    it 'adds it to the public zone, runtime and permanent' do
+      is_expected.to contain_roles__firewalld__rich_rule('ollama-lan-homeassistant').with(zone: 'public')
+      is_expected.to contain_exec('firewalld-rich-rule-ollama-lan-homeassistant')
+        .with_command(%r{--zone=public --add-rich-rule=.*192\.168\.50\.31/32.* && firewall-cmd --permanent --zone=public --add-rich-rule=})
+        .with_unless(%r{--query-rich-rule=})
+    end
+  end
+
   context 'during weekly maintenance' do
     let(:facts) { { openvox_weekly_maintenance: 'true' } }
 
