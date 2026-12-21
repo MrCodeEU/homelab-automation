@@ -90,6 +90,16 @@ describe 'roles::authelia' do
     expect(config.scan('client_secret:').length).to eq(2)
   end
 
+  it 'allows CORS only for the origins that clients ask for' do
+    config = rendered_file('/opt/authelia/configuration.yml')
+
+    expect(config).to include(
+      "    cors:\n      endpoints: ['token', 'userinfo', 'revocation']\n      allowed_origins:\n        - 'https://cli.example.test'\n",
+    )
+    expect(config.scan('allowed_origins').length).to eq(1)
+    expect(config.index('    cors:')).to be < config.index('    clients:')
+  end
+
   it 'gives a client with id_token_lifespan a custom lifespan of its own' do
     config = rendered_file('/opt/authelia/configuration.yml')
     cli = config[config.index("      - client_id: 'cli-app'")..]

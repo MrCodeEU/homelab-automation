@@ -275,6 +275,20 @@ authelia_oidc_clients:
     redirect_uris:
       - http://localhost:20314/auth/callback
     scopes: [openid, profile, email, groups]
+  # SecObserve (services/secobserve): its single-page frontend runs the code
+  # flow with PKCE in the browser and sends the ID token to the backend, so
+  # public (no secret), claims in the ID token, and CORS for its origin. The
+  # local admin login stays for the nightly importer (so-import.sh).
+  - id: secobserve
+    name: SecObserve
+    public: true
+    authorization_policy: two_factor
+    claims_policy: id-token-claims
+    cors_origin: https://secobserve.mljr.eu
+    redirect_uris:
+      - https://secobserve.mljr.eu
+      - https://secobserve.mljr.eu/
+    scopes: [openid, profile, email, groups]
   - id: sure
     name: Sure
     secret_digest: '$pbkdf2-sha512$310000$Zu5b8EHw1vN3/.j4Nkjt6w$FXEddbndFdia0mODUA9O1fz.vPkoCWOVGk0F0stV42bA4vknqdl.aYhiz594xuUn97UxyeSsZHcIhTnHCUuXIw'

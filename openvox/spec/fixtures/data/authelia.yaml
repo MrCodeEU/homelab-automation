@@ -34,6 +34,7 @@ authelia_oidc_clients:
     authorization_policy: two_factor
     audience: [cli-api]
     id_token_lifespan: 12h
+    cors_origin: https://cli.example.test
     redirect_uris:
       - http://localhost:3000/login-callback
     scopes: [openid, email]
