@@ -278,16 +278,16 @@ authelia_oidc_clients:
   # SecObserve (services/secobserve): its single-page frontend runs the code
   # flow with PKCE in the browser and sends the ID token to the backend, so
   # public (no secret), claims in the ID token, and CORS for its origin. The
-  # local admin login stays for the nightly importer (so-import.sh).
+  # nightly importer logs in locally as `importer` (so-import.sh).
   - id: secobserve
     name: SecObserve
     public: true
     authorization_policy: two_factor
     claims_policy: id-token-claims
-    cors_origin: https://secobserve.mljr.eu
+    cors_origin: https://vuln.mljr.eu
     redirect_uris:
-      - https://secobserve.mljr.eu
-      - https://secobserve.mljr.eu/
+      - https://vuln.mljr.eu
+      - https://vuln.mljr.eu/
     scopes: [openid, profile, email, groups]
   - id: sure
     name: Sure
@@ -429,10 +429,10 @@ services_catalog:
 
   - name: secobserve
     enabled: true
-    domain: "secobserve.mljr.eu"
+    domain: "vuln.mljr.eu"
     port: 8102
     host: nuc
-    description: "SecObserve vulnerability management (trial as DefectDojo replacement, #810). Frontend here, /api goes to secobserve-api."
+    description: "SecObserve vulnerability management (replacing DefectDojo, #810). Frontend here, /api goes to secobserve-api."
     caddy_auth: authelia
     icon: "mdi:shield-bug"
     ziti_via_caddy: true
@@ -450,7 +450,7 @@ services_catalog:
     managed: false
     port: 8103
     host: nuc
-    description: "SecObserve backend API (reached through secobserve.mljr.eu/api)"
+    description: "SecObserve backend API (reached through vuln.mljr.eu/api)"
     ziti_via_caddy: true
     caddy_vhost: false
 

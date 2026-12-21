@@ -70,8 +70,9 @@ class roles::vuln_scan (
   Boolean $enrich_enabled = false,
   String $enrich_schedule = '*-*-* 05:55:00',
   # SecObserve host only (trial, services/secobserve): also upload every
-  # Trivy and Nuclei report there (so-import.sh), as the SecObserve admin
-  # from /opt/secobserve/.env. Unset = off. A failed upload is logged and
+  # Trivy and Nuclei report there (so-import.sh), as SecObserve's local
+  # superuser `importer` with the password from /opt/secobserve/.env.
+  # Unset = off. A failed upload is logged and
   # never fails the DefectDojo import.
   Optional[String] $secobserve_url = undef,
 ) {

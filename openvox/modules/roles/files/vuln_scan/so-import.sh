@@ -11,8 +11,10 @@
 # (one name for two images would resolve each other's observations).
 #
 # The product is created on first use (SecObserve's upload refuses unknown
-# products). Authentication: the SecObserve admin with the password from
-# SecObserve's own .env, which only exists on the SecObserve host (nuc). The
+# products). Authentication: SecObserve's local superuser `importer` (its
+# ADMIN_USER, services/secobserve) with ADMIN_PASSWORD from SecObserve's own
+# .env, which only exists on the SecObserve host (nuc). `admin` is the
+# owner's Authelia login and refuses passwords. The
 # JWT never goes on a command line. SecObserve rate-limits logins (HTTP 429
 # after a handful within a minute, seen on the first nas run), so callers
 # that upload many reports pass SO_JWT_FILE: the first call logs in and
@@ -63,7 +65,7 @@ else
     exit 1
   fi
   # --retry also covers 429 (curl treats it as transient).
-  jwt=$(jq -n --arg p "$password" '{username: "admin", password: $p}' \
+  jwt=$(jq -n --arg p "$password" '{username: "importer", password: $p}' \
     | curl -sS --fail-with-body --max-time 30 --retry 3 --retry-delay 30 \
         -X POST "$SO_URL/api/authentication/authenticate/" \
         -H 'Content-Type: application/json' --data @- \
