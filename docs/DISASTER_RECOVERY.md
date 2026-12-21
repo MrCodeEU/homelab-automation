@@ -8,8 +8,8 @@ mechanism since 2026-08-23 and its host-scoped EYaml keys (see
 `openvox/README.md`) - every gap below was verified against the actual
 role/catalog code, not assumed. Rewritten 2026-11-25 for OpenZiti: no
 step depends on Tailscale any more (docs/ZERO_TRUST_PLAN.md, Phase 5).
-tailscaled is still installed on the hosts until the zero-trust plan is
-finished, but nothing here uses it.
+tailscaled stays installed on the hosts as emergency access
+(docs/BREAKGLASS.md), but nothing here uses it.
 
 `ansible/` was removed 2026-09-02 after a full parity audit confirmed
 every role had a real OpenVox equivalent - see `git log` before that date
@@ -482,8 +482,7 @@ or mismatched files). The temporary directory was removed afterward.
 OpenVox-managed subset only: `syncthing-ugreen`, `smartctl-exporter`, the
 Ziti router `ziti-router-ugreen`, plus `roles::host_facts_endpoint`,
 `roles::grafana_alloy`, `roles::iperf3`, `roles::ugreen_tailscale`
-(version check only, removed together with tailscaled at the end of the
-zero-trust plan), and `roles::backup_remote_target` (the SFTP chroot
+(version check only; tailscaled is kept as emergency access), and `roles::backup_remote_target` (the SFTP chroot
 other hosts push backups into, reached by them over Ziti). Unlike
 mljr/nuc, ugreen has no `roles::base` - see `role::ugreen`'s own comment
 for why.

@@ -3,7 +3,7 @@
 # during the appliance-host architecture research; no supported OpenVox
 # platform exists for it). Same proxy-exec shape as
 # roles::wd_mycloud_proxy: this class runs on nuc and drives nas entirely
-# over Tailscale SSH via real script files, no inline one-liners.
+# over SSH through OpenZiti (roles::nas_mgmt_key) via real script files, no inline one-liners.
 #
 # Logic-ported from ansible/roles/unraid-bootstrap and its
 # already-validated spot port (spot/playbooks/unraid-bootstrap.yml on

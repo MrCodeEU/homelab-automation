@@ -1,7 +1,7 @@
 # paperless-ngx on nas. Public at paperless.mljr.eu behind Caddy forward-auth
 # (Authelia, two_factor) AND Authelia OIDC login (client "paperless", see
-# authelia_oidc_clients in common.yaml). The port is bound to the Tailscale
-# address only; Caddy on mljr reaches it over the tailnet.
+# authelia_oidc_clients in common.yaml). The port is bound to loopback only;
+# Caddy on mljr reaches it over OpenZiti.
 #
 # Rollout order matters: PAPERLESS_DISABLE_REGULAR_LOGIN stays false until the
 # OIDC identity is linked to the admin user (Profile -> Connected social

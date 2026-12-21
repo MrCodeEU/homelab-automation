@@ -26,7 +26,7 @@ roles::caddy::custom_build:
 roles::caddy::appsec_enabled: true
 # Catalog entries with ziti_via_caddy are proxied over OpenZiti (needs the
 # custom build above and /etc/caddy/ziti/caddy-mljr.json from
-# scripts/ziti-enroll-caddy.sh). Off switch: false, back to Tailscale.
+# scripts/ziti-enroll-caddy.sh). No Tailscale fallback: rollback is a revert.
 roles::caddy::ziti_transport: true
 
 roles::iperf3::base_path: '/opt'
@@ -70,14 +70,14 @@ roles::host_facts_endpoint::dest: '/usr/local/bin/homelab-facts'
 
 roles::grafana_alloy::hostname: 'mljr'
 # To VictoriaMetrics and Loki on nuc over Ziti, through services/ziti-proxy
-# (127.0.0.1 only). Rollback: drop both lines, back to nuc's Tailscale IP.
+# (127.0.0.1 only).
 roles::grafana_alloy::prometheus_remote_write_url: 'http://127.0.0.1:19090/api/v1/write'
 roles::grafana_alloy::loki_push_url: 'http://127.0.0.1:3100/loki/api/v1/push'
 
 roles::canary_decoys::hostname: 'mljr'
 
 # Trivy scan of this VPS (containers + host packages), pushed to the
-# DefectDojo on nuc over the tailnet as a least-privilege importer account
+# DefectDojo on nuc over OpenZiti as a least-privilege importer account
 # (created on nuc from roles::vuln_scan::importers). The outside-view Nuclei
 # scan runs on nuc only.
 roles::vuln_scan::dojo_url: 'http://127.0.0.1:19101'

@@ -1,5 +1,5 @@
 # AOOSTAR display driver on nas (Unraid) - proxy-exec, same shape as
-# roles::unraid_proxy: this class runs on nuc and drives nas over Tailscale SSH
+# roles::unraid_proxy: this class runs on nuc and drives nas over OpenZiti SSH
 # through real script files (nas has no agent, see roles::unraid_proxy).
 #
 # The NAS has a small LCD driven by the vendor binary

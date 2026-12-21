@@ -3,8 +3,8 @@
 #
 # Collects Trivy and Nuclei results (imported through the API by timers on
 # the scanning hosts), deduplicates them across runs and tracks triage. It
-# is not a scanner itself. Reachable over the tailnet only: nuc binds its
-# published port to its Tailscale IP, there is no Caddy route and no DNS
+# is not a scanner itself. Reachable over OpenZiti only: nuc binds its
+# published port to loopback, there is no Caddy route and no public DNS
 # name. Local admin login for now (password in nuc's eyaml:
 # vault_defectdojo_admin_password).
 #
