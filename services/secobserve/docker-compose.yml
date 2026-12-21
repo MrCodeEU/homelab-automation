@@ -7,11 +7,19 @@
 # filtered JSON that goes to DefectDojo), Nuclei in SecObserve's own JSON
 # format (nuclei2so.jq; Nuclei's SARIF export does not import).
 #
-# Browser: https://secobserve.mljr.eu behind Authelia, then "Sign in with
-# OpenID Connect" against Authelia again (client `secobserve` in common.yaml:
-# public, PKCE, ID token claims, CORS for this origin). The local admin login
-# (password in nuc's eyaml: vault_secobserve_admin_password) stays for the
-# nightly importer and as the fallback.
+# Browser: https://vuln.mljr.eu behind Authelia, then "Enterprise login"
+# (SecObserve's fixed label for OIDC) against Authelia again (client
+# `secobserve` in common.yaml: public, PKCE, ID token claims, CORS for this
+# origin). Authelia's user `admin` maps onto SecObserve's superuser `admin`,
+# which SecObserve then marks as an OIDC user and no longer lets log in with
+# a password. So the nightly importer has its own local superuser
+# `importer` (password in nuc's eyaml: vault_secobserve_admin_password).
+#
+# Database setting, not in this file: Settings -> OIDC strict audience is
+# OFF (set 2026-12-21 through the API). Authelia sends `aud` as a list,
+# which strict mode rejects ("Invalid claim format in token (strict)");
+# non-strict still requires the client ID in it. A fresh database needs it
+# again: PATCH /api/settings/1/ {"oidc_strict_audience": false}.
 # The frontend is a single-page app that calls the backend from the browser
 # at <same host>/api, so mljr's Caddy routes /api/* to the secobserve-api
 # catalog entry (common.yaml) and everything else to the frontend.
@@ -33,12 +41,12 @@ services:
     container_name: secobserve-frontend
     restart: unless-stopped
     environment:
-      API_BASE_URL: https://secobserve.${DOMAIN:-mljr.eu}/api
+      API_BASE_URL: https://vuln.${DOMAIN:-mljr.eu}/api
       OIDC_ENABLE: "true"
       OIDC_AUTHORITY: https://auth.${DOMAIN:-mljr.eu}
       OIDC_CLIENT_ID: secobserve
-      OIDC_REDIRECT_URI: https://secobserve.${DOMAIN:-mljr.eu}
-      OIDC_POST_LOGOUT_REDIRECT_URI: https://secobserve.${DOMAIN:-mljr.eu}
+      OIDC_REDIRECT_URI: https://vuln.${DOMAIN:-mljr.eu}
+      OIDC_POST_LOGOUT_REDIRECT_URI: https://vuln.${DOMAIN:-mljr.eu}
       OIDC_SCOPE: openid profile email groups
       OIDC_PROMPT: ""
     ports:
@@ -58,8 +66,9 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      # Creates the admin on first start only; later changes go through the UI.
-      ADMIN_USER: admin
+      # The entrypoint creates this superuser on start unless it exists. It is
+      # the importer's account (see the header), not a person's login.
+      ADMIN_USER: importer
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
       ADMIN_EMAIL: admin@${DOMAIN:-mljr.eu}
       GUNICORN_WORKERS: "2"
@@ -73,8 +82,8 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?}
       # Django drops the port before matching, so 127.0.0.1 covers the
       # importers on 127.0.0.1:8103.
-      ALLOWED_HOSTS: secobserve.${DOMAIN:-mljr.eu},127.0.0.1,localhost
-      CORS_ALLOWED_ORIGINS: https://secobserve.${DOMAIN:-mljr.eu}
+      ALLOWED_HOSTS: vuln.${DOMAIN:-mljr.eu},127.0.0.1,localhost
+      CORS_ALLOWED_ORIGINS: https://vuln.${DOMAIN:-mljr.eu}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
       # Fernet key (32 url-safe base64 bytes). Encrypts stored credentials
       # (API configurations); losing it makes those unreadable.
