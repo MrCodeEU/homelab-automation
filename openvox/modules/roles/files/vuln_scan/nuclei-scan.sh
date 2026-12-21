@@ -38,6 +38,8 @@ severity="${NUCLEI_SEVERITY:-medium,high,critical}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
+# One SecObserve login per run (so-import.sh: logins are rate-limited).
+export SO_JWT_FILE="$workdir/so-jwt"
 
 if [ ! -s "$NUCLEI_TARGETS" ]; then
   echo "FAILED: no targets in $NUCLEI_TARGETS" >&2

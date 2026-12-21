@@ -13,12 +13,16 @@
 # The product is created on first use (SecObserve's upload refuses unknown
 # products). Authentication: the SecObserve admin with the password from
 # SecObserve's own .env, which only exists on the SecObserve host (nuc). The
-# JWT is fetched per invocation and never put on a command line.
+# JWT never goes on a command line. SecObserve rate-limits logins (HTTP 429
+# after a handful within a minute, seen on the first nas run), so callers
+# that upload many reports pass SO_JWT_FILE: the first call logs in and
+# stores the JWT there (0600), later calls reuse it.
 #
 # Usage: so-import.sh --file report.json --product nuc --upload-name trivy-x.cdx.json
 #          [--docker-image <image:tag>]
 # Env:   SO_URL       backend base URL (http://127.0.0.1:8103 on nuc)
 #        SO_ENV_FILE  default /opt/secobserve/.env
+#        SO_JWT_FILE  optional JWT cache for one scan run (in its temp dir)
 set -euo pipefail
 
 : "${SO_URL:?SO_URL is required}"
@@ -49,15 +53,25 @@ if [ ! -r "$SO_ENV_FILE" ]; then
   exit 1
 fi
 
-password=$(grep -m1 '^ADMIN_PASSWORD=' "$SO_ENV_FILE" | cut -d= -f2-)
-if [ -z "$password" ]; then
-  echo "so-import: no ADMIN_PASSWORD in $SO_ENV_FILE" >&2
-  exit 1
+jwt=""
+if [ -n "${SO_JWT_FILE:-}" ] && [ -s "$SO_JWT_FILE" ]; then
+  jwt=$(cat "$SO_JWT_FILE")
+else
+  password=$(grep -m1 '^ADMIN_PASSWORD=' "$SO_ENV_FILE" | cut -d= -f2-)
+  if [ -z "$password" ]; then
+    echo "so-import: no ADMIN_PASSWORD in $SO_ENV_FILE" >&2
+    exit 1
+  fi
+  # --retry also covers 429 (curl treats it as transient).
+  jwt=$(jq -n --arg p "$password" '{username: "admin", password: $p}' \
+    | curl -sS --fail-with-body --max-time 30 --retry 3 --retry-delay 30 \
+        -X POST "$SO_URL/api/authentication/authenticate/" \
+        -H 'Content-Type: application/json' --data @- \
+    | jq -er .jwt) || { echo "so-import: login failed" >&2; exit 1; }
+  if [ -n "${SO_JWT_FILE:-}" ]; then
+    (umask 077 && printf '%s' "$jwt" > "$SO_JWT_FILE")
+  fi
 fi
-jwt=$(jq -n --arg p "$password" '{username: "admin", password: $p}' \
-  | curl -sS --fail-with-body --max-time 30 -X POST "$SO_URL/api/authentication/authenticate/" \
-      -H 'Content-Type: application/json' --data @- \
-  | jq -er .jwt) || { echo "so-import: login failed" >&2; exit 1; }
 auth() { printf 'Authorization: JWT %s\n' "$jwt"; }
 
 # The name filter is a substring match: pick the exact name.
@@ -82,5 +96,5 @@ response=$(curl -sS --fail-with-body --max-time 600 -X POST \
   exit 1
 }
 echo "$response" | jq -r --arg u "$upload_name" \
-  '"secobserve: \($u): \(.observations_new) new, \(.observations_updated) updated, \(.observations_resolved) resolved"' 2>/dev/null \
+  '"secobserve: \($u): \(.observations_new // 0) new, \(.observations_updated // 0) updated, \(.observations_resolved // 0) resolved"' 2>/dev/null \
   || echo "secobserve: imported $upload_name"

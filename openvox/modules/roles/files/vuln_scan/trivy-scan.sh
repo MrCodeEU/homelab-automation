@@ -43,6 +43,8 @@ engagement="trivy-nightly"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
+# One SecObserve login per run (so-import.sh: logins are rate-limited).
+export SO_JWT_FILE="$workdir/so-jwt"
 
 # --network host: the default bridge copies the host resolv.conf, whose only
 # nameserver on a Tailscale-DNS host (mljr) is 100.100.100.100, unreachable
