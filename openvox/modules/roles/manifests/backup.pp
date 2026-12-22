@@ -300,12 +300,20 @@ class roles::backup (
       < /opt/backups/nocturne-dumps/nocturne.sql
     | NOCTURNE_RESTORE
 
-  # Cold copy of the controller (docs/ZITI_DR.md): stopped for under a
-  # second so pki/ and raft/ are consistent, and with them the OpenTofu
+  # Cold copy of the controller (docs/ZITI_DR.md): stopped for ~2 s (on
+  # purpose; the routers log "no controller available" meanwhile) so pki/
+  # and raft/ are consistent, and with them the OpenTofu
   # state in tofu/ (scripts/ziti-tofu.sh; encrypted, the provider cache is
   # left out). `ziti fabric db snapshot` plus restore-from-db is not usable
   # (C2). Started again even if tar fails.
-  $ziti_controller_pre_hook = @(ZITI_PRE)
+  # The routers need ~8 s to reconnect after the start (measured
+  # 2026-12-22), and the plain copy goes to ugreen over Ziti right after
+  # this hook: on 2026-12-17 and 12-22 that SFTP handshake failed ("ssh:
+  # handshake failed: EOF") and the night had no on-prem copy. So wait (up to
+  # 60 s) until ugreen's sshd answers through Ziti again. A TCP check would
+  # not do: the local Ziti proxy accepts every connection itself.
+  $ziti_wait_for_ugreen = "for i in \$(seq 1 30); do timeout 5 ssh-keyscan -T 5 -p ${ugreen_port} ${ugreen_host} 2>/dev/null | grep -q . && break; sleep 2; done"
+  $ziti_controller_pre_hook_body = @(ZITI_PRE)
     install -d -m 700 /opt/backups/ziti-controller
     tofu=
     [ -d /opt/ziti-controller/tofu ] && tofu=tofu
@@ -316,8 +324,8 @@ class roles::backup (
         -czf /opt/backups/ziti-controller/ziti-controller.tgz \
         -C /opt/ziti-controller/data pki raft -C /opt/ziti-controller $tofu ) || rc=$?
     docker start ziti-controller > /dev/null || rc=1
-    exit $rc
     | ZITI_PRE
+  $ziti_controller_pre_hook = "${ziti_controller_pre_hook_body}${ziti_wait_for_ugreen}\nexit \$rc\n"
 
   $backup_service_configs = {
     'authelia' => {
