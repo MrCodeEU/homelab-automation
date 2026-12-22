@@ -157,7 +157,7 @@ var pages = []page{
 				pingPrefix + "wd-mycloud", pingPrefix + "homeassistant",
 			}},
 			{Name: "Netzwerk", Monitors: []string{
-				crowdsecLAPIName, defectdojoName, "cockpit", "nas",
+				crowdsecLAPIName, secobserveAPIName, "cockpit", "nas",
 			}},
 		},
 	},
@@ -178,8 +178,8 @@ var pages = []page{
 	{
 		Slug: "security", Title: "MLJR Sicherheit",
 		Groups: []group{{Name: "Sicherheit", Monitors: []string{
-			"authelia", "crowdsec", "crowdsec-nuc", "crowdsec-nas", "canarytokens", "defectdojo", "csp-reports",
-			crowdsecLAPIName, defectdojoName,
+			"authelia", "crowdsec", "crowdsec-nuc", "crowdsec-nas", "canarytokens", "secobserve", "csp-reports",
+			crowdsecLAPIName, secobserveAPIName,
 		}}},
 	},
 }

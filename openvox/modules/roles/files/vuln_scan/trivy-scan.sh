@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Scans every running container image plus the host OS packages with Trivy
-# and imports each report into DefectDojo (see dd-import.sh).
+# and uploads each report into SecObserve (see so-import.sh).
 #
 # Trivy runs from its official container, so nothing is installed on the host
 # apart from the pinned image. The container needs the Docker socket (to read
 # local images, including ones built on this host) and, for the host scan, a
 # read-only view of / - hence label=disable under SELinux.
 #
-# One DefectDojo test per target: image scans are titled with the image
-# reference, the host scan "host packages". Reports include HIGH and
-# CRITICAL findings, unfixed ones too; deciding what is actionable is the
-# alerting side's job.
+# One upload per target and product: image scans are named after the image
+# reference, the host scan "host packages". Product = the compose project of
+# each container running the image (services/<name>, so mostly a catalog
+# entry), product group = "<host> host"; images without a project and the
+# host packages go to <host>-system. Reports include HIGH and CRITICAL
+# findings, unfixed ones too; deciding what is actionable is the alerting
+# side's job (healthreport's secobserve collector).
 #
 # A failing target never stops the others. Exit status is non-zero when any
 # target failed, so the systemd unit shows up as failed.
@@ -21,13 +24,14 @@
 # Set TRIVY_SCAN_HOST=false there: the OS packages of such a host are not
 # something Trivy can read.
 #
-# Usage: trivy-scan.sh [--dry-run]    (dry run: scan and summarise, no import)
+# Usage: trivy-scan.sh [--dry-run]    (dry run: scan and summarise, no upload)
 # Env:   TRIVY_IMAGE    pinned Trivy container image (required)
-#        DOJO_PRODUCT   DefectDojo product, normally the host name (required)
+#        SCAN_HOST      host name, names the product group (required)
+#        SO_URL         SecObserve (required without --dry-run; so-lib.sh has
+#                       the login variables)
 #        TRIVY_SEVERITY default HIGH,CRITICAL
 #        TRIVY_SCAN_HOST default true; false skips the host package scan
 #        DOCKER_HOST    scan the containers of a remote daemon (see above)
-#        SO_URL         also upload each report into SecObserve (trial, so-import.sh)
 set -uo pipefail
 
 dry_run=false
@@ -36,10 +40,12 @@ if [ "${1:-}" = "--dry-run" ]; then
 fi
 
 : "${TRIVY_IMAGE:?TRIVY_IMAGE is required}"
-: "${DOJO_PRODUCT:?DOJO_PRODUCT is required}"
+: "${SCAN_HOST:?SCAN_HOST is required}"
+if [ "$dry_run" = false ]; then
+  : "${SO_URL:?SO_URL is required}"
+fi
 severity="${TRIVY_SEVERITY:-HIGH,CRITICAL}"
 scan_host_packages="${TRIVY_SCAN_HOST:-true}"
-engagement="trivy-nightly"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
@@ -70,23 +76,13 @@ import_report() {
       | "\($t): \($v | length) findings (\($v | map(select(.Severity == "CRITICAL")) | length) critical)"' "$2"
     return 0
   fi
-  local rc=0
-  "$script_dir/dd-import.sh" --scan-type "Trivy Scan" --file "$2" \
-    --product "$DOJO_PRODUCT" --engagement "$engagement" --test-title "$1" || rc=$?
-  [ -z "${SO_URL:-}" ] || so_upload "$@"
-  return "$rc"
+  so_upload "$@"
 }
 
-# SecObserve (so-import.sh): the same filtered report as CycloneDX, SecObserve
-# has no parser for Trivy's JSON. Product = the compose project of each
-# container running the image (services/<name>, so mostly a catalog entry),
-# product group = "<host> host"; images without a project and the host
-# packages go to <host>-system. SecObserve names are unique across groups and
-# products, and the catalog has an entry "nas", hence the suffix. Logged
-# only, never counted as a failure.
-# $1 test title, $2 report file, $3 image reference (images only).
-so_group="$DOJO_PRODUCT host"
-so_system="$DOJO_PRODUCT-system"
+# SecObserve names are unique across groups and products, and the catalog
+# has an entry "nas", hence the " host" suffix on the group.
+so_group="$SCAN_HOST host"
+so_system="$SCAN_HOST-system"
 declare -A so_products=()
 so_keep="$workdir/so-keep.tsv"
 : > "$so_keep"
@@ -106,23 +102,26 @@ so_add_product() {
   printf '%s\t%s\n' "$2" "$(so_name "$1")" >> "$so_keep"
 }
 
+# The filtered report as CycloneDX (SecObserve has no parser for Trivy's
+# JSON), uploaded to every product that runs the image.
+# $1 target title, $2 report file, $3 image reference (images only).
 so_upload() {
-  local cdx="$workdir/report.cdx.json" name product
+  local cdx="$workdir/report.cdx.json" name product rc=0
   # Local daemon on purpose: in remote mode DOCKER_HOST points at the
   # scanned host, which cannot see $workdir.
   if ! DOCKER_HOST='' docker run --rm --log-driver none --label homelab.logs=none \
       --security-opt label=disable -v "$workdir":/work "$TRIVY_IMAGE" convert --quiet \
       --format cyclonedx --output /work/report.cdx.json "/work/$(basename "$2")" </dev/null; then
     echo "secobserve: trivy convert of $1 failed" >&2
-    return 0
+    return 1
   fi
   name=$(so_name "$1")
   while IFS= read -r product; do
     [ -n "$product" ] || continue
     "$script_dir/so-import.sh" --file "$cdx" --product "$product" --product-group "$so_group" \
-      --upload-name "$name" ${3:+--docker-image "$3"} \
-      || echo "secobserve: import of $1 into $product failed (DefectDojo import unaffected)" >&2
+      --upload-name "$name" ${3:+--docker-image "$3"} || rc=1
   done <<< "${so_products[$1]:-$so_system}"
+  return "$rc"
 }
 
 # $1 test title, $2 image to scan (an image ID, so it is exactly what runs)
@@ -231,38 +230,21 @@ if [ "$scan_host_packages" = true ]; then
 fi
 
 # Targets that were not scanned this run - an image that moved to a new tag, a
-# removed container - keep their old test, and with it their findings, open
-# forever. Close them. Every running container counts as still scanned (also
-# one that was skipped or failed above), so a transient problem never hides a
-# target's findings.
-close_stale_tests() {
-  local keep="$workdir/keep-titles.txt" empty="$workdir/empty.json" title
-  : > "$keep"
-  for title in "${!seen[@]}"; do
-    printf '%s\n' "$title" >> "$keep"
-  done
-  if [ "$scan_host_packages" = true ]; then
-    echo "host packages" >> "$keep"
-  fi
-  echo '{"SchemaVersion": 2, "Results": []}' > "$empty"
-  if ! "$script_dir/dd-close-stale.sh" --product "$DOJO_PRODUCT" --engagement "$engagement" \
-      --scan-type "Trivy Scan" --empty-report "$empty" --keep-file "$keep"; then
-    echo "FAILED: closing tests of targets that are no longer scanned" >&2
-    failed=$((failed + 1))
-  fi
-}
-# SecObserve: same idea, per product of this host's group (so-close-stale.sh).
-# Logged only, like every SecObserve step.
+# removed container - keep their last upload, and with it their findings,
+# open forever. Resolve them (so-close-stale.sh). Every running container
+# counts as still scanned (also one that was skipped or failed above), so a
+# transient problem never hides a target's findings.
 so_close_stale() {
   local empty="$workdir/empty.cdx.json"
   echo '{"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1, "components": [], "vulnerabilities": []}' > "$empty"
-  "$script_dir/so-close-stale.sh" --group "$so_group" --prefix trivy- \
-    --keep-file "$so_keep" --empty-report "$empty" \
-    || echo "secobserve: resolving stale uploads failed (DefectDojo unaffected)" >&2
+  if ! "$script_dir/so-close-stale.sh" --group "$so_group" --prefix trivy- \
+      --keep-file "$so_keep" --empty-report "$empty"; then
+    echo "FAILED: resolving uploads of targets that are no longer scanned" >&2
+    failed=$((failed + 1))
+  fi
 }
 if [ "$dry_run" = false ]; then
-  close_stale_tests
-  [ -z "${SO_URL:-}" ] || so_close_stale
+  so_close_stale
 fi
 
 if [ "$failed" -gt 0 ]; then

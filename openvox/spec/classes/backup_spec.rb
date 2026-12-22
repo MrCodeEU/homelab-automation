@@ -116,7 +116,7 @@ describe 'roles::backup' do
       expect(verify).to match(%r{^  restore_postgres 'forgejo' 'forgejo-dumps/forgejo\.sql' 'postgres:18\.6-alpine'$})
       expect(verify).to match(%r{^  restore_postgres 'umami' 'umami-dumps/umami\.sql'})
       expect(verify).not_to match(%r{restore_postgres 'sure'})
-      expect(verify).not_to match(%r{restore_postgres 'defectdojo'})
+      expect(verify).not_to match(%r{restore_postgres 'secobserve'})
     end
 
     it 'checks only SQLite volumes that are in the contract' do

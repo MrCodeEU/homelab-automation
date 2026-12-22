@@ -34,16 +34,11 @@ roles::grafana_alloy::docker_root: '/volume1/@docker'
 roles::canary_decoys::hostname: 'ugreen'
 roles::grafana_alloy::manage_docker_sdk: true
 
-# Trivy scan of this NAS (containers + host packages), pushed to the
-# DefectDojo on nuc as the import-ugreen account (created on nuc from
-# roles::vuln_scan::importers). Same setup as mljr.
-roles::vuln_scan::dojo_url: 'http://127.0.0.1:19101'
-roles::vuln_scan::dojo_user: 'import-ugreen'
+# Trivy scan of this NAS (containers + host packages), pushed to SecObserve
+# on nuc over Ziti as import-ugreen: a Maintainer of the product group
+# "ugreen host" only (so-importers.sh on nuc). Same setup as mljr.
 roles::vuln_scan::product: 'ugreen'
 roles::vuln_scan::nuclei_enabled: false
-# The same reports also go to SecObserve on nuc (services/secobserve), over
-# Ziti (services/ziti-proxy*, service secobserve-api), as import-ugreen: a
-# Maintainer of the product group "ugreen host" only (so-importers.sh on nuc).
 roles::vuln_scan::secobserve_url: 'http://127.0.0.1:19103'
 roles::vuln_scan::secobserve_user: 'import-ugreen'
 

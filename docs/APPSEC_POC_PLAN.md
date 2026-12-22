@@ -46,7 +46,7 @@ nuc (nuclei, replay) --tailnet--> mljr 100.100.20.1:8444  caddy-poc  --appsec-->
 
 **A. Build (no host changes).**
 1. Dockerfile `services/caddy-poc/Dockerfile`: `xcaddy build` pinned to the Caddy version in use and to a specific bouncer commit (recorded in the file).
-2. Record image digest, binary size, SBOM/Trivy result (DefectDojo already scans images).
+2. Record image digest, binary size, SBOM/Trivy result (the nightly Trivy scan into SecObserve already covers images).
 
 **B. Enable the component on mljr (small PR, additive).**
 1. `services/crowdsec`: add `crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules` to `COLLECTIONS`, a new `appsec` block in `acquis.yaml` (`listen_addr: 0.0.0.0:7422` inside the container, no published port), mount the two appsec-config files, add `BOUNCER_KEY_caddy_poc`.

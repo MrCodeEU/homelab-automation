@@ -66,7 +66,7 @@ class roles::backup (
   # header, its end marker and its age (mail-archiver is multi-GiB).
   Hash          $verification_restore_postgres = {
     'forgejo'       => { 'dump' => 'forgejo-dumps/forgejo.sql', 'image' => 'postgres:18.6-alpine' },
-    'defectdojo'    => { 'dump' => 'defectdojo-dumps/defectdojo.sql', 'image' => 'postgres:18.6-alpine' },
+    'secobserve'    => { 'dump' => 'secobserve-dumps/secobserve.sql', 'image' => 'postgres:18.6-alpine' },
     'nocturne'      => { 'dump' => 'nocturne-dumps/nocturne.sql', 'image' => 'postgres:18.6-alpine' },
     'umami'         => { 'dump' => 'umami-dumps/umami.sql', 'image' => 'postgres:18.6-alpine' },
     'mail-archiver' => { 'dump' => 'mail-archiver-dumps/mail-archiver.sql', 'image' => 'postgres:18.6-alpine' },
@@ -204,20 +204,20 @@ class roles::backup (
       < /opt/backups/sure-dumps/sure.sql
     | SURE_RESTORE
 
-  $defectdojo_pre_hook = @(DEFECTDOJO_PRE)
-    mkdir -p /opt/backups/defectdojo-dumps && \
-    docker exec defectdojo-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
-      > /opt/backups/defectdojo-dumps/defectdojo.sql
-    | DEFECTDOJO_PRE
+  $secobserve_pre_hook = @(SECOBSERVE_PRE)
+    mkdir -p /opt/backups/secobserve-dumps && \
+    docker exec secobserve-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+      > /opt/backups/secobserve-dumps/secobserve.sql
+    | SECOBSERVE_PRE
 
-  $defectdojo_restore_hook = @(DEFECTDOJO_RESTORE)
+  $secobserve_restore_hook = @(SECOBSERVE_RESTORE)
     for i in $(seq 1 30); do
-      docker exec defectdojo-db pg_isready > /dev/null 2>&1 && break
+      docker exec secobserve-db pg_isready > /dev/null 2>&1 && break
       sleep 2
     done
-    docker exec -i defectdojo-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' \
-      < /opt/backups/defectdojo-dumps/defectdojo.sql
-    | DEFECTDOJO_RESTORE
+    docker exec -i secobserve-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+      < /opt/backups/secobserve-dumps/secobserve.sql
+    | SECOBSERVE_RESTORE
 
   $nocturne_pre_hook = @(NOCTURNE_PRE)
     mkdir -p /opt/backups/nocturne-dumps && \
@@ -358,21 +358,20 @@ class roles::backup (
       'history_volumes'   => ['sure-app-storage'],
     },
     # Logical pg_dump like sure; the postgres volume itself is skipped on
-    # recovery. Valkey holds only the Celery queue and cache, so it is not
-    # backed up.
-    'defectdojo' => {
-      'volumes'           => ['defectdojo-media', 'defectdojo-postgres-data'],
-      'pre_hook'          => $defectdojo_pre_hook,
-      'paths'             => ['/opt/backups/defectdojo-dumps'],
-      'post_hook'         => 'rm -rf /opt/backups/defectdojo-dumps',
-      'restore_post_hook' => $defectdojo_restore_hook,
-      'recovery_skip_volumes' => ['defectdojo-postgres-data'],
+    # recovery. /opt/backups/archive holds DefectDojo's final dump (retired
+    # 2026-12-22, roles::defectdojo_teardown), kept on owner request.
+    'secobserve' => {
+      'volumes'           => ['secobserve-postgres-data'],
+      'pre_hook'          => $secobserve_pre_hook,
+      'paths'             => ['/opt/backups/secobserve-dumps', '/opt/backups/archive'],
+      'post_hook'         => 'rm -rf /opt/backups/secobserve-dumps',
+      'restore_post_hook' => $secobserve_restore_hook,
+      'recovery_skip_volumes' => ['secobserve-postgres-data'],
       'critical'          => true,
       'history_paths'     => [
-        {'label' => 'database-dump', 'path' => '/opt/backups/defectdojo-dumps'},
-        {'label' => 'service-config', 'path' => '/opt/defectdojo'},
+        {'label' => 'database-dump', 'path' => '/opt/backups/secobserve-dumps'},
+        {'label' => 'service-config', 'path' => '/opt/secobserve'},
       ],
-      'history_volumes'   => ['defectdojo-media'],
     },
     'newsletter' => {
       'volumes'  => ['newsletter_newsletter-data'],

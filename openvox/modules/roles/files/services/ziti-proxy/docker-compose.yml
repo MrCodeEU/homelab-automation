@@ -1,5 +1,5 @@
 # Ziti client for apps on mljr that cannot dial Ziti themselves (Grafana
-# Alloy, rclone for the backups, home-ip sync, DefectDojo imports):
+# Alloy, rclone for the backups, home-ip sync, SecObserve uploads):
 # `ziti-tcp-proxy` opens one listener per service, published on
 # 127.0.0.1 only, as identity m2m-mljr (ziti/tofu/m2m.tf). That identity may
 # dial only the services listed there.
@@ -24,7 +24,6 @@ services:
       - grafana-loki:3100
       - backup-sftp-ugreen:2422
       - home-ip-nuc:19480
-      - defectdojo:19101
       - secobserve-api:19103
     ports:
       - "127.0.0.1:19090:19090"
@@ -34,9 +33,6 @@ services:
       - "127.0.0.1:2422:2422"
       # home-ip sync -> home-ip serve on nuc (roles::home_ip)
       - "127.0.0.1:19480:19480"
-      # Trivy/Nuclei imports -> DefectDojo on nuc (roles::vuln_scan; 8101
-      # is taken on mljr)
-      - "127.0.0.1:19101:19101"
       # Trivy imports -> SecObserve's API on nuc (roles::vuln_scan)
       - "127.0.0.1:19103:19103"
     volumes:

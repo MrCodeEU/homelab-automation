@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Scans the public hostnames from the services catalog with Nuclei, from this
-# host's connection, and imports the report into DefectDojo (see dd-import.sh).
+# host's connection, and uploads the report into SecObserve (see so-import.sh).
 # nuc reaches mljr's Caddy over the internet like any outside client, so this
 # is the "what does the internet see" view; a scan over the tailnet would be
 # a different vantage point.
@@ -18,12 +18,13 @@
 # controller for minutes. Default-login templates stay in; Authelia only
 # accepts its session cookie, so their basic-auth guesses cannot ban anyone.
 #
-# Usage: nuclei-scan.sh [--dry-run]    (dry run: scan and summarise, no import)
+# Usage: nuclei-scan.sh [--dry-run]    (dry run: scan and summarise, no upload)
 # Env:   NUCLEI_IMAGE   pinned Nuclei container image (required)
 #        NUCLEI_TARGETS file with one URL per line (required)
-#        DOJO_PRODUCT   DefectDojo product for the external view (required)
+#        SO_PRODUCT     SecObserve product for the external view (required),
+#                       in the product group "external"
+#        SO_URL         SecObserve (required without --dry-run, see so-lib.sh)
 #        NUCLEI_SEVERITY default medium,high,critical
-#        SO_URL         also upload the report into SecObserve (trial, so-import.sh)
 set -uo pipefail
 
 dry_run=false
@@ -33,7 +34,10 @@ fi
 
 : "${NUCLEI_IMAGE:?NUCLEI_IMAGE is required}"
 : "${NUCLEI_TARGETS:?NUCLEI_TARGETS is required}"
-: "${DOJO_PRODUCT:?DOJO_PRODUCT is required}"
+: "${SO_PRODUCT:?SO_PRODUCT is required}"
+if [ "$dry_run" = false ]; then
+  : "${SO_URL:?SO_URL is required}"
+fi
 severity="${NUCLEI_SEVERITY:-medium,high,critical}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workdir=$(mktemp -d)
@@ -83,25 +87,17 @@ if [ "$dry_run" = true ]; then
   exit 0
 fi
 
-# An empty report is imported on purpose: reimport closes findings that no
-# longer appear, which is how a fixed issue gets resolved.
-if ! "$script_dir/dd-import.sh" --scan-type "Nuclei Scan" --file "$workdir/report.jsonl" \
-    --product "$DOJO_PRODUCT" --engagement nuclei-nightly \
-    --test-title "public hostnames from $(hostname -s)"; then
-  echo "FAILED: import into DefectDojo" >&2
+# Converted to SecObserve's own format (its SARIF import reads nothing from
+# Nuclei's SARIF). An empty report is uploaded on purpose: it resolves the
+# findings that no longer appear, which is how a fixed issue gets closed.
+if ! jq -s -f "$script_dir/nuclei2so.jq" "$workdir/report.jsonl" > "$workdir/report.so.json"; then
+  echo "FAILED: converting the Nuclei report" >&2
   exit 1
 fi
-
-# SecObserve trial (so-import.sh): converted to SecObserve's own format,
-# empty reports included (they resolve what is gone). Logged only.
-if [ -n "${SO_URL:-}" ]; then
-  if jq -s -f "$script_dir/nuclei2so.jq" "$workdir/report.jsonl" > "$workdir/report.so.json"; then
-    "$script_dir/so-import.sh" --file "$workdir/report.so.json" --product "$DOJO_PRODUCT" \
-      --product-group external --upload-name nuclei.json \
-      || echo "secobserve: import failed (DefectDojo import unaffected)" >&2
-  else
-    echo "secobserve: converting the Nuclei report failed" >&2
-  fi
+if ! "$script_dir/so-import.sh" --file "$workdir/report.so.json" --product "$SO_PRODUCT" \
+    --product-group external --upload-name nuclei.json; then
+  echo "FAILED: upload into SecObserve" >&2
+  exit 1
 fi
 [ "${update_failed:-false}" = true ] && exit 1
 exit 0

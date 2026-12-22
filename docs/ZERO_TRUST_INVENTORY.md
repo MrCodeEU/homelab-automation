@@ -75,10 +75,10 @@ app's own login (or OIDC client) is the only gate.
 |---|---|---|---|---|
 | actual-budget | nuc | budget.mljr.eu | app (OIDC via Authelia) | |
 | sure | nuc | sure.mljr.eu | app (OIDC via Authelia) | |
-| defectdojo | nuc | dojo.mljr.eu | authelia | importers bypass Authelia: `127.0.0.1:8101` on nuc, Ziti service `defectdojo` elsewhere (cat 3) |
 | backup-dashboard | nuc | backup.mljr.eu | authelia | |
 | grafana | nuc | monitor/grafana.mljr.eu | authelia | |
 | mail-archiver | nuc | mail-archive.mljr.eu | authelia | |
+| secobserve | nuc | vuln.mljr.eu | authelia, then app (OIDC via Authelia) | scan uploads bypass Authelia: `127.0.0.1:8103` on nuc, Ziti service `secobserve-api` elsewhere (cat 3) |
 | crowdsec | mljr | crowdsec/security.mljr.eu | authelia | |
 | cockpit | mljr | cockpit.mljr.eu | authelia | |
 | nas | nas | nas.mljr.eu | authelia | Unraid UI |
@@ -147,10 +147,10 @@ Phase 4/5.
 | nas backup (rclone) | ugreen SFTP chroot | 22 (SFTP) | `files/unraid_backup/rclone-ugreen-content.conf` |
 | nuc backup | ugreen SFTP chroot | 22 (SFTP) | `roles::backup_remote_key` |
 | nas, nuc backup | pCloud | HTTPS (internet) | `backup.pp:471` |
-| vuln_scan (mljr, nuc, ugreen) | defectdojo on nuc | 8101 | node yaml `roles::vuln_scan::dojo_url` |
+| vuln_scan (mljr, nuc, ugreen) | secobserve-api on nuc | 8103 | node yaml `roles::vuln_scan::secobserve_url` |
 | paperless-mail-export (nuc) | mail-archiver on nuc | 5000 | `tools/cmd/paperless-mail-export/main.go:515` |
 | grafana (nuc) | Postgres on nuc | 5432 | `services/grafana/provisioning/datasources/datasources.yml` |
-| kuma (nuc) | crowdsec LAPI, mailcow SMTP, defectdojo | 8088, 25, 8101 | `tools/cmd/provision-kuma/main.go:54-63` |
+| kuma (nuc) | crowdsec LAPI, mailcow SMTP, secobserve-api | 8088, 25, 8103 | `tools/cmd/provision-kuma/main.go:54-63` |
 | dawarich (nas) | photon (nas) | 2322 | `services/dawarich/docker-compose.yml` |
 | syncthing (nas) | syncthing-ugreen | Syncthing protocol | `roles::services_ugreen` |
 | dockhand (nas) | hawser agents on mljr, nuc | hawser port | `roles::hawser_agent` |

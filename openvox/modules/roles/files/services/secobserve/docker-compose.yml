@@ -1,11 +1,10 @@
-# SecObserve: vulnerability management, on trial as a DefectDojo
-# replacement (homelab-automation#810). https://github.com/SecObserve/SecObserve
+# SecObserve: vulnerability management, replaced DefectDojo on 2026-12-22
+# (homelab-automation#810). https://github.com/SecObserve/SecObserve
 #
-# Runs next to DefectDojo; nothing is replaced yet. The nuc scan timers
-# also upload their reports here once roles::vuln_scan::secobserve_url is
-# set (so-import.sh): Trivy as CycloneDX (`trivy convert` of the same
-# filtered JSON that goes to DefectDojo), Nuclei in SecObserve's own JSON
-# format (nuclei2so.jq; Nuclei's SARIF export does not import).
+# Every host's scan timers upload their reports here (roles::vuln_scan,
+# so-import.sh): Trivy as CycloneDX (`trivy convert` of the filtered JSON
+# report), Nuclei in SecObserve's own JSON format (nuclei2so.jq; Nuclei's
+# SARIF export does not import). Backed up as a pg_dump (roles::backup).
 #
 # Browser: https://vuln.mljr.eu behind Authelia, then "Enterprise login"
 # (SecObserve's fixed label for OIDC) against Authelia again (client
@@ -82,7 +81,9 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?}
       # Django drops the port before matching, so 127.0.0.1 covers the
       # importers on 127.0.0.1:8103.
-      ALLOWED_HOSTS: vuln.${DOMAIN:-mljr.eu},127.0.0.1,localhost
+      # kuma-ziti-proxy: Kuma's health check over Ziti (services/kuma) sends
+      # that name as Host; Django answers 400 to a name not listed here.
+      ALLOWED_HOSTS: vuln.${DOMAIN:-mljr.eu},127.0.0.1,localhost,kuma-ziti-proxy
       CORS_ALLOWED_ORIGINS: https://vuln.${DOMAIN:-mljr.eu}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
       # Fernet key (32 url-safe base64 bytes). Encrypts stored credentials

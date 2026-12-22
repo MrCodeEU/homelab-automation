@@ -37,8 +37,8 @@ const (
 	mailSMTPSName  = tcpPrefix + "mail SMTPS 465"
 	mailIMAPSName  = tcpPrefix + "mail IMAPS 993"
 
-	crowdsecLAPIName = httpPrefix + "crowdsec LAPI"
-	defectdojoName   = httpPrefix + "defectdojo"
+	crowdsecLAPIName  = httpPrefix + "crowdsec LAPI"
+	secobserveAPIName = httpPrefix + "secobserve API"
 
 	// Kuma's own `ziti-tcp-proxy` sidecar (services/kuma). A TCP check
 	// through it proves nothing: the proxy accepts every connection itself
@@ -117,11 +117,11 @@ var tcpTargets = []tcpTarget{
 	{name: mailSMTPInName, on: "mljr", kind: kindSMTP, host: kumaZitiProxy, port: 2525},
 	{name: mailSMTPSName, on: "mljr", host: mailcowSMTPHost, port: 465, legacy: mailSMTPSName},
 	{name: mailIMAPSName, on: "mljr", host: mailcowSMTPHost, port: 993, legacy: mailIMAPSName},
-	// DefectDojo's own login page over Ziti (service defectdojo): nginx
-	// publishes on nuc's loopback, which Kuma's bridged container cannot
-	// reach. The domain monitor stops at Authelia. Replaces the old TCP
-	// check on the tailnet bind.
-	{name: defectdojoName, on: "nuc", kind: kindHTTP, url: "http://" + kumaZitiProxy + ":8101/login"},
+	// SecObserve's backend health endpoint over Ziti (service
+	// secobserve-api, no login needed): it publishes on nuc's loopback,
+	// which Kuma's bridged container cannot reach, and the domain monitor
+	// stops at Authelia. The scan uploads from every host go to this API.
+	{name: secobserveAPIName, on: "nuc", kind: kindHTTP, url: "http://" + kumaZitiProxy + ":8103/api/status/health/"},
 }
 
 type service struct {
