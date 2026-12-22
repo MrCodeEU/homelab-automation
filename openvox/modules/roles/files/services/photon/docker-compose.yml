@@ -1,6 +1,12 @@
 services:
   photon:
-    image: rtuszik/photon-docker:latest@sha256:c5babeb0ac396b485822036cf3c69e54fb6c79d699328a4e042e11bbd6f73f1a
+    # Upstream 2.5.0 plus Ubuntu's fixed libbrotli1 (CISA KEV), built on nas
+    # from image/Dockerfile: upstream has not rebuilt since 2026-10-24. Built
+    # once per tag (pull_policy missing; the deploy pulls with
+    # --ignore-buildable). The -ubuN suffix counts our rebuilds of 2.5.0.
+    build: ./image
+    image: photon-local:2.5.0-ubu1
+    pull_policy: missing
     container_name: Photon
     restart: unless-stopped
     ports:
