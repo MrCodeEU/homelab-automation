@@ -34,6 +34,22 @@ describe 'roles::backup' do
     )
   end
 
+  context 'with grafana' do
+    let(:params) { super().merge(services: ['grafana']) }
+    let(:backup) { catalogue.resource('file', '/opt/backups/scripts/backup.sh')[:content] }
+
+    it 'backs up a VictoriaMetrics snapshot, never the live volume' do
+      expect(backup).to include('backup_path "/opt/backups/victoriametrics-snapshot"')
+      expect(backup).not_to include('backup_volume "victoriametrics-data"')
+      expect(backup).to include('/snapshot/create', 'mount -o bind,ro', 'umount -R', '/snapshot/delete')
+    end
+
+    it 'unmounts and deletes the snapshot after the paths, so they never sync an empty directory' do
+      path_at = backup.index('backup_path "/opt/backups/victoriametrics-snapshot"')
+      expect(backup.index('run_post_hook "grafana"')).to be > path_at
+    end
+  end
+
   it do
     is_expected.to contain_file('/opt/backups/scripts/restore.sh').with(
       ensure: 'file',

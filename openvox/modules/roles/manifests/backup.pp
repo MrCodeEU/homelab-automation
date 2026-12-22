@@ -204,6 +204,70 @@ class roles::backup (
       < /opt/backups/sure-dumps/sure.sql
     | SURE_RESTORE
 
+  # VictoriaMetrics merges its parts all the time, so an rsync of the live
+  # volume can catch a part as it is deleted ("file has vanished", rsync exit
+  # 24: the grafana backup failed on 2026-12-22). Back up one of its
+  # snapshots instead (hard links, instant, immutable), mounted read-only at
+  # a fixed path so it syncs like any other path, without a 16 GB staging
+  # copy on nuc's small root disk. A snapshot's data/{small,big,indexdb} are
+  # relative symlinks to <volume>/data/<x>/snapshots/<name>, so the path is a
+  # small tmpfs with those three directories bind-mounted into it.
+  # The directory exists only while it is mounted: an empty one would make
+  # rclone sync wipe the remote copy, a missing one only fails this item.
+  # The snapshot name is kept in a state file, so a crashed run's snapshot is
+  # deleted by the next run.
+  $vm_snapshot_pre_hook = @(VM_SNAPSHOT_PRE)
+    set -eu
+    mnt=/opt/backups/victoriametrics-snapshot
+    state=/opt/backups/.victoriametrics-snapshot-name
+    vm=http://127.0.0.1:19090
+    if mountpoint -q "$mnt"; then umount -R "$mnt"; fi
+    rmdir "$mnt" 2>/dev/null || true
+    if [ -s "$state" ]; then
+      curl -fsS -m 60 -X POST "$vm/snapshot/delete?snapshot=$(cat "$state")" > /dev/null || true
+      rm -f "$state"
+    fi
+    vol=$(docker volume inspect -f '{{.Mountpoint}}' victoriametrics-data)
+    snap=$(curl -fsS -m 300 -X POST "$vm/snapshot/create" | jq -er .snapshot)
+    printf '%s\n' "$snap" > "$state"
+    mkdir "$mnt"
+    mount -t tmpfs -o size=16m,mode=0700 vm-snapshot "$mnt" || { rmdir "$mnt"; exit 1; }
+    {
+      cp -a "$vol/snapshots/$snap/metadata" "$mnt/metadata" &&
+      for part in small big indexdb; do
+        mkdir -p "$mnt/data/$part" &&
+        mount -o bind,ro "$vol/data/$part/snapshots/$snap" "$mnt/data/$part" || exit 1
+      done
+    } || { umount -R "$mnt"; rmdir "$mnt"; exit 1; }
+    | VM_SNAPSHOT_PRE
+
+  $vm_snapshot_post_hook = @(VM_SNAPSHOT_POST)
+    mnt=/opt/backups/victoriametrics-snapshot
+    state=/opt/backups/.victoriametrics-snapshot-name
+    if mountpoint -q "$mnt"; then umount -R "$mnt"; fi
+    rmdir "$mnt" 2>/dev/null
+    if [ -s "$state" ]; then
+      curl -fsS -m 60 -X POST "http://127.0.0.1:19090/snapshot/delete?snapshot=$(cat "$state")" > /dev/null \
+        && rm -f "$state"
+    fi
+    | VM_SNAPSHOT_POST
+
+  # Disaster recovery: the snapshot's data/ and metadata/ go into the volume
+  # while VictoriaMetrics is stopped (VictoriaMetrics' documented way to
+  # restore a snapshot); its cache is rebuilt on start.
+  $vm_snapshot_restore_hook = @(VM_SNAPSHOT_RESTORE)
+    set -eu
+    docker volume create victoriametrics-data > /dev/null
+    vol=$(docker volume inspect -f '{{.Mountpoint}}' victoriametrics-data)
+    docker stop victoriametrics > /dev/null 2>&1 || true
+    for d in data metadata; do
+      mkdir -p "$vol/$d"
+      rsync -a --delete "/opt/backups/victoriametrics-snapshot/$d/" "$vol/$d/"
+    done
+    rm -rf "$vol/cache" /opt/backups/victoriametrics-snapshot
+    docker start victoriametrics > /dev/null 2>&1 || true
+    | VM_SNAPSHOT_RESTORE
+
   $secobserve_pre_hook = @(SECOBSERVE_PRE)
     mkdir -p /opt/backups/secobserve-dumps && \
     docker exec secobserve-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
@@ -317,9 +381,15 @@ class roles::backup (
       'recovery_skip_volumes' => ['umami_umami-db-data-v18'],
       'critical'          => false,
     },
+    # victoriametrics-data as a snapshot (see $vm_snapshot_pre_hook), not a
+    # live volume copy.
     'grafana' => {
-      'volumes'  => ['grafana-data', 'victoriametrics-data', 'loki-data'],
-      'critical' => false,
+      'volumes'           => ['grafana-data', 'loki-data'],
+      'pre_hook'          => $vm_snapshot_pre_hook,
+      'paths'             => ['/opt/backups/victoriametrics-snapshot'],
+      'post_hook'         => $vm_snapshot_post_hook,
+      'restore_post_hook' => $vm_snapshot_restore_hook,
+      'critical'          => false,
     },
     'nocturne' => {
       'volumes'           => ['nocturne_nocturne-postgres-data'],
