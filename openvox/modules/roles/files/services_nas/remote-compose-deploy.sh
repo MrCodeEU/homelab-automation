@@ -26,7 +26,10 @@ compose="DOCKER_CONFIG=${BASE}/.docker docker compose"
 if [ "$build_from_source" = "true" ]; then
   steps="${compose} build && ${compose} up -d --remove-orphans"
 else
-  steps="${compose} pull --quiet && ${compose} up -d --remove-orphans"
+  # --ignore-buildable: a service that builds a local patch of an upstream
+  # image (paperless_gotenberg) has no registry to pull from; `up` builds it
+  # when its tag is missing (pull_policy: missing). Same as compose-deploy.sh.
+  steps="${compose} pull --quiet --ignore-buildable && ${compose} up -d --remove-orphans"
 fi
 
 # Status and log live in the service directory; one run at a time per service.
