@@ -81,7 +81,9 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?}
       # Django drops the port before matching, so 127.0.0.1 covers the
       # importers on 127.0.0.1:8103.
-      ALLOWED_HOSTS: vuln.${DOMAIN:-mljr.eu},127.0.0.1,localhost
+      # kuma-ziti-proxy: Kuma's health check over Ziti (services/kuma) sends
+      # that name as Host; Django answers 400 to a name not listed here.
+      ALLOWED_HOSTS: vuln.${DOMAIN:-mljr.eu},127.0.0.1,localhost,kuma-ziti-proxy
       CORS_ALLOWED_ORIGINS: https://vuln.${DOMAIN:-mljr.eu}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
       # Fernet key (32 url-safe base64 bytes). Encrypts stored credentials
