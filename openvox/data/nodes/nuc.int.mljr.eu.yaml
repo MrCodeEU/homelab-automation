@@ -79,6 +79,11 @@ docker::extra_parameters:
 roles::vuln_scan::dojo_url: 'http://127.0.0.1:8101'
 # SecObserve trial (services/secobserve): the nuc scans also upload there.
 roles::vuln_scan::secobserve_url: 'http://127.0.0.1:8103'
+# Product groups in SecObserve ("<host> host"); each catalog entry on these
+# hosts becomes a product (roles::vuln_scan, so-provision.sh).
+roles::vuln_scan::secobserve_hosts:
+  nuc: 'Home server: most self-hosted apps, monitoring (Grafana, VictoriaMetrics, Loki), Forgejo + CI runner, DefectDojo/SecObserve, Ziti router. Scanned locally (Trivy 05:00).'
+  nas: 'Unraid NAS: storage, Nextcloud AIO, Immich, Paperless, Dawarich, Ollama. No agent; its Docker daemon is scanned from nuc over SSH (Trivy 05:30).'
 # Remote hosts that push Trivy scans here; each needs
 # vault_dojo_import_<name>_password in this file and vault_dojo_import_password
 # in its own.

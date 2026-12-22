@@ -2,3 +2,13 @@
 services_catalog:
   - name: example
     domain: example.mljr.eu
+    host: nuc
+    description: Example app
+  - name: backend-only
+    host: nuc
+  - name: appliance
+    host: nuc
+    managed: false
+  - name: elsewhere
+    host: mljr
+    domain: elsewhere.mljr.eu

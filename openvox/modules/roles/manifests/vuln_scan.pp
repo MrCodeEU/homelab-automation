@@ -75,6 +75,11 @@ class roles::vuln_scan (
   # Unset = off. A failed upload is logged and
   # never fails the DefectDojo import.
   Optional[String] $secobserve_url = undef,
+  # SecObserve host only: the hosts whose scans land in SecObserve, with a
+  # description for their product group ("<host> host"). Each catalog entry
+  # on these hosts becomes a product in that group (so-provision.sh), plus
+  # <host>-system for images without a compose project and host packages.
+  Hash[String, String] $secobserve_hosts = {},
 ) {
   $dir = '/usr/local/libexec/vuln-scan'
   $so_env = $secobserve_url ? {
@@ -104,7 +109,7 @@ class roles::vuln_scan (
   $etc_dir = '/etc/vuln-scan'
   $password_file = "${etc_dir}/dojo-password"
 
-  if $dojo_user or !$importers.empty {
+  if $dojo_user or !$importers.empty or $secobserve_url {
     file { $etc_dir:
       ensure => directory,
       owner  => 'root',
@@ -160,6 +165,66 @@ class roles::vuln_scan (
       tries       => 10,
       try_sleep   => 30,
       require     => [File[$dir], File[$importers_file], Exec['services-defectdojo-healthcheck']],
+    }
+  }
+
+  # SecObserve's product groups and products, from hiera and the catalog
+  # (so-provision.sh). Same exec pattern as the DefectDojo importers.
+  if $secobserve_url and !$secobserve_hosts.empty {
+    $so_catalog = lookup('services_catalog').filter |$svc| {
+      pick($svc['enabled'], true) and pick($svc['managed'], true) and $svc['host'] in $secobserve_hosts
+    }
+    $so_groups = Hash($secobserve_hosts.map |$host, $desc| { ["${host} host", $desc] }) + (
+      $nuclei_enabled ? {
+        true    => { 'external' => 'The outside view: Nuclei scans of every public hostname in the services catalog, from nuc\'s internet connection.' },
+        default => {},
+      }
+    )
+    $so_service_products = Hash($so_catalog.map |$svc| {
+      $url = $svc['domain'] ? {
+        undef   => '',
+        default => "\n\nhttps://${svc['domain']}",
+      }
+      [$svc['name'], {
+        'group'       => "${svc['host']} host",
+        'description' => "${pick($svc['description'], $svc['name'])} (services/${svc['name']} on ${svc['host']})${url}",
+      }]
+    })
+    $so_system_products = Hash($secobserve_hosts.keys.map |$host| {
+      ["${host}-system", {
+        'group'       => "${host} host",
+        'description' => "${host}: host OS packages and containers without a compose project.",
+      }]
+    })
+    $so_nuclei_product = $nuclei_enabled ? {
+      true    => { $nuclei_product => {
+        'group'       => 'external',
+        'description' => 'Nuclei findings on the public hostnames (nuclei-scan.sh, one report per night).',
+      } },
+      default => {},
+    }
+    $so_wanted = "${etc_dir}/secobserve-products.json"
+    file { $so_wanted:
+      ensure  => file,
+      owner   => 'root',
+      group   => 'root',
+      mode    => '0600',
+      content => stdlib::to_json_pretty({
+        'groups'   => $so_groups,
+        'products' => $so_service_products + $so_system_products + $so_nuclei_product,
+      }),
+      require => File[$etc_dir],
+    }
+    # Through bash with a readability test, like dojo-importer-provision.
+    exec { 'secobserve-provision':
+      command     => "/usr/bin/bash ${dir}/so-provision.sh apply ${so_wanted}",
+      unless      => "/usr/bin/bash -c 'test -r ${dir}/so-provision.sh && exec bash ${dir}/so-provision.sh check ${so_wanted}'",
+      path        => ['/usr/bin', '/bin'],
+      environment => ["SO_URL=${secobserve_url}"],
+      # The backend answers a few seconds after its healthcheck turns green.
+      tries       => 5,
+      try_sleep   => 30,
+      require     => [File[$dir], File[$so_wanted], Exec['services-secobserve-healthcheck']],
     }
   }
 
