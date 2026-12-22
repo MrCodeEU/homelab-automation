@@ -18,3 +18,7 @@ RUN export DEBIAN_FRONTEND=noninteractive \
     && rm -rf /var/lib/apt/lists/* \
     && chromium --version
 USER gotenberg
+
+# Gotenberg's own health route; lets compose and Checkov see a healthy state.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:3000/health || exit 1
