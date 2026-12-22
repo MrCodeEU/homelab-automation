@@ -34,6 +34,18 @@ describe 'roles::backup' do
     )
   end
 
+  context 'with the Ziti controller' do
+    let(:params) { super().merge(services: ['ziti-controller'], sensitive_age_recipient: 'age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq') }
+    let(:backup) { catalogue.resource('file', '/opt/backups/scripts/backup.sh')[:content] }
+
+    it 'waits for ugreen through Ziti after restarting the controller, then keeps the tar status' do
+      start = backup.index('docker start ziti-controller')
+      wait = backup.index('ssh-keyscan -T 5 -p 2422 127.0.0.1')
+      expect(wait).to be > start
+      expect(backup.index('exit $rc', wait)).to be > wait
+    end
+  end
+
   context 'with grafana' do
     let(:params) { super().merge(services: ['grafana']) }
     let(:backup) { catalogue.resource('file', '/opt/backups/scripts/backup.sh')[:content] }
