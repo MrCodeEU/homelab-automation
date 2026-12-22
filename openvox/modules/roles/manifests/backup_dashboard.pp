@@ -89,8 +89,11 @@ class roles::backup_dashboard (
     { 'name' => 'forgejo', 'host' => 'nuc', 'source' => ['forgejo-data', 'forgejo-db-data', '/opt/backups/forgejo-dumps'] },
     { 'name' => 'mail-archiver', 'host' => 'nuc', 'source' => ['mail-archiver_mail-archiver-dp-keys', '/opt/backups/mail-archiver-dumps'] },
     { 'name' => 'umami', 'host' => 'nuc', 'source' => ['umami_umami-db-data-v18', '/opt/backups/umami-dumps'] },
-    { 'name' => 'grafana', 'host' => 'nuc', 'source' => ['grafana-data', 'victoriametrics-data', 'loki-data'] },
+    { 'name' => 'grafana', 'host' => 'nuc', 'source' => ['grafana-data', 'loki-data', '/opt/backups/victoriametrics-snapshot'] },
     { 'name' => 'nocturne', 'host' => 'nuc', 'source' => ['nocturne_nocturne-postgres-data', '/opt/backups/nocturne-dumps'] },
+    { 'name' => 'glucava', 'host' => 'nuc', 'source' => ['glucava-data'] },
+    { 'name' => 'sure', 'host' => 'nuc', 'source' => ['sure-app-storage', 'sure-postgres-data', '/opt/backups/sure-dumps'] },
+    { 'name' => 'secobserve', 'host' => 'nuc', 'source' => ['secobserve-postgres-data', '/opt/backups/secobserve-dumps', '/opt/backups/archive'] },
   ]
 
   $folder_entries = $unraid_backup_paths.map |$p| {
