@@ -1,3 +1,4 @@
+require 'json'
 require 'spec_helper'
 
 describe 'roles::vuln_scan' do
@@ -47,6 +48,33 @@ describe 'roles::vuln_scan' do
         content = catalogue.resource('file', "/etc/systemd/system/#{unit}.service")[:content]
         expect(content).to include("Environment=SO_URL=http://127.0.0.1:8103\nExecStart=")
       end
+    end
+  end
+
+  context 'with SecObserve product groups' do
+    # roles::services declares it on the SecObserve host.
+    let(:pre_condition) { "exec { 'services-secobserve-healthcheck': command => '/bin/true' }" }
+    let(:params) do
+      super().merge(secobserve_url: 'http://127.0.0.1:8103', secobserve_hosts: { 'nuc' => 'Home server' })
+    end
+
+    it 'renders groups and one product per managed catalog entry on the listed hosts' do
+      wanted = JSON.parse(catalogue.resource('file', '/etc/vuln-scan/secobserve-products.json')[:content])
+      expect(wanted['groups'].keys).to contain_exactly('nuc host', 'external')
+      expect(wanted['groups']['nuc host']).to eq('Home server')
+      expect(wanted['products'].keys).to contain_exactly('example', 'backend-only', 'nuc-system', 'public')
+      expect(wanted['products']['example']).to eq(
+        'group' => 'nuc host',
+        'description' => "Example app (services/example on nuc)\n\nhttps://example.mljr.eu",
+      )
+      expect(wanted['products']['public']['group']).to eq('external')
+    end
+
+    it 'provisions after the SecObserve backend is up, idempotently' do
+      is_expected.to contain_exec('secobserve-provision').with(
+        unless: %r{so-provision\.sh check /etc/vuln-scan/secobserve-products\.json},
+        environment: ['SO_URL=http://127.0.0.1:8103'],
+      ).that_requires('Exec[services-secobserve-healthcheck]')
     end
   end
 

@@ -97,7 +97,7 @@ fi
 if [ -n "${SO_URL:-}" ]; then
   if jq -s -f "$script_dir/nuclei2so.jq" "$workdir/report.jsonl" > "$workdir/report.so.json"; then
     "$script_dir/so-import.sh" --file "$workdir/report.so.json" --product "$DOJO_PRODUCT" \
-      --upload-name nuclei.json \
+      --product-group external --upload-name nuclei.json \
       || echo "secobserve: import failed (DefectDojo import unaffected)" >&2
   else
     echo "secobserve: converting the Nuclei report failed" >&2
