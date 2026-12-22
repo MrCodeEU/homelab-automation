@@ -45,13 +45,13 @@ class roles::vuln_scan (
   String $nuclei_product  = 'public',
   Boolean $nuclei_enabled = true,
   # Network-only, so it can run in the quiet window before the backups;
-  # Trivy is disk-heavy and runs after them. A run takes ~90 min and must
-  # end before Nextcloud AIO's daily backup (03:00, stops Nextcloud, so the
-  # scan saw 502s there) and must not overlap the Sunday maintenance
-  # windows (nuc 01:00 reboots and would kill it, mljr 01:30). Hence 00:30
-  # Monday-Saturday, and Saturday 22:30 instead of Sunday 00:30. One
-  # OnCalendar= line per entry.
-  Array[String, 1] $nuclei_schedule = ['Mon..Sat *-*-* 00:30:00', 'Sat *-*-* 22:30:00'],
+  # Trivy is disk-heavy and runs after them. A run takes ~150 min at 50
+  # requests/s (nuclei-scan.sh) and must end before Nextcloud AIO's daily
+  # backup (03:00, stops Nextcloud, so the scan saw 502s there) and must not
+  # overlap the Sunday maintenance windows (nuc 01:00 reboots and would kill
+  # it, mljr 01:30). Hence 00:00 Monday-Saturday, and Saturday 22:00 instead
+  # of Sunday 00:00. One OnCalendar= line per entry.
+  Array[String, 1] $nuclei_schedule = ['Mon..Sat *-*-* 00:00:00', 'Sat *-*-* 22:00:00'],
   # SecObserve host only: hosts that push their scans here. Each gets an
   # account import-<name> (so-importers.sh).
   Array[String] $importers = [],
