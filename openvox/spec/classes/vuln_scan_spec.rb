@@ -3,13 +3,15 @@ require 'spec_helper'
 
 describe 'roles::vuln_scan' do
   let(:hiera_config) { File.expand_path('../fixtures/vuln_scan_hiera.yaml', __dir__) }
-  let(:params) { { dojo_url: 'http://127.0.0.1:8101' } }
+  let(:params) { { secobserve_url: 'http://127.0.0.1:8103' } }
 
   it { is_expected.to compile.with_all_deps }
 
-  it 'does not enrich findings unless asked to (only the DefectDojo host should)' do
+  it 'has no DefectDojo leftovers (retired 2026-12-22)' do
     is_expected.not_to contain_file('/etc/systemd/system/dd-enrich.timer')
-    is_expected.not_to contain_service('dd-enrich.timer')
+    ['trivy-scan', 'nuclei-scan'].each do |unit|
+      expect(catalogue.resource('file', "/etc/systemd/system/#{unit}.service")[:content]).not_to include('DOJO')
+    end
   end
 
   it 'schedules Nuclei around the Sunday maintenance windows and the 03:00 Nextcloud backup' do
@@ -19,9 +21,9 @@ describe 'roles::vuln_scan' do
     )
   end
 
-  it 'quotes the DefectDojo product so systemd does not split it at a space' do
+  it 'quotes the Nuclei product so systemd does not split it at a space' do
     unit = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.service')
-    expect(unit[:content]).to include(%(Environment="DOJO_PRODUCT=public"\n))
+    expect(unit[:content]).to include(%(Environment="SO_PRODUCT=public"\n))
   end
 
   context 'with a product name that contains a space' do
@@ -29,25 +31,20 @@ describe 'roles::vuln_scan' do
 
     it 'keeps the whole name in one assignment' do
       unit = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.service')
-      expect(unit[:content]).to include(%(Environment="DOJO_PRODUCT=public hostnames"\n))
+      expect(unit[:content]).to include(%(Environment="SO_PRODUCT=public hostnames"\n))
     end
   end
 
-  it 'does not upload to SecObserve unless asked to' do
-    unit = catalogue.resource('file', '/etc/systemd/system/trivy-scan.service')
-    expect(unit[:content]).not_to include('SO_URL')
-  end
+  context 'with a remote Docker daemon' do
+    let(:params) { super().merge(remote_docker_scans: { 'nas' => 'ssh://nas-mgmt' }) }
 
-  context 'with SecObserve (trial)' do
-    let(:params) do
-      super().merge(secobserve_url: 'http://127.0.0.1:8103', remote_docker_scans: { 'nas' => 'ssh://nas-mgmt' })
-    end
-
-    it 'passes SO_URL to the Trivy, remote Trivy and Nuclei units' do
+    it 'passes SO_URL and the scanned host to the Trivy, remote Trivy and Nuclei units' do
       ['trivy-scan', 'trivy-scan-nas', 'nuclei-scan'].each do |unit|
         content = catalogue.resource('file', "/etc/systemd/system/#{unit}.service")[:content]
         expect(content).to include("Environment=SO_URL=http://127.0.0.1:8103\nExecStart=")
       end
+      remote = catalogue.resource('file', '/etc/systemd/system/trivy-scan-nas.service')[:content]
+      expect(remote).to include(%(Environment="SCAN_HOST=nas"\n), "Environment=TRIVY_SCAN_HOST=false\n")
     end
   end
 
@@ -55,7 +52,7 @@ describe 'roles::vuln_scan' do
     # roles::services declares it on the SecObserve host.
     let(:pre_condition) { "exec { 'services-secobserve-healthcheck': command => '/bin/true' }" }
     let(:params) do
-      super().merge(secobserve_url: 'http://127.0.0.1:8103', secobserve_hosts: { 'nuc' => 'Home server' })
+      super().merge(secobserve_hosts: { 'nuc' => 'Home server' })
     end
 
     it 'renders groups and one product per managed catalog entry on the listed hosts' do
@@ -80,12 +77,13 @@ describe 'roles::vuln_scan' do
 
   context 'pushing to SecObserve from another host' do
     let(:params) do
-      super().merge(secobserve_url: 'http://127.0.0.1:19103', secobserve_user: 'import-mljr')
+      super().merge(secobserve_url: 'http://127.0.0.1:19103', secobserve_user: 'import-mljr', product: 'mljr')
     end
 
     it 'logs in as its own account with the password from eyaml' do
       unit = catalogue.resource('file', '/etc/systemd/system/trivy-scan.service')
-      expect(unit[:content]).to include("Environment=SO_URL=http://127.0.0.1:19103\n" \
+      expect(unit[:content]).to include(%(Environment="SCAN_HOST=mljr"\n) +
+                                        "Environment=SO_URL=http://127.0.0.1:19103\n" \
                                         "Environment=SO_USER=import-mljr\n" \
                                         "Environment=SO_PASSWORD_FILE=/etc/vuln-scan/so-password\n")
       is_expected.to contain_file('/etc/vuln-scan/so-password').with(mode: '0600')
@@ -94,42 +92,14 @@ describe 'roles::vuln_scan' do
   end
 
   context 'on the SecObserve host with remote importers' do
-    let(:pre_condition) do
-      "exec { ['services-secobserve-healthcheck', 'services-defectdojo-healthcheck']: command => '/bin/true' }"
-    end
+    let(:pre_condition) { "exec { 'services-secobserve-healthcheck': command => '/bin/true' }" }
     let(:params) do
-      super().merge(secobserve_url: 'http://127.0.0.1:8103', secobserve_hosts: { 'nuc' => 'x', 'mljr' => 'y' },
-                    importers: ['mljr'])
+      super().merge(secobserve_hosts: { 'nuc' => 'x', 'mljr' => 'y' }, importers: ['mljr'])
     end
 
     it 'provisions the importer accounts after the product groups' do
       is_expected.to contain_file('/etc/vuln-scan/so-importers').with(mode: '0600')
       is_expected.to contain_exec('secobserve-importers').that_requires('Exec[secobserve-provision]')
-    end
-  end
-
-  context 'on the DefectDojo host' do
-    let(:params) { super().merge(enrich_enabled: true) }
-
-    it 'runs the EPSS/KEV enrichment daily after the night scans' do
-      service = catalogue.resource('file', '/etc/systemd/system/dd-enrich.service')
-      timer = catalogue.resource('file', '/etc/systemd/system/dd-enrich.timer')
-
-      expect(service[:content]).to include(
-        'Environment=DOJO_URL=http://127.0.0.1:8101',
-        'ExecStart=/usr/bin/bash /usr/local/libexec/vuln-scan/dd-enrich.sh',
-        'Type=oneshot',
-      )
-      expect(timer[:content]).to include('OnCalendar=*-*-* 05:55:00', 'Persistent=true')
-      is_expected.to contain_service('dd-enrich.timer').with(ensure: 'running', enable: true)
-    end
-
-    it 'reloads systemd when the enrichment units change' do
-      reload = catalogue.resource('exec', 'trivy-scan-daemon-reload')
-      expect(reload[:subscribe].map(&:to_s)).to include(
-        'File[/etc/systemd/system/dd-enrich.service]',
-        'File[/etc/systemd/system/dd-enrich.timer]',
-      )
     end
   end
 end

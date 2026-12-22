@@ -416,23 +416,12 @@ services_catalog:
     backup_critical: true
     ziti_via_caddy: true
 
-  - name: defectdojo
-    enabled: true
-    domain: "dojo.mljr.eu"
-    port: 8101
-    host: nuc
-    description: "Vulnerability findings database (Trivy/Nuclei imports). Behind Authelia; importers use 127.0.0.1:8101 on nuc and their host's Ziti proxy (127.0.0.1:19101) elsewhere."
-    caddy_auth: authelia
-    icon: "mdi:shield-search"
-    backup_critical: true
-    ziti_via_caddy: true
-
   - name: secobserve
     enabled: true
     domain: "vuln.mljr.eu"
     port: 8102
     host: nuc
-    description: "SecObserve vulnerability management (replacing DefectDojo, #810). Frontend here, /api goes to secobserve-api."
+    description: "SecObserve vulnerability management (Trivy/Nuclei uploads from every host). Frontend here, /api goes to secobserve-api."
     caddy_auth: authelia
     icon: "mdi:shield-bug"
     ziti_via_caddy: true

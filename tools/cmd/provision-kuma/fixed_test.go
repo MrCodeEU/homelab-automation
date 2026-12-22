@@ -15,9 +15,7 @@ func TestFixedTargetsOverZitiSpeakTheProtocol(t *testing.T) {
 			t.Errorf("%s: a TCP check through %s always connects", tt.name, kumaZitiProxy)
 		}
 		if strings.HasPrefix(tt.host, "100.") || strings.Contains(tt.host, ".ts.net") {
-			if tt.name != defectdojoName {
-				t.Errorf("%s: still on the tailnet (%s)", tt.name, tt.host)
-			}
+			t.Errorf("%s: still on the tailnet (%s)", tt.name, tt.host)
 		}
 	}
 }

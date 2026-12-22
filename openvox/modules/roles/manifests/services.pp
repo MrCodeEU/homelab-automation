@@ -181,12 +181,6 @@ class roles::services (
       'ar_deterministic_key' => lookup('vault_sure_ar_deterministic_key', { 'default_value' => '' }),
       'ar_key_derivation_salt' => lookup('vault_sure_ar_key_derivation_salt', { 'default_value' => '' }),
     },
-    'defectdojo' => {
-      'postgres_password' => lookup('vault_defectdojo_postgres_password', { 'default_value' => '' }),
-      'secret_key'        => lookup('vault_defectdojo_secret_key', { 'default_value' => '' }),
-      'aes_key'           => lookup('vault_defectdojo_aes_key', { 'default_value' => '' }),
-      'admin_password'    => lookup('vault_defectdojo_admin_password', { 'default_value' => '' }),
-    },
     'secobserve' => {
       'postgres_password'    => lookup('vault_secobserve_postgres_password', { 'default_value' => '' }),
       'secret_key'           => lookup('vault_secobserve_secret_key', { 'default_value' => '' }),

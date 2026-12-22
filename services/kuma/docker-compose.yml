@@ -35,7 +35,7 @@ services:
       - /identity/kuma-nuc.json
       - crowdsec-lapi:8088
       - mail-smtp-mljr:2525
-      - defectdojo:8101
+      - secobserve-api:8103
     volumes:
       - ./ziti:/identity
       - /usr/local/libexec/ziti-tcp-proxy:/opt/ziti-tcp-proxy:ro

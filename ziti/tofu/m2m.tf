@@ -7,9 +7,9 @@
 locals {
   m2m = {
     # Alloy on mljr -> VictoriaMetrics and Loki on nuc; backups -> ugreen;
-    # home-ip sync -> home-ip serve on nuc (home-ip.tf); Trivy/Nuclei
-    # imports -> DefectDojo and SecObserve on nuc (roles::vuln_scan)
-    "m2m-mljr" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "home-ip-nuc", "defectdojo", "secobserve-api"]
+    # home-ip sync -> home-ip serve on nuc (home-ip.tf); Trivy uploads ->
+    # SecObserve on nuc (roles::vuln_scan)
+    "m2m-mljr" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "home-ip-nuc", "secobserve-api"]
     # Backups on nuc -> ugreen; healthreport and backup-dashboard facts
     # over SSH -> mljr, ugreen; wd_mycloud management SSH and its
     # node_exporter scrape (services/ziti-proxy-nuc, wd-mycloud.tf); nas
@@ -19,9 +19,9 @@ locals {
     # Alloy on nas -> VictoriaMetrics and Loki on nuc; nas backup -> ugreen;
     # Dockhand -> Hawser on mljr and nuc (hawser.tf)
     "m2m-nas" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "hawser-mljr", "hawser-nuc"]
-    # Alloy on ugreen -> the same; Trivy imports -> DefectDojo and SecObserve;
-    # syncthing-ugreen's provisioning -> nas Syncthing's REST API
-    "m2m-ugreen" = ["grafana-victoriametrics", "grafana-loki", "defectdojo", "secobserve-api", "syncthing"]
+    # Alloy on ugreen -> the same; Trivy uploads -> SecObserve; syncthing-ugreen's
+    # provisioning -> nas Syncthing's REST API
+    "m2m-ugreen" = ["grafana-victoriametrics", "grafana-loki", "secobserve-api", "syncthing"]
     # homepage on mljr (live homelab panel) -> VictoriaMetrics, PromQL
     "homepage-mljr" = ["grafana-victoriametrics"]
     # CrowdSec agents on nuc and nas -> mljr's LAPI
@@ -29,7 +29,7 @@ locals {
     "crowdsec-nas" = ["crowdsec-lapi"]
     # Uptime Kuma on nuc: checks that would otherwise need the tailnet
     # (services/kuma, kuma-ziti-proxy)
-    "kuma-nuc" = ["crowdsec-lapi", "mail-smtp-mljr", "defectdojo"]
+    "kuma-nuc" = ["crowdsec-lapi", "mail-smtp-mljr", "secobserve-api"]
     # speedtest-metrics on nuc -> iperf3 on mljr and ugreen (iperf3.tf)
     "speedtest-nuc" = ["iperf3-mljr", "iperf3-ugreen"]
   }

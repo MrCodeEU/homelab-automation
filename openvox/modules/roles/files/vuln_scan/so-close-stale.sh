@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SecObserve's counterpart of dd-close-stale.sh: an image that moved to a new
+# Resolves stale uploads in SecObserve: an image that moved to a new
 # tag, or a removed container, keeps its last upload - and with it its
 # observations - open forever. For every product in the group, every upload
 # name with the prefix that this run did not produce gets an empty report

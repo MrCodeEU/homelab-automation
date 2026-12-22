@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Uploads one report into SecObserve (services/secobserve). The scan scripts
-# call it after their DefectDojo import when SO_URL is set; a failure here
-# must never fail the DefectDojo path, so callers only log it.
+# Uploads one report into SecObserve (services/secobserve), for
+# trivy-scan.sh, nuclei-scan.sh and so-close-stale.sh.
 #
 # SecObserve keys an import by product, branch, service and upload file name
 # (not by the Docker image): observations from an earlier upload with the
@@ -12,7 +11,7 @@
 # name's observations (so-close-stale.sh).
 #
 # The product (and its group) is created on first use, SecObserve's upload
-# refuses unknown products; so-provision-apply.sh describes it. Login: see
+# refuses unknown products; so-provision.sh describes it. Login: see
 # so-lib.sh.
 #
 # Usage: so-import.sh --file report.json --product immich --upload-name trivy-x.cdx.json

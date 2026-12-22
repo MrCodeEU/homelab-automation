@@ -76,19 +76,15 @@ roles::grafana_alloy::loki_push_url: 'http://127.0.0.1:3100/loki/api/v1/push'
 
 roles::canary_decoys::hostname: 'mljr'
 
-# Trivy scan of this VPS (containers + host packages), pushed to the
-# DefectDojo on nuc over OpenZiti as a least-privilege importer account
-# (created on nuc from roles::vuln_scan::importers). The outside-view Nuclei
-# scan runs on nuc only.
-roles::vuln_scan::dojo_url: 'http://127.0.0.1:19101'
-roles::vuln_scan::dojo_user: 'import-mljr'
-# The DefectDojo product the importer account is allowed to write to. Not the
-# VPS's real hostname (vmi2945702), which is the class default.
+# Trivy scan of this VPS (containers + host packages), pushed to SecObserve
+# on nuc (services/secobserve) over Ziti (services/ziti-proxy*, service
+# secobserve-api) as import-mljr: a Maintainer of the product group
+# "mljr host" only (so-importers.sh on nuc). The outside-view Nuclei scan runs
+# on nuc only.
+# The host name in SecObserve. Not the VPS's real hostname (vmi2945702),
+# which is the class default.
 roles::vuln_scan::product: 'mljr'
 roles::vuln_scan::nuclei_enabled: false
-# The same reports also go to SecObserve on nuc (services/secobserve), over
-# Ziti (services/ziti-proxy*, service secobserve-api), as import-mljr: a
-# Maintainer of the product group "mljr host" only (so-importers.sh on nuc).
 roles::vuln_scan::secobserve_url: 'http://127.0.0.1:19103'
 roles::vuln_scan::secobserve_user: 'import-mljr'
 
