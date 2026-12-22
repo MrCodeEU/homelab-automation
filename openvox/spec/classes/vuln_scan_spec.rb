@@ -17,7 +17,7 @@ describe 'roles::vuln_scan' do
   it 'schedules Nuclei around the Sunday maintenance windows and the 03:00 Nextcloud backup' do
     timer = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.timer')
     expect(timer[:content]).to include(
-      "OnCalendar=Mon..Sat *-*-* 00:30:00\nOnCalendar=Sat *-*-* 22:30:00\nPersistent=true",
+      "OnCalendar=Mon..Sat *-*-* 00:00:00\nOnCalendar=Sat *-*-* 22:00:00\nPersistent=true",
     )
   end
 

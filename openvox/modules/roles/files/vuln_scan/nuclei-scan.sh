@@ -13,9 +13,12 @@
 # scan is not banned; it also means this scan does not exercise CrowdSec's
 # blocking.
 #
-# The rate is kept low (100 requests/s): at 300/s the 2026-11-24 run pushed
+# The rate is kept low (50 requests/s): at 300/s the 2026-11-24 run pushed
 # mljr to load 11, Authelia timed out and the Ziti routers lost the
-# controller for minutes. Default-login templates stay in; Authelia only
+# controller for minutes. 100/s still held mljr (6 cores) at load 9-11 for
+# the whole run, and near its end the nuc router missed controller
+# heartbeats: ~3 minutes of "no online terminators", every nuc vhost 502
+# (2026-12-17 to 12-22, the nightly ziti-controller error spikes). Default-login templates stay in; Authelia only
 # accepts its session cookie, so their basic-auth guesses cannot ban anyone.
 #
 # Usage: nuclei-scan.sh [--dry-run]    (dry run: scan and summarise, no upload)
@@ -73,7 +76,7 @@ fi
 echo "== scanning $(wc -l < "$workdir/targets.txt") targets"
 if ! nuclei -list /work/targets.txt -severity "$severity" \
     -exclude-tags dos,fuzz,intrusive -no-interactsh -disable-update-check \
-    -rate-limit 100 -concurrency 25 -bulk-size 25 -timeout 10 -retries 1 \
+    -rate-limit 50 -concurrency 25 -bulk-size 25 -timeout 10 -retries 1 \
     -jsonl -silent -output /work/report.jsonl; then
   echo "FAILED: nuclei scan" >&2
   exit 1
