@@ -16,7 +16,7 @@
 # so-lib.sh.
 #
 # Usage: so-import.sh --file report.json --product immich --upload-name trivy-x.cdx.json
-#          [--product-group nas] [--docker-image <image:tag>]
+#          [--product-group "nas host"] [--docker-image <image:tag>]
 # Env:   SO_URL, SO_ENV_FILE, SO_JWT_FILE (see so-lib.sh)
 set -euo pipefail
 
@@ -46,6 +46,17 @@ if [ ! -e "$file" ]; then
 fi
 
 so_login
+# Compose project names repeat across hosts (iperf3 runs on three), product
+# names are unique. When the name belongs to another host's group - or is
+# taken where this account cannot see it, so creating it fails - use
+# <project>-<host> (so-close-stale.sh knows the suffix).
+if [ -n "$group" ]; then
+  have=$(so_find products "$product") || have=""
+  if { [ -n "$have" ] && [ "$(jq -r '.product_group_name // ""' <<< "$have")" != "$group" ]; } \
+      || { [ -z "$have" ] && ! so_ensure_product "$product" "$group" >/dev/null 2>&1; }; then
+    product="$product-${group% host}"
+  fi
+fi
 so_ensure_product "$product" "$group" >/dev/null \
   || { echo "so-import: product $product not available" >&2; exit 1; }
 

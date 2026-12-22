@@ -45,6 +45,7 @@ if [ -z "$group_id" ]; then
 fi
 
 failed=0 closed=0
+host="${group% host}"
 products=$(so_api GET "/api/products/?product_group=$group_id&page_size=1000" \
   | jq -r '.results[] | "\(.id)\t\(.name)"')
 while IFS=$'\t' read -r product_id product; do
@@ -58,7 +59,9 @@ while IFS=$'\t' read -r product_id product; do
         | .filename') || { failed=$((failed + 1)); continue; }
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    if grep -qxF "$product"$'\t'"$name" "$keep"; then
+    # so-import.sh may have stored the upload under <project>-<host>.
+    if grep -qxF "$product"$'\t'"$name" "$keep" \
+        || grep -qxF "${product%-"$host"}"$'\t'"$name" "$keep"; then
       continue
     fi
     echo "secobserve: $product/$name was not scanned this run, resolving it"
