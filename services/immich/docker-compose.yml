@@ -4,7 +4,11 @@ services:
     # Renovate never proposed one, and immich stayed on 3.3.5 from 2026-10-24
     # until 2026-12-11. A version tag gets one PR per release, so breaking
     # changes in the immich release notes can be read before merging.
-    image: ghcr.io/imagegenius/immich:3.4.3@sha256:993e2004ccbff31d10e967119e99fbaa5a19715f8581bed5518f8e054c6444a4
+    # v4 (2026-12-22): mobile apps must be v3+, ML models move to revision
+    # v2 (downloaded again on first start, smart search/faces re-run in the
+    # background), Helmet security headers are on by default
+    # (IMMICH_HELMET_FILE=false switches them off if a client breaks).
+    image: ghcr.io/imagegenius/immich:4.0.1@sha256:4aaec447532506e7f982897c64564e762a7648bcb5d52db03b000e2813d75b96
     container_name: immich
     restart: unless-stopped
     depends_on:
@@ -49,6 +53,9 @@ services:
       - /mnt/user/appdata/immich/data:/photos
       - /mnt/user/Fotos/Fotos:/libraries
       - /mnt/user/appdata/immich:/config
+      # v4's server cache (reverse geocoding data first): ephemeral, wants
+      # fast local storage, hence fastpool. The image chowns it on start.
+      - /mnt/fastpool/appdata/immich-cache:/cache
     logging:
       driver: json-file
       options:
@@ -56,7 +63,14 @@ services:
         max-file: "2"
 
   immich-postgres:
-    image: ghcr.io/immich-app/postgres:16-vectorchord1.1.1-pgvector0.8.5@sha256:0ac82f7f7f6b84dcdc2902852f041be3c6c9bb00d5354d95f872d30538cb7edf
+    # PostgreSQL 19 (Immich v4's recommended path; <18 gets deprecated in v5).
+    # The -upgrade variant also ships the old servers: on start it upgrades
+    # the 16 cluster with pg_upgrade (copy, so fastpool needs room for a
+    # second copy) into /var/lib/postgresql/data/19 and keeps the old one in
+    # /var/lib/postgresql/data/16.bak. Immich rebuilds its vector indexes on
+    # its next start. Afterwards: switch to the tag without -upgrade and
+    # delete 16.bak (#810).
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
     container_name: Immich_PostgreSQL
     restart: unless-stopped
     # Internal network only (Phase 7). It ran on the host network until
@@ -69,7 +83,8 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_DB=immich
     volumes:
-      # fastpool (SSD), not the array.
+      # fastpool (SSD), not the array. Kept at the pre-18 mount point: 18+
+      # images then use /var/lib/postgresql/data/<major> as the cluster.
       - /mnt/fastpool/appdata/postgresql_immich:/var/lib/postgresql/data
     logging:
       driver: json-file
