@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 # No HEALTHCHECK: the process listens on nothing; it runs a test every
 # SPEEDTEST_INTERVAL and reports failures itself as speedtest_up 0.
