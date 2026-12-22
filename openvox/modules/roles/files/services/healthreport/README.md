@@ -43,17 +43,44 @@ Most facts are HTTP calls to services already running on nuc:
 - **GitHub API** — workflow conclusions, Dependabot and code scanning alerts
   across every repo the account owns
 - **ntfy** — replays Diun's `docker-updates` topic instead of polling registries
-- **DefectDojo** (`:8101` on nuc's Tailscale IP) — the nightly Trivy/Nuclei
-  imports: known-exploited (CISA KEV) findings, new Critical/High findings that
-  already have a fix, and a stale-scan check. `HEALTHREPORT_DOJO_URL` /
-  `HEALTHREPORT_DOJO_PASSWORD`
+- **SecObserve** (`:8103` on nuc's loopback) — the nightly Trivy/Nuclei
+  imports: known-exploited (CISA/VulnCheck KEV) CVEs, fixable Critical/High
+  CVEs with EPSS >= 10%, new Critical/High findings that already have a fix,
+  and a stale-scan check per product group. `HEALTHREPORT_SO_URL` /
+  `HEALTHREPORT_SO_PASSWORD` (SecObserve's `importer` account)
+- **Deploy agents** — `deploy_agent` compares the head request of each
+  `deploy/<host>` branch (GitHub) with what that host's deploy-agent reports
+  (its metrics in VictoriaMetrics): crit when the agent's metrics are
+  missing or stale, a request goes unhandled for 15 min, or ends in
+  failure/rejected/interrupted. Hosts from `HEALTHREPORT_DEPLOY_HOSTS`.
 - **Public IP** — `home_ip` compares nuc's egress IP with the one CrowdSec
   allowlists (`HEALTHREPORT_HOME_IP`)
+- **Mail DNS** — `mail_dns` checks MX, SPF, DKIM, DMARC and the mail host's
+  reverse DNS for `mljr.eu` (hardcoded; a lookup error is `collector_failed`,
+  not "record missing")
+- **CrowdSec AppSec** — `appsec` reports how many requests the WAF rules
+  matched in 24h (`cs_appsec_block_total`, warn above 2000) and how often Caddy
+  could not reach AppSec and failed open (Loki, warn above 1000)
+- **OpenZiti PKI** — `pki` reads the certificate chains the overlay presents
+  in a TLS handshake (`ctrl.ziti.mljr.eu:8441`, `router.ziti.mljr.eu:8442`,
+  nuc's router on `192.168.50.30:8442`) and reports days left for the root,
+  the intermediate and each leaf. CA certificates are listed under
+  **Notices** from 365 days out (a rule's `notice` level: shown in the
+  email, kept out of the diff, the LLM and the ntfy priority), warn at 90,
+  crit at 30. Leaves (one year, renewed on every container start) only
+  warn/crit. An unreachable endpoint is `pki_fetch_failed` (warn). Each
+  chain must verify against the root pinned in the collector (checked at
+  the chain's issue time, so expired certificates stay readable); one that
+  does not is `pki_chain_untrusted` (crit) and its dates are not reported
+- **dmarc-monitor's Postgres** (`127.0.0.1:5432`, reachable directly since
+  this container also runs `network_mode: host`) — DMARC aggregate report
+  freshness and per-domain pass/fail counts, `HEALTHREPORT_DMARC_DB_URL`
 
 Anything not reachable over the network — CrowdSec's loopback-bound LAPI, the
 nftables ruleset, Unraid array/SMART state — comes from a read-only script
 behind an SSH key restricted to that one command
-(`ansible/roles/host-facts-endpoint`). No new listening ports.
+(`openvox/modules/roles/manifests/host_facts_endpoint.pp`). No new listening
+ports.
 
 ## Running it
 

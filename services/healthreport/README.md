@@ -43,10 +43,11 @@ Most facts are HTTP calls to services already running on nuc:
 - **GitHub API** — workflow conclusions, Dependabot and code scanning alerts
   across every repo the account owns
 - **ntfy** — replays Diun's `docker-updates` topic instead of polling registries
-- **DefectDojo** (`:8101` on nuc's Tailscale IP) — the nightly Trivy/Nuclei
-  imports: known-exploited (CISA KEV) findings, new Critical/High findings that
-  already have a fix, and a stale-scan check. `HEALTHREPORT_DOJO_URL` /
-  `HEALTHREPORT_DOJO_PASSWORD`
+- **SecObserve** (`:8103` on nuc's loopback) — the nightly Trivy/Nuclei
+  imports: known-exploited (CISA/VulnCheck KEV) CVEs, fixable Critical/High
+  CVEs with EPSS >= 10%, new Critical/High findings that already have a fix,
+  and a stale-scan check per product group. `HEALTHREPORT_SO_URL` /
+  `HEALTHREPORT_SO_PASSWORD` (SecObserve's `importer` account)
 - **Deploy agents** — `deploy_agent` compares the head request of each
   `deploy/<host>` branch (GitHub) with what that host's deploy-agent reports
   (its metrics in VictoriaMetrics): crit when the agent's metrics are
