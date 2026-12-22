@@ -19,9 +19,11 @@ import (
 
 // silentContainers write nothing to stdout/stderr, checked 2026-12-19 with
 // `docker logs --since 168h` (0 lines each). A container listed here is
-// still covered by the per-host check.
+// still covered by the per-host check. ollama-lan (socat without -v) was
+// checked the same way on 2026-12-22.
 var silentContainers = map[string]bool{
 	"mailcowdockerized-memcached-mailcow-1": true,
+	"ollama-lan":                            true,
 	"opencloud-thumbnails":                  true,
 	"Photon":                                true,
 }
