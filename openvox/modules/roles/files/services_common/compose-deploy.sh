@@ -70,6 +70,10 @@ for name, svc in cfg.get("services", {}).items():
   fi
   docker compose "${compose_args[@]}" up -d --remove-orphans
 else
-  [ "${OPENVOX_SKIP_PULL:-false}" = true ] || docker compose "${compose_args[@]}" pull --quiet
+  # --ignore-buildable: a service that builds a local patch of an upstream
+  # image (paperless_gotenberg) has no registry to pull from; `up` builds it
+  # when its tag is missing (pull_policy: missing). Without the flag the
+  # failed pull fails the deploy.
+  [ "${OPENVOX_SKIP_PULL:-false}" = true ] || docker compose "${compose_args[@]}" pull --quiet --ignore-buildable
   docker compose "${compose_args[@]}" up -d --remove-orphans
 fi
