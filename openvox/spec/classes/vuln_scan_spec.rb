@@ -78,6 +78,36 @@ describe 'roles::vuln_scan' do
     end
   end
 
+  context 'pushing to SecObserve from another host' do
+    let(:params) do
+      super().merge(secobserve_url: 'http://127.0.0.1:19103', secobserve_user: 'import-mljr')
+    end
+
+    it 'logs in as its own account with the password from eyaml' do
+      unit = catalogue.resource('file', '/etc/systemd/system/trivy-scan.service')
+      expect(unit[:content]).to include("Environment=SO_URL=http://127.0.0.1:19103\n" \
+                                        "Environment=SO_USER=import-mljr\n" \
+                                        "Environment=SO_PASSWORD_FILE=/etc/vuln-scan/so-password\n")
+      is_expected.to contain_file('/etc/vuln-scan/so-password').with(mode: '0600')
+      is_expected.not_to contain_exec('secobserve-provision')
+    end
+  end
+
+  context 'on the SecObserve host with remote importers' do
+    let(:pre_condition) do
+      "exec { ['services-secobserve-healthcheck', 'services-defectdojo-healthcheck']: command => '/bin/true' }"
+    end
+    let(:params) do
+      super().merge(secobserve_url: 'http://127.0.0.1:8103', secobserve_hosts: { 'nuc' => 'x', 'mljr' => 'y' },
+                    importers: ['mljr'])
+    end
+
+    it 'provisions the importer accounts after the product groups' do
+      is_expected.to contain_file('/etc/vuln-scan/so-importers').with(mode: '0600')
+      is_expected.to contain_exec('secobserve-importers').that_requires('Exec[secobserve-provision]')
+    end
+  end
+
   context 'on the DefectDojo host' do
     let(:params) { super().merge(enrich_enabled: true) }
 

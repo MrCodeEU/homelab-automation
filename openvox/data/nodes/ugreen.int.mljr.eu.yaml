@@ -41,6 +41,11 @@ roles::vuln_scan::dojo_url: 'http://127.0.0.1:19101'
 roles::vuln_scan::dojo_user: 'import-ugreen'
 roles::vuln_scan::product: 'ugreen'
 roles::vuln_scan::nuclei_enabled: false
+# The same reports also go to SecObserve on nuc (services/secobserve), over
+# Ziti (services/ziti-proxy*, service secobserve-api), as import-ugreen: a
+# Maintainer of the product group "ugreen host" only (so-importers.sh on nuc).
+roles::vuln_scan::secobserve_url: 'http://127.0.0.1:19103'
+roles::vuln_scan::secobserve_user: 'import-ugreen'
 
 # UGOS: root SSH login stays off and /home is immutable, so the recovery key
 # belongs to the admin user, read from /etc/ssh/authorized_keys.d.

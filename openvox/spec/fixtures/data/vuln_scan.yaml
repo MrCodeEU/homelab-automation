@@ -12,3 +12,6 @@ services_catalog:
   - name: elsewhere
     host: mljr
     domain: elsewhere.mljr.eu
+vault_secobserve_import_password: test-so-import
+vault_secobserve_import_mljr_password: test-so-import-mljr
+vault_dojo_import_mljr_password: test-dojo-import-mljr

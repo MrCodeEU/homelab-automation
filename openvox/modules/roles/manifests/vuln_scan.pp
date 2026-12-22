@@ -80,11 +80,21 @@ class roles::vuln_scan (
   # on these hosts becomes a product in that group (so-provision.sh), plus
   # <host>-system for images without a compose project and host packages.
   Hash[String, String] $secobserve_hosts = {},
+  # Importing hosts only: the SecObserve account to push as (import-<host>,
+  # created on nuc by so-importers.sh from $importers), password from
+  # vault_secobserve_import_password. Unset on nuc, which uses `importer`.
+  Optional[String] $secobserve_user = undef,
 ) {
   $dir = '/usr/local/libexec/vuln-scan'
+  $etc_dir = '/etc/vuln-scan'
+  $so_password_file = "${etc_dir}/so-password"
+  $so_login_env = $secobserve_user ? {
+    undef   => '',
+    default => "Environment=SO_USER=${secobserve_user}\nEnvironment=SO_PASSWORD_FILE=${so_password_file}\n",
+  }
   $so_env = $secobserve_url ? {
     undef   => '',
-    default => "Environment=SO_URL=${secobserve_url}\n",
+    default => "Environment=SO_URL=${secobserve_url}\n${so_login_env}",
   }
 
   # Every enabled catalog entry with a domain is publicly routed through
@@ -106,7 +116,6 @@ class roles::vuln_scan (
     source  => 'puppet:///modules/roles/vuln_scan',
   }
 
-  $etc_dir = '/etc/vuln-scan'
   $password_file = "${etc_dir}/dojo-password"
 
   if $dojo_user or !$importers.empty or $secobserve_url {
@@ -133,6 +142,17 @@ class roles::vuln_scan (
   } else {
     $login_env = ''
     $login_require = []
+  }
+
+  if $secobserve_user {
+    file { $so_password_file:
+      ensure  => file,
+      owner   => 'root',
+      group   => 'root',
+      mode    => '0600',
+      content => Sensitive(lookup('vault_secobserve_import_password')),
+      require => File[$etc_dir],
+    }
   }
 
   # DefectDojo host: provision the importer accounts. The credentials file
@@ -225,6 +245,31 @@ class roles::vuln_scan (
       tries       => 5,
       try_sleep   => 30,
       require     => [File[$dir], File[$so_wanted], Exec['services-secobserve-healthcheck']],
+    }
+
+    # The remote hosts' accounts (so-importers.sh), after their groups exist.
+    unless $importers.empty {
+      $so_importers_file = "${etc_dir}/so-importers"
+      $so_importer_lines = $importers.map |$name| {
+        "${name}:${lookup("vault_secobserve_import_${name}_password")}"
+      }
+      file { $so_importers_file:
+        ensure  => file,
+        owner   => 'root',
+        group   => 'root',
+        mode    => '0600',
+        content => Sensitive("${so_importer_lines.join("\n")}\n"),
+        require => File[$etc_dir],
+      }
+      exec { 'secobserve-importers':
+        command     => "/usr/bin/bash ${dir}/so-importers.sh apply",
+        unless      => "/usr/bin/bash -c 'test -r ${dir}/so-importers.sh && exec bash ${dir}/so-importers.sh check'",
+        path        => ['/usr/bin', '/bin'],
+        environment => ["IMPORTERS_FILE=${so_importers_file}"],
+        tries       => 5,
+        try_sleep   => 30,
+        require     => [File[$so_importers_file], Exec['secobserve-provision']],
+      }
     }
   }
 

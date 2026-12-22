@@ -22,6 +22,7 @@ services:
       - grafana-victoriametrics:19090
       - grafana-loki:3100
       - defectdojo:19101
+      - secobserve-api:19103
       - syncthing:8385
     ports:
       - "127.0.0.1:19090:19090"
@@ -29,6 +30,8 @@ services:
       # Trivy imports -> DefectDojo on nuc (roles::vuln_scan; same port as
       # on mljr)
       - "127.0.0.1:19101:19101"
+      # Trivy imports -> SecObserve's API on nuc (roles::vuln_scan)
+      - "127.0.0.1:19103:19103"
       # syncthing-ugreen's provisioning -> nas Syncthing's REST API (8384 is
       # ugreen's own Syncthing)
       - "127.0.0.1:8385:8385"
