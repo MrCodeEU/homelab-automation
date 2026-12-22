@@ -8,8 +8,8 @@ locals {
   m2m = {
     # Alloy on mljr -> VictoriaMetrics and Loki on nuc; backups -> ugreen;
     # home-ip sync -> home-ip serve on nuc (home-ip.tf); Trivy/Nuclei
-    # imports -> DefectDojo on nuc (roles::vuln_scan)
-    "m2m-mljr" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "home-ip-nuc", "defectdojo"]
+    # imports -> DefectDojo and SecObserve on nuc (roles::vuln_scan)
+    "m2m-mljr" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "home-ip-nuc", "defectdojo", "secobserve-api"]
     # Backups on nuc -> ugreen; healthreport and backup-dashboard facts
     # over SSH -> mljr, ugreen; wd_mycloud management SSH and its
     # node_exporter scrape (services/ziti-proxy-nuc, wd-mycloud.tf); nas
@@ -19,9 +19,9 @@ locals {
     # Alloy on nas -> VictoriaMetrics and Loki on nuc; nas backup -> ugreen;
     # Dockhand -> Hawser on mljr and nuc (hawser.tf)
     "m2m-nas" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "hawser-mljr", "hawser-nuc"]
-    # Alloy on ugreen -> the same; Trivy imports -> DefectDojo;
+    # Alloy on ugreen -> the same; Trivy imports -> DefectDojo and SecObserve;
     # syncthing-ugreen's provisioning -> nas Syncthing's REST API
-    "m2m-ugreen" = ["grafana-victoriametrics", "grafana-loki", "defectdojo", "syncthing"]
+    "m2m-ugreen" = ["grafana-victoriametrics", "grafana-loki", "defectdojo", "secobserve-api", "syncthing"]
     # homepage on mljr (live homelab panel) -> VictoriaMetrics, PromQL
     "homepage-mljr" = ["grafana-victoriametrics"]
     # CrowdSec agents on nuc and nas -> mljr's LAPI

@@ -86,6 +86,11 @@ roles::vuln_scan::dojo_user: 'import-mljr'
 # VPS's real hostname (vmi2945702), which is the class default.
 roles::vuln_scan::product: 'mljr'
 roles::vuln_scan::nuclei_enabled: false
+# The same reports also go to SecObserve on nuc (services/secobserve), over
+# Ziti (services/ziti-proxy*, service secobserve-api), as import-mljr: a
+# Maintainer of the product group "mljr host" only (so-importers.sh on nuc).
+roles::vuln_scan::secobserve_url: 'http://127.0.0.1:19103'
+roles::vuln_scan::secobserve_user: 'import-mljr'
 
 # The deploy agent applies; deploy.yml skips the push here (docs/DEPLOY_AGENT.md).
 roles::deploy_agent::mode: 'apply'

@@ -25,6 +25,7 @@ services:
       - backup-sftp-ugreen:2422
       - home-ip-nuc:19480
       - defectdojo:19101
+      - secobserve-api:19103
     ports:
       - "127.0.0.1:19090:19090"
       - "127.0.0.1:3100:3100"
@@ -36,6 +37,8 @@ services:
       # Trivy/Nuclei imports -> DefectDojo on nuc (roles::vuln_scan; 8101
       # is taken on mljr)
       - "127.0.0.1:19101:19101"
+      # Trivy imports -> SecObserve's API on nuc (roles::vuln_scan)
+      - "127.0.0.1:19103:19103"
     volumes:
       - ./data:/identity
       - /usr/local/libexec/ziti-tcp-proxy:/opt/ziti-tcp-proxy:ro
