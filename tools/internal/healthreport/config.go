@@ -174,11 +174,11 @@ type Config struct {
 	DeployHosts []string
 	DeployRepo  string
 
-	// DefectDojo (services/defectdojo): base URL and the admin password, from
-	// the same eyaml secret the service itself uses. Either empty disables
-	// the defectdojo collector.
-	DojoURL      string
-	DojoPassword string
+	// SecObserve (services/secobserve): base URL and the password of its
+	// local superuser `importer`, from the same eyaml secret the service
+	// itself uses. Either empty disables the secobserve collector.
+	SecObserveURL      string
+	SecObservePassword string
 }
 
 func defaultConfig() Config {
@@ -267,8 +267,8 @@ func ConfigFromEnv() Config {
 		}
 	}
 	c.DeployRepo = envOr("HEALTHREPORT_DEPLOY_REPO", "MrCodeEU/homelab-automation")
-	c.DojoURL = strings.TrimSpace(os.Getenv("HEALTHREPORT_DOJO_URL"))
-	c.DojoPassword = os.Getenv("HEALTHREPORT_DOJO_PASSWORD")
+	c.SecObserveURL = strings.TrimSpace(os.Getenv("HEALTHREPORT_SO_URL"))
+	c.SecObservePassword = os.Getenv("HEALTHREPORT_SO_PASSWORD")
 	return c
 }
 

@@ -467,12 +467,13 @@ rules:
     type: present
     level: crit
 
-  # DefectDojo (nightly Trivy + Nuclei imports). It stores everything; the
-  # report surfaces what is worth acting on, ranked by exploitability (EPSS and
-  # CISA KEV are filled daily by dd-enrich.sh, Trivy's own parser leaves them
-  # empty):
-  #   - KEV: exploited in the wild, crit until fixed. One line per CVE, not per
-  #     image, because a KEV-listed library sits in dozens of images.
+  # SecObserve (nightly Trivy + Nuclei imports). It stores everything; the
+  # report surfaces what is worth acting on, ranked by exploitability (SecObserve
+  # fills EPSS and the exploit sources itself, daily):
+  #   - KEV (CISA or VulnCheck): exploited in the wild, crit until fixed. A
+  #     public PoC on GitHub alone is not KEV (hundreds of findings). One line
+  #     per CVE, not per image, because a KEV-listed library sits in dozens of
+  #     images.
   #   - high EPSS (>= 10% chance of exploitation in 30 days) with a fix: warn,
   #     also per CVE.
   #   - new_fixable: every new Critical/High with a fix, one line per image.
