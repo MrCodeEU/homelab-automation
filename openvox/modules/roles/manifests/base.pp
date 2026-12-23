@@ -17,6 +17,7 @@
 # this migration (it reboots the host it runs on).
 class roles::base (
   String  $timezone              = 'Europe/Vienna',
+  Optional[String] $journald_max_use = undef,
   Boolean $swap_enabled           = false,
   String  $swap_file_path         = '/swapfile',
   Integer $swap_size_mb           = 2048,
@@ -333,6 +334,13 @@ class roles::base (
   # Persistent journald
   # ==========================================================================
 
+  # $journald_max_use: SystemMaxUse= (e.g. '1G') for hosts with a small
+  # root disk; unset keeps journald's default (10 % of the filesystem).
+  $journald_max_line = $journald_max_use ? {
+    undef   => '',
+    default => "SystemMaxUse=${journald_max_use}\n",
+  }
+
   file { '/var/log/journal':
     ensure => directory,
     owner  => 'root',
@@ -352,7 +360,7 @@ class roles::base (
     owner   => 'root',
     group   => 'root',
     mode    => '0644',
-    content => "# Managed by OpenVox (roles::base).\n# Without this, Storage=auto keeps logs in /run and a reboot erases them.\n[Journal]\nStorage=persistent\n",
+    content => "# Managed by OpenVox (roles::base).\n# Without this, Storage=auto keeps logs in /run and a reboot erases them.\n[Journal]\nStorage=persistent\n${journald_max_line}",
     require => File['/etc/systemd/journald.conf.d'],
     notify  => Exec['base-journald-restart'],
   }

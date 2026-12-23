@@ -34,6 +34,21 @@ describe 'roles::backup' do
     )
   end
 
+  context 'with the staging on another disk' do
+    let(:params) { super().merge(local_path_bind_source: '/srv/container-runtime/backups') }
+
+    it 'bind-mounts it at /opt/backups before anything is written there' do
+      unit = catalogue.resource('file', '/etc/systemd/system/opt-backups.mount')[:content]
+      expect(unit).to include("What=/srv/container-runtime/backups\nWhere=/opt/backups\nType=none\nOptions=bind\n")
+      is_expected.to contain_service('opt-backups.mount').with(ensure: 'running', enable: true)
+        .that_comes_before('File[/opt/backups]')
+    end
+  end
+
+  it 'mounts nothing by default' do
+    is_expected.not_to contain_file('/etc/systemd/system/opt-backups.mount')
+  end
+
   context 'with the Ziti controller' do
     let(:params) { super().merge(services: ['ziti-controller'], sensitive_age_recipient: 'age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq') }
     let(:backup) { catalogue.resource('file', '/opt/backups/scripts/backup.sh')[:content] }

@@ -38,6 +38,11 @@
 class roles::backup (
   Array[String] $services       = [],
   String        $local_path     = '/opt/backups',
+  # Optional: bind-mount $local_path from this directory (a systemd mount
+  # unit), so the staging copies live on a bigger disk while every hook and
+  # path keeps using $local_path. nuc: its root disk is 70 GB and the staging
+  # outgrew it, md127 has ~780 GB free.
+  Optional[String] $local_path_bind_source = undef,
   String        $base_path      = '/opt',
   String        $rclone_config_path = '/root/.config/rclone',
   String        $remote_name    = 'pcloud',
@@ -578,6 +583,33 @@ class roles::backup (
   file { dirname($rclone_config_path):
     ensure => directory,
     mode   => '0700',
+  }
+
+  if $local_path_bind_source {
+    # The unit name is the escaped mount point (opt-backups.mount for
+    # /opt/backups). Mounted before anything is written below $local_path,
+    # so nothing lands on the root disk underneath it.
+    $mount_unit = "${regsubst($local_path.regsubst('^/', ''), '/', '-', 'G')}.mount"
+    file { $local_path_bind_source:
+      ensure => directory,
+      mode   => '0700',
+    }
+    file { "/etc/systemd/system/${mount_unit}":
+      ensure  => file,
+      mode    => '0644',
+      content => "# Managed by OpenVox (roles::backup::local_path_bind_source).\n[Unit]\nDescription=Backup staging ${local_path} on ${local_path_bind_source}\nRequiresMountsFor=${local_path_bind_source}\n\n[Mount]\nWhat=${local_path_bind_source}\nWhere=${local_path}\nType=none\nOptions=bind\n\n[Install]\nWantedBy=local-fs.target\n",
+    }
+    exec { 'backup-staging-mount-reload':
+      command     => '/usr/bin/systemctl daemon-reload',
+      refreshonly => true,
+      subscribe   => File["/etc/systemd/system/${mount_unit}"],
+    }
+    service { $mount_unit:
+      ensure  => running,
+      enable  => true,
+      require => [Exec['backup-staging-mount-reload'], File[$local_path_bind_source]],
+      before  => File[$local_path],
+    }
   }
 
   file { [$local_path, "${local_path}/volumes", "${local_path}/scripts", "${local_path}/logs", "${local_path}/verification", $rclone_config_path]:
