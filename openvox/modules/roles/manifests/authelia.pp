@@ -159,8 +159,15 @@ class roles::authelia (
     ###############################################################################
 
     server:
-      host: 0.0.0.0
-      port: 9091
+      # server.host/port are deprecated since 4.38 (warning on every start).
+      address: 'tcp://0.0.0.0:9091/'
+      # Caddy (forward_auth and the auth.mljr.eu vhost) keeps idle upstream
+      # connections for 2 minutes; with Authelia's 30 s default Authelia
+      # timed them out itself and logged each as a 408 "Request timeout"
+      # for GET / from the docker gateway (~1,650 a day). A longer idle
+      # timeout lets Caddy close them first.
+      timeouts:
+        idle: '3m'
       # Forward auth accepts only the session cookie from the login portal.
       # With the default strategies an Authorization: Basic header was
       # checked too, so any scanner guessing basic-auth logins (the nightly
@@ -215,7 +222,9 @@ class roles::authelia (
       disable: false
       display_name: "${domain}"
       attestation_conveyance_preference: indirect
-      user_verification: preferred
+      # webauthn.user_verification is deprecated since 4.39.
+      selection_criteria:
+        user_verification: preferred
 
     access_control:
       default_policy: deny
