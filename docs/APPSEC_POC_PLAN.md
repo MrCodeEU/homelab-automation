@@ -128,6 +128,7 @@ Next:
 1. Watch the log-only week: `cscli metrics show appsec`, alerts by rule and vhost, healthreport. Any rule that matches real traffic is tuned away with a `pre_eval` rule removal and written down here.
 2. If clean, add more vhosts in log-only. Before Nextcloud, Immich and Mailcow, set `appsec_exclude_paths` (WebDAV, asset upload, ActiveSync/SOGo) and test with real clients.
 3. Switch vhosts to `appsec: block` one by one, starting with the ten hobby vhosts.
+   **2026-12-23: the nine hobby vhosts are in block mode.** Log-only results for 2026-12-16 to 12-23 (the alert retention): 372 matches on those vhosts from 180 source IPs, none from home or an internal range. Only three rules fired, all scanner probes: `vpatch-env-access` (`/.env`), `vpatch-git-config` (`/.git/config`), and four single `/` requests matching `vpatch-CVE-2025-55182`, from Google Cloud ranges. They switched together rather than one by one because they are the same kind of small static or single-page app with the same matches.
 4. Remove the PoC: done 2026-11-24 (catalog entry, compose file and Caddyfile.poc, bouncer key `caddy_poc`). `services/caddy-poc` stays as the build source of production Caddy; the `homelab/poc` AppSec config keeps its name.
 
 ## Rollout if go (separate plans and PRs)
