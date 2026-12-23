@@ -57,29 +57,31 @@ var ntfyPublishEndpoints = map[string]bool{"publish": true, "send": true, "trigg
 // request that used a topic, or ok=false for the web app, the /v1 API,
 // static files and probes. A JSON-body publish to / has its topic in the
 // body; it is reported as topic "(json body)".
-func anonymousTopicUse(line caddyAccessLine) (topic, use string, ok bool) {
+func anonymousTopicUse(line caddyAccessLine) (topics []string, use string, ok bool) {
 	if isScannerNoise(line) {
-		return "", "", false
+		return nil, "", false
 	}
 	path, _, _ := strings.Cut(line.Request.URI, "?")
 	segments := strings.Split(strings.Trim(path, "/"), "/")
 	publish := line.Request.Method == "POST" || line.Request.Method == "PUT"
+	// The apps subscribe to all their topics in one request
+	// (/a,b,c/ws), so a subscribe counts once for each topic.
 	switch {
 	case segments[0] == "":
 		if publish {
-			return "(json body)", "publish", true
+			return []string{"(json body)"}, "publish", true
 		}
-		return "", "", false
+		return nil, "", false
 	case segments[0] == "v1" || segments[0] == "static" || strings.Contains(segments[0], "."):
-		return "", "", false
+		return nil, "", false
 	case len(segments) == 1 && publish:
-		return segments[0], "publish", true
+		return []string{segments[0]}, "publish", true
 	case len(segments) == 2 && ntfyPublishEndpoints[segments[1]]:
-		return segments[0], "publish", true
+		return []string{segments[0]}, "publish", true
 	case len(segments) == 2 && ntfySubscribeEndpoints[segments[1]]:
-		return segments[0], "subscribe", true
+		return strings.Split(segments[0], ","), "subscribe", true
 	}
-	return "", "", false
+	return nil, "", false
 }
 
 // clientLabel names a client by source IP and the product part of its
@@ -195,14 +197,16 @@ func collectNtfyAnonymous(cfg hr.Config, result *hr.CollectorResult) {
 			if json.Unmarshal([]byte(pair[1]), &parsed) != nil {
 				continue
 			}
-			topic, use, ok := anonymousTopicUse(parsed)
+			topics, use, ok := anonymousTopicUse(parsed)
 			if !ok {
 				continue
 			}
-			if uses[topic] == nil {
-				uses[topic] = map[string]int{}
+			for _, topic := range topics {
+				if uses[topic] == nil {
+					uses[topic] = map[string]int{}
+				}
+				uses[topic][use+" "+clientLabel(parsed)]++
 			}
-			uses[topic][use+" "+clientLabel(parsed)]++
 		}
 	}
 	topics := make([]string, 0, len(uses))
