@@ -161,11 +161,10 @@ class roles::authelia (
     server:
       # server.host/port are deprecated since 4.38 (warning on every start).
       address: 'tcp://0.0.0.0:9091/'
-      # Caddy (forward_auth and the auth.mljr.eu vhost) keeps idle upstream
-      # connections for 2 minutes; with Authelia's 30 s default Authelia
-      # timed them out itself and logged each as a 408 "Request timeout"
-      # for GET / from the docker gateway (~1,650 a day). A longer idle
-      # timeout lets Caddy close them first.
+      # Caddy keeps idle upstream connections for 2 minutes; a longer idle
+      # timeout lets Caddy close used ones first. Connections that never
+      # carried a request hit the read timeout instead, which the
+      # forward_auth keepalive in roles::caddy's snippets handles.
       timeouts:
         idle: '3m'
       # Forward auth accepts only the session cookie from the login portal.
