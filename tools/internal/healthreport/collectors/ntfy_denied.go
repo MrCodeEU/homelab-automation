@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 
 	hr "github.com/MrCodeEU/homelab-automation/tools/internal/healthreport"
@@ -17,7 +18,16 @@ import (
 
 const ntfyHost = "ntfy.mljr.eu"
 
-var ntfyDenied = fmt.Sprintf(`{job="caddy"} | json | request_host="%s" and status = 403`, ntfyHost)
+// 403: no grant for the topic. 401: credentials ntfy does not accept (a
+// revoked or mistyped token).
+var ntfyDenied = fmt.Sprintf(`{job="caddy"} | json | request_host="%s" and (status = 403 or status = 401)`, ntfyHost)
+
+// Successful requests without an Authorization header (Caddy logs the header
+// redacted, so its presence still shows). While the clients move to tokens
+// (#810) these are the ones still to move; after the cutover anonymous
+// requests fail and show up as denials instead. GET / is the web app and
+// Kuma's availability check, not a topic.
+var ntfyAnonymous = fmt.Sprintf(`{job="caddy"} != "\"Authorization\"" | json | request_host="%s" and status < 400 and (request_method != "GET" or request_uri != "/")`, ntfyHost)
 
 // Denied subscribes and path-based publishes carry the topic in the URL
 // (e.g. /docker-updates/json); ntfy also accepts JSON-body publishes to
@@ -31,9 +41,55 @@ var ntfyTopicFromURI = regexp.MustCompile(`^/([^/?]+)`)
 // so the topic still has to be pulled out of it here.
 type caddyAccessLine struct {
 	Request struct {
-		URI     string              `json:"uri"`
-		Headers map[string][]string `json:"headers"`
+		URI      string              `json:"uri"`
+		Method   string              `json:"method"`
+		RemoteIP string              `json:"remote_ip"`
+		Headers  map[string][]string `json:"headers"`
 	} `json:"request"`
+}
+
+// ntfySubscribeEndpoints are the second path segments of a subscription;
+// ntfyPublishEndpoints those of a publish besides POST/PUT /<topic>.
+var ntfySubscribeEndpoints = map[string]bool{"json": true, "sse": true, "raw": true, "ws": true, "auth": true}
+var ntfyPublishEndpoints = map[string]bool{"publish": true, "send": true, "trigger": true}
+
+// anonymousTopicUse returns the topic and "publish" or "subscribe" for a
+// request that used a topic, or ok=false for the web app, the /v1 API,
+// static files and probes. A JSON-body publish to / has its topic in the
+// body; it is reported as topic "(json body)".
+func anonymousTopicUse(line caddyAccessLine) (topic, use string, ok bool) {
+	if isScannerNoise(line) {
+		return "", "", false
+	}
+	path, _, _ := strings.Cut(line.Request.URI, "?")
+	segments := strings.Split(strings.Trim(path, "/"), "/")
+	publish := line.Request.Method == "POST" || line.Request.Method == "PUT"
+	switch {
+	case segments[0] == "":
+		if publish {
+			return "(json body)", "publish", true
+		}
+		return "", "", false
+	case segments[0] == "v1" || segments[0] == "static" || strings.Contains(segments[0], "."):
+		return "", "", false
+	case len(segments) == 1 && publish:
+		return segments[0], "publish", true
+	case len(segments) == 2 && ntfyPublishEndpoints[segments[1]]:
+		return segments[0], "publish", true
+	case len(segments) == 2 && ntfySubscribeEndpoints[segments[1]]:
+		return segments[0], "subscribe", true
+	}
+	return "", "", false
+}
+
+// clientLabel names a client by source IP and the product part of its
+// User-Agent ("ntfy/1.25.2 (play; Android 17; ...)" -> "ntfy/1.25.2").
+func clientLabel(line caddyAccessLine) string {
+	ua := "-"
+	if v := line.Request.Headers["User-Agent"]; len(v) > 0 && v[0] != "" {
+		ua, _, _ = strings.Cut(v[0], " ")
+	}
+	return line.Request.RemoteIP + " " + ua
 }
 
 // isScannerNoise reports whether a denied request looks like an internet
@@ -121,7 +177,55 @@ func collectNtfyDenied(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 			Evidence: map[string]any{}, Severity: "info",
 		})
 	}
+
+	collectNtfyAnonymous(cfg, result)
 	return result
+}
+
+func collectNtfyAnonymous(cfg hr.Config, result *hr.CollectorResult) {
+	streams, err := lokiQueryRange(cfg, ntfyAnonymous, cfg.LookbackHours, 5000)
+	if err != nil {
+		panic(err)
+	}
+	// topic -> "publish|subscribe client" -> requests
+	uses := map[string]map[string]int{}
+	for _, stream := range streams {
+		for _, pair := range stream.Values {
+			var parsed caddyAccessLine
+			if json.Unmarshal([]byte(pair[1]), &parsed) != nil {
+				continue
+			}
+			topic, use, ok := anonymousTopicUse(parsed)
+			if !ok {
+				continue
+			}
+			if uses[topic] == nil {
+				uses[topic] = map[string]int{}
+			}
+			uses[topic][use+" "+clientLabel(parsed)]++
+		}
+	}
+	topics := make([]string, 0, len(uses))
+	for t := range uses {
+		topics = append(topics, t)
+	}
+	sort.Strings(topics)
+	for _, topic := range topics {
+		clients := make([]string, 0, len(uses[topic]))
+		total := 0
+		for c, n := range uses[topic] {
+			clients = append(clients, fmt.Sprintf("%s (%d)", c, n))
+			total += n
+		}
+		sort.Strings(clients)
+		result.Observations = append(result.Observations, &hr.Observation{
+			ID: "ntfy_anonymous." + topic + ".", Collector: "ntfy_access", Subject: topic, Kind: "ntfy_anonymous",
+			Value: total, Unit: "requests",
+			Message: fmt.Sprintf("ntfy topic %q used without a token %d time(s): %s", topic, total,
+				strings.Join(clients, ", ")),
+			Evidence: map[string]any{"topic": topic, "clients": clients}, Severity: "info",
+		})
+	}
 }
 
 func topicFromDeniedLine(line string) string {
