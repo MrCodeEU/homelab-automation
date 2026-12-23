@@ -44,6 +44,11 @@ class roles::vuln_scan (
   # SecObserve product for the Nuclei results (group "external").
   String $nuclei_product  = 'public',
   Boolean $nuclei_enabled = true,
+  # The unit's limit: ~150 min at 50 requests/s plus the template update.
+  # Was 2h, which killed the first 50/s run on 2026-12-23 at 02:08. 2h45min
+  # from 00:00 (plus the timer's up to 10 min delay) still ends before
+  # Nextcloud AIO's 03:00 backup.
+  String $nuclei_timeout = '2h45min',
   # Network-only, so it can run in the quiet window before the backups;
   # Trivy is disk-heavy and runs after them. A run takes ~150 min at 50
   # requests/s (nuclei-scan.sh) and must end before Nextcloud AIO's daily
@@ -223,7 +228,7 @@ class roles::vuln_scan (
     file { '/etc/systemd/system/nuclei-scan.service':
       ensure  => file,
       mode    => '0644',
-      content => "[Unit]\nDescription=Nuclei scan of the public hostnames into SecObserve\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=NUCLEI_IMAGE=${nuclei_image}\nEnvironment=NUCLEI_TARGETS=${dir}/nuclei-targets.txt\nEnvironment=\"SO_PRODUCT=${nuclei_product}\"\n${so_env}ExecStart=${dir}/nuclei-scan.sh\nTimeoutStartSec=2h\nNice=19\nIOSchedulingClass=idle\nStandardOutput=journal\nStandardError=journal\n",
+      content => "[Unit]\nDescription=Nuclei scan of the public hostnames into SecObserve\nAfter=docker.service network-online.target\nWants=network-online.target\n\n[Service]\nType=oneshot\nEnvironment=NUCLEI_IMAGE=${nuclei_image}\nEnvironment=NUCLEI_TARGETS=${dir}/nuclei-targets.txt\nEnvironment=\"SO_PRODUCT=${nuclei_product}\"\n${so_env}ExecStart=${dir}/nuclei-scan.sh\nTimeoutStartSec=${nuclei_timeout}\nNice=19\nIOSchedulingClass=idle\nStandardOutput=journal\nStandardError=journal\n",
       require => [File[$dir], File["${dir}/nuclei-targets.txt"]],
     }
 
