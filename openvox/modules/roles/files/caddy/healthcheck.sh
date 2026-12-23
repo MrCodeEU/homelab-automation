@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Read-only health check, always runs regardless of noop - never mutates
-# anything, it just proves the end result works.
+# anything, it just proves the end result works. deploy.mljr.eu answers
+# with a redirect to Grafana (no upstream behind it), so a 301 there means
+# Caddy itself serves HTTPS.
 set -uo pipefail
 for _ in 1 2 3 4 5; do
   code=$(curl -k -s -o /dev/null -w '%{http_code}' --max-time 5 "https://deploy.mljr.eu" 2>/dev/null || echo "000")

@@ -71,7 +71,6 @@ class roles::caddy (
   String $work_dir               = '/usr/local/libexec/openvox-caddy',
   String $email                  = 'admin@mljr.eu',
   String $log_path                = '/var/log',
-  String $base_path              = '/opt',
   String $domain                 = 'mljr.eu',
   String $log_rotate_size        = '100M',
   Integer $log_rotate_keep       = 3,
@@ -480,12 +479,19 @@ class roles::caddy (
     content => epp('roles/caddy/Caddyfile.epp', {
       'email'          => $email,
       'log_path'       => $log_path,
-      'base_path'      => $base_path,
       'domain'         => $domain,
       'appsec_enabled' => $appsec_enabled,
       'site_log_names' => $log_names - ['access'],
     }),
     require => Exec['caddy-dirs'],
+  }
+
+  # The deployment status page (deploy.mljr.eu) was retired 2026-12-23;
+  # its vhost redirects to Grafana now. Remove the last page it built.
+  file { '/opt/caddy':
+    ensure  => absent,
+    recurse => true,
+    force   => true,
   }
 
   exec { 'caddy-validate':

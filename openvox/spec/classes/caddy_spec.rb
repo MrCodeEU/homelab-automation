@@ -28,6 +28,13 @@ describe 'roles::caddy' do
     )
   end
 
+  it 'redirects the retired deployment status page to Grafana and removes its files' do
+    caddyfile = catalogue.resource('file', '/etc/caddy/Caddyfile.openvox-staging')[:content]
+    expect(caddyfile).to include("deploy.mljr.eu {\n    redir https://grafana.mljr.eu/d/homelab-overview 301\n")
+    expect(caddyfile).not_to include('file_server')
+    is_expected.to contain_file('/opt/caddy').with(ensure: 'absent', force: true)
+  end
+
   it 'renders no vhost for catalog entries whose DNS points elsewhere (caddy_vhost: false)' do
     is_expected.not_to contain_file('/etc/caddy/conf.d.openvox-staging/dns-elsewhere.caddy')
     is_expected.to contain_file('/etc/caddy/conf.d.openvox-staging/remote-https.caddy')

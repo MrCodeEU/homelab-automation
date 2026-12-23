@@ -193,6 +193,16 @@
       "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 10}]}}, "overrides": []},
       "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "auto", "textMode": "auto", "colorMode": "background", "graphMode": "area", "justifyMode": "auto"},
       "targets": [{"refId": "A", "expr": "max by (host) (last_over_time(homelab_deploy_drift_resource_changes[8d])) or on(host) max by (host) (last_over_time(homelab_openvox_resource_changes{mode=\"drift\"}[8d]))", "legendFormat": "{{host}}"}]
+    },
+    {
+      "id": 17,
+      "type": "logs",
+      "title": "Deploy history",
+      "description": "One line per deploy request a host applied (deploy-agent \"request handled\"): host, outcome, commit, GitHub run, then the changed or failed resources. Expand a line for the full detail. Replaces the retired deploy.mljr.eu page.",
+      "datasource": {"type": "loki", "uid": "loki"},
+      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 49},
+      "options": {"showTime": true, "wrapLogMessage": false, "sortOrder": "Descending", "enableLogDetails": true, "dedupStrategy": "none", "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": false},
+      "targets": [{"refId": "A", "datasource": {"type": "loki", "uid": "loki"}, "queryType": "range", "maxLines": 200, "expr": "{job=\"system\", host=~\"$host\"} |= \"deploy-agent\" |= \"msg=\\\"request handled\\\"\" | regexp `id=\\S+-(?P<run>\\d+) commit=(?P<commit>[0-9a-f]{8})[0-9a-f]* outcome=(?P<outcome>\\w+)(?: detail=\"(?P<detail>.*)\")?` | line_format `{{.host}}  {{.outcome}}  {{.commit}}  https://github.com/MrCodeEU/homelab-automation/actions/runs/{{.run}}  {{.detail}}`"}]
     }
   ]
 }

@@ -1,6 +1,5 @@
 <%- | String $email,
       String $log_path,
-      String $base_path,
       String $domain,
       Boolean $appsec_enabled = false,
       Array[String] $site_log_names = [],
@@ -53,10 +52,12 @@
     }
 }
 
-# Deployment Status Page
+# deploy: the deployment status page, built by the old push deploy, was
+# retired 2026-12-23. Deploy history is the "Deploy history" panel on
+# Grafana's Homelab Overview (deploy-agent results from Loki). The public
+# `*` DNS wildcard still resolves the name, so it keeps a vhost.
 deploy.<%= $domain %> {
-    root * <%= $base_path %>/caddy/site
-    file_server
+    redir https://grafana.<%= $domain %>/d/homelab-overview 301
     log deploy {
         output file <%= $log_path %>/caddy/deploy.log {
             # Rotated by logrotate (roles::caddy), not Caddy: SELinux blocks the rename
