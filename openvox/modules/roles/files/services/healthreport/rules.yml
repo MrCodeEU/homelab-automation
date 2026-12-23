@@ -152,6 +152,16 @@ rules:
     type: present
     level: crit
 
+  # A stopped or disabled timer never fires again and fails nothing.
+  timer_inactive:
+    type: present
+    level: warn
+
+  # Blinds systemd_failed and timer_inactive for that host.
+  systemd_metrics_missing:
+    type: present
+    level: warn
+
   # --- backups -------------------------------------------------------------
   backup_age:
     type: threshold

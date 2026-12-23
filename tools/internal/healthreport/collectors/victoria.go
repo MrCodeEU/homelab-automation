@@ -241,6 +241,44 @@ func collectHostMetrics(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 		})
 	}
 
+	// --- stopped timers ---
+	// A failed run shows up as systemd_failed, a timer that was stopped or
+	// disabled (and so never fires again) did not show up anywhere.
+	promql = `node_systemd_unit_state{name=~".+\\.timer",state="active"} == 0`
+	rows, err = vmQuery(cfg, promql)
+	if err != nil {
+		panic(err)
+	}
+	for _, s := range rows {
+		host := metricHost(s.metric)
+		unit := s.metric["name"]
+		result.Observations = append(result.Observations, &hr.Observation{
+			ID: fmt.Sprintf("timer_inactive.%s.%s", host, unit), Collector: "host_metrics",
+			Subject: host, Kind: "timer_inactive", Value: unit,
+			Message:  fmt.Sprintf("%s: timer %s is not active, so it never fires", host, unit),
+			Evidence: grafanaEvidence(promql), Severity: "info",
+		})
+	}
+
+	// --- systemd collector gone quiet ---
+	// Without node_systemd_unit_state neither systemd_failed nor
+	// timer_inactive can fire. A host that sent it in the last week and has
+	// none now: Alloy lost the systemd socket (2026-12-23, nuc and mljr).
+	promql = `count by (instance) (last_over_time(node_systemd_unit_state[7d])) unless count by (instance) (node_systemd_unit_state)`
+	rows, err = vmQuery(cfg, promql)
+	if err != nil {
+		panic(err)
+	}
+	for _, s := range rows {
+		host := metricHost(s.metric)
+		result.Observations = append(result.Observations, &hr.Observation{
+			ID: "systemd_metrics_missing." + host + ".", Collector: "host_metrics",
+			Subject: host, Kind: "systemd_metrics_missing",
+			Message:  fmt.Sprintf("%s: no systemd unit metrics, failed units and stopped timers go unnoticed", host),
+			Evidence: grafanaEvidence(promql), Severity: "info",
+		})
+	}
+
 	// --- metric staleness ---
 	promql = "time() - max by(instance) (timestamp(node_load1))"
 	rows, err = vmQuery(cfg, promql)
