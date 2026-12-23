@@ -4,7 +4,6 @@
 # alongside the literal 2755 install -d sets. Confirmed live on the
 # already-validated spot port.
 set -uo pipefail
-[ -d /opt/caddy/site ] || exit 1
 [ -d /etc/caddy/conf.d ] || exit 1
 [ -d /var/log/caddy ] || exit 1
 [ "$(stat -c '%a' /var/log/caddy 2>/dev/null)" = "2775" ]

@@ -57,7 +57,7 @@ Application secrets are stored per-host, encrypted with hiera-eyaml (`openvox/da
 
 ## Deployment Status Page
 
-`https://deploy.mljr.eu` was built by `deploy.yml` from the push's apply log (`tools/cmd/build-deploy-status`). Since the push is gone (2026-11-20) it is no longer updated: the agents' notifications and the Grafana deploy panels are the record.
+`https://deploy.mljr.eu` was built by `deploy.yml` from the push's apply log. The push went away on 2026-11-20 and the page with its generator on 2026-12-23. The name now redirects to Grafana's Homelab Overview. Its "Deploy history" panel lists every applied request from the deploy-agent logs in Loki: host, outcome, commit, GitHub run and the changed or failed resources. The deploy stat panels next to it show each host's latest apply and drift. The agents' ntfy messages on `/deployment` cover the rest.
 
 ## IaC Security Scanning
 
