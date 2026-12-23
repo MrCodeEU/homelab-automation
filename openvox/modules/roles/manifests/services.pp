@@ -219,6 +219,8 @@ class roles::services (
       'dmarc_postgres_password' => lookup('vault_dmarcmonitor_db_password', { 'default_value' => '' }),
       # Plaintext of authelia_oidc_clients' grafana secret_digest (common.yaml)
       'oidc_client_secret'     => lookup('vault_grafana_oidc_client_secret', { 'default_value' => '' }),
+      # The alerting webhook publishes as the ntfy user security.
+      'ntfy_token'             => lookup('vault_ntfy_token_security_nuc', { 'default_value' => '' }),
     },
     'healthreport' => {
       # LAN (DHCP reservation): Home Assistant has no Ziti identity of its own;
@@ -241,7 +243,9 @@ class roles::services (
       'homeassistant_token'    => lookup('vault_homeassistant_token', { 'default_value' => '' }),
       'ntfy_url'               => 'https://ntfy.mljr.eu',
       'ntfy_topic'             => 'homelab-health',
-      'ntfy_token'             => '',
+      # Publishes to homelab-health and replays docker-updates as the
+      # ntfy user healthreport (copy of mljr's key, see roles::ntfy_auth).
+      'ntfy_token'             => lookup('vault_ntfy_token_healthreport_nuc', { 'default_value' => '' }),
       'smtp_host'              => lookup('vault_smtp_host', { 'default_value' => '' }),
       'smtp_port'              => lookup('vault_smtp_port', { 'default_value' => '587' }),
       'smtp_user'              => lookup('vault_smtp_user', { 'default_value' => '' }),
@@ -270,6 +274,10 @@ class roles::services (
     },
     },
     'mljr' => {
+      'diun' => {
+        # Publishes to docker-updates as the ntfy user updates.
+        'ntfy_token' => lookup('vault_ntfy_token_updates_mljr', { 'default_value' => '' }),
+      },
       # Homepage can be selected for staging on nuc, hence its mapping is
       # duplicated there. Its credentials are deliberately encrypted to
       # both hosts in the later per-host-eyaml migration.

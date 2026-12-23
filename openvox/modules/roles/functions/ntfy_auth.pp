@@ -4,6 +4,9 @@
 #   vault_ntfy_owner_password_hash      bcrypt hash for the user owner
 #   vault_ntfy_app_password_hash        bcrypt hash shared by the app users
 #   vault_ntfy_token_<user>_<label>     one tk_ token per user and label
+# A client on another host reads its token from a copy of the same key in
+# that host's eyaml (scripts/copy-eyaml-secret.sh --from mljr), so rotating
+# a token means changing both files.
 # A user or token whose secret is missing is left out, so a new entry can be
 # merged before its secret exists. The values go into .env single-quoted
 # (bcrypt hashes contain $), so none of them may contain a single quote.
