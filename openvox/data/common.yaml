@@ -210,35 +210,73 @@ ha_excluded_clusters:
   - pc_192
   - fritz_repeater
 
-# ntfy topic allowlist (roles::services' ntfy hook grants `everyone <topic>
-# read-write` for each, server.yml sets auth-default-access: deny-all so
-# anything not listed here is unreachable). Ground truth pulled from 29 days
-# of live Caddy access logs on 2026-09-02 (Loki job="caddy", filtered to
-# host="ntfy.mljr.eu") rather than memory - one log line was the ntfy
-# client's own combined multi-topic subscribe request, which enumerated
-# every topic actually in use: home, image-sort, deployment, docker-updates,
-# homepage, speed, Unraid, monitor, email-test, crowdsec, homelab-security,
-# uptime, ntfy-test. homelab-health/backup (healthreport, unraid_backup) are
-# kept even though they had zero hits in that window - Puppet-managed,
-# should exist regardless of whether delivery is currently working (that's
-# a separate open question, not scoped here). New topic workflow: add the
-# name here, deploy - hooks/post-deploy.sh re-grants idempotently every run.
+# ntfy topics. server.yml sets auth-default-access: deny-all; roles::services
+# renders the grants below into ntfy's declarative auth (NTFY_AUTH_USERS,
+# NTFY_AUTH_ACCESS, NTFY_AUTH_TOKENS). ntfy deletes declared entries that
+# leave this config on its next restart, and hooks/post-deploy.sh deletes
+# every grant made outside it (CLI rows), so this list is the whole truth.
+# Trimmed 2026-12-23 (#810): speed, monitor, crowdsec, email-test and
+# ntfy-test had no traffic and no publisher. New topic: add it here and give
+# a user in ntfy_users access to it.
 ntfy_topic_whitelist:
   - home
   - image-sort
   - deployment
   - docker-updates
   - homepage
-  - speed
   - Unraid
-  - monitor
-  - email-test
-  - crowdsec
   - homelab-security
   - uptime
-  - ntfy-test
   - homelab-health
   - backup
+
+# Anonymous read-write on every topic in ntfy_topic_whitelist while the
+# clients move to tokens (#810 ntfy hardening); false is the cutover.
+ntfy_anonymous_access: true
+
+# ntfy users. owner (the phone app) logs in with vault_ntfy_owner_password;
+# every other user is an app that authenticates with one token per client
+# (vault_ntfy_token_<user>_<label>, label = the host or device), so one
+# client can be revoked alone. App users share vault_ntfy_app_password_hash,
+# the bcrypt hash of a random password nobody kept: they never log in with
+# a password. read/write/read_write list topics; read: all means every
+# topic in ntfy_topic_whitelist.
+ntfy_users:
+  owner:
+    read: all
+  ha:
+    read_write: [home]
+    tokens: [ha]
+  homepage:
+    write: [homepage]
+    tokens: [mljr]
+  deploy:
+    write: [deployment]
+    tokens: [nuc, mljr, ugreen]
+  backup:
+    # backup.sh/verify.sh on each host, paperless-mail-export on nuc
+    write: [backup, homelab-health]
+    tokens: [nuc, mljr, ugreen]
+  healthreport:
+    write: [homelab-health]
+    # ntfy_updates collector reads diun's update messages
+    read: [docker-updates]
+    tokens: [nuc]
+  security:
+    # ziti-notify and home-ip on mljr, Grafana alerting on nuc
+    write: [homelab-security]
+    tokens: [mljr, nuc]
+  kuma:
+    write: [uptime]
+    tokens: [nuc]
+  updates:
+    # diun and tutabridge download-apply on nuc
+    write: [docker-updates]
+    tokens: [nuc]
+  nas:
+    # Unraid notification agent, backup-content.sh, auto-media-sort
+    write: [Unraid, backup, image-sort]
+    tokens: [nas]
 
 # OIDC clients registered in Authelia (roles::authelia renders them into
 # identity_providers.oidc). secret_digest is a pbkdf2 hash of a random

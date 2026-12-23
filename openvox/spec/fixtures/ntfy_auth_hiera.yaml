@@ -1,0 +1,10 @@
+---
+version: 5
+
+defaults:
+  datadir: data
+
+hierarchy:
+  - name: ntfy_auth fixture
+    data_hash: yaml_data
+    path: ntfy_auth.yaml

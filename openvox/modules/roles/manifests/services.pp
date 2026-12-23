@@ -308,9 +308,11 @@ class roles::services (
         'smtp_user'     => lookup('vault_smtp_user', { 'default_value' => '' }),
         'smtp_password' => lookup('vault_smtp_password', { 'default_value' => '' }),
       },
-      'ntfy' => {
-        'topic_whitelist' => lookup('ntfy_topic_whitelist', { 'default_value' => [] }).join(','),
-      },
+      'ntfy' => roles::ntfy_auth(
+        lookup('ntfy_topic_whitelist', { 'default_value' => [] }),
+        lookup('ntfy_users', { 'default_value' => {} }),
+        lookup('ntfy_anonymous_access', { 'default_value' => true }),
+      ),
       'ziti-controller' => {
         'admin_password' => lookup('vault_ziti_admin_password', { 'default_value' => '' }),
         'tofu_key'       => lookup('vault_ziti_tofu_key', { 'default_value' => '' }),

@@ -1,0 +1,6 @@
+---
+# Fake values only.
+vault_ntfy_owner_password_hash: '$2a$10$ownerownerownerownerowuJ1n3l1uOq3E2bJ2c2O3m0f2k1l0aa'
+vault_ntfy_app_password_hash: '$2a$10$appappappappappappappaeJ1n3l1uOq3E2bJ2c2O3m0f2k1l0bb'
+vault_ntfy_token_deploy_nuc: 'tk_aaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+vault_ntfy_token_deploy_mljr: 'tk_bbbbbbbbbbbbbbbbbbbbbbbbbbbbb'

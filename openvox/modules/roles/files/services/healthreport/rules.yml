@@ -415,6 +415,12 @@ rules:
     type: present
     level: warn
 
+  # Topic used without a token (#810 ntfy hardening): the clients still to
+  # move before ntfy_anonymous_access goes false. Shows daily until done.
+  ntfy_anonymous:
+    type: present
+    level: warn
+
   # Pull deploy agents (docs/DEPLOY_AGENT.md): requested vs reported. The
   # agent notifies about its own results; these catch the cases where it
   # could not (dead agent, request never picked up).

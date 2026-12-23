@@ -11,6 +11,10 @@ services:
       - ./server.yml:/etc/ntfy/server.yml:ro
     environment:
       - TZ=${TZ}
+      # Declarative auth, rendered into .env by roles::services.
+      - NTFY_AUTH_USERS=${NTFY_AUTH_USERS:-}
+      - NTFY_AUTH_ACCESS=${NTFY_AUTH_ACCESS:-}
+      - NTFY_AUTH_TOKENS=${NTFY_AUTH_TOKENS:-}
     command: serve
 
 volumes:
