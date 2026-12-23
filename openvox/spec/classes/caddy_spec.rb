@@ -294,6 +294,13 @@ describe 'roles::caddy' do
       expect(shared).to include('forward_auth @authelia_protected http://localhost:9091 {')
     end
 
+    it "closes idle Authelia connections before Authelia's 6 s read timeout" do
+      shared = catalogue.resource('file', '/etc/caddy/conf.d.openvox-staging/000-snippets.caddy')[:content]
+      shared = shared.unwrap if shared.respond_to?(:unwrap)
+      expect(shared).to include("(authelia_transport) {\n    transport http {\n        keepalive 5s\n")
+      expect(shared.scan("        import authelia_transport\n").size).to eq(2)
+    end
+
     it 'keeps plain Authelia for services without open paths' do
       snippet = catalogue.resource('file', '/etc/caddy/conf.d.openvox-staging/secret-upstream.caddy')[:content]
       expect(snippet).to include("    import authelia_auth\n")
