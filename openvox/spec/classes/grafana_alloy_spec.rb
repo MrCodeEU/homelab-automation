@@ -52,9 +52,17 @@ describe 'roles::grafana_alloy' do
     expect(config).to include('source_labels = ["__meta_docker_container_label_homelab_logs"]')
   end
 
+  it 'mounts the /run/systemd directory, not the socket file that a systemd update replaces' do
+    apply = File.read(File.expand_path('../../modules/roles/files/grafana_alloy/run-apply.sh', __dir__))
+    check = File.read(File.expand_path('../../modules/roles/files/grafana_alloy/run-check.sh', __dir__))
+    expect(apply).to include('-v /run/systemd:/run/systemd:ro')
+    expect(apply).not_to include('/run/systemd/private')
+    expect(check).to include('grep -qx /run/systemd || exit 1')
+  end
+
   it 'self-heals the containerd socket remount without running on ordinary applies' do
     is_expected.to contain_file('/etc/systemd/system/grafana-alloy-containerd-remount.path').with(
-      content: %r{PathChanged=/run/containerd/containerd\.sock\nPathChanged=/run/systemd/private\n},
+      content: %r{PathChanged=/run/containerd/containerd\.sock\nUnit=},
       notify: 'Exec[grafana-alloy-systemd-reload]',
     )
     is_expected.to contain_service('grafana-alloy-containerd-remount.path').with(

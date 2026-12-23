@@ -16,6 +16,12 @@ CURRENT_HASH=$(sha256sum "$CONFIG" | awk '{print $1}')
 STORED_HASH=$(cat "$MARKER" 2>/dev/null || echo "")
 [ "$CURRENT_HASH" = "$STORED_HASH" ] || exit 1
 
+# The systemd collector needs the /run/systemd directory, not just its
+# private socket: a socket bind mount pins the old inode after a systemd
+# update (daemon-reexec). Containers from before that change get recreated.
+docker inspect grafana-alloy --format '{{range .Mounts}}{{println .Destination}}{{end}}' \
+  | grep -qx /run/systemd || exit 1
+
 RUNNING_IMAGE=$(docker inspect grafana-alloy --format '{{.Image}}')
 LOCAL_LATEST_IMAGE=$(docker inspect grafana/alloy:latest --format '{{.Id}}' 2>/dev/null || true)
 
