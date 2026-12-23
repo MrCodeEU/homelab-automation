@@ -23,7 +23,7 @@ docker run -d \
   -v "$DOCKER_ROOT:$DOCKER_ROOT:ro" \
   -v /dev/disk:/dev/disk:ro \
   -v /dev:/dev:ro \
-  -v /run/systemd/private:/run/systemd/private:ro \
+  -v /run/systemd:/run/systemd:ro \
   -v /var/log:/var/log:ro \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   -v /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro \

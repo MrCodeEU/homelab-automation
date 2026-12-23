@@ -13,7 +13,9 @@ prometheus.exporter.unix "host" {
   // calls (ListUnits etc.) - the container already holds /var/run/docker.sock
   // (arguably higher-privilege, can spin up privileged containers), so
   // mounting /run/systemd/private too doesn't meaningfully raise the ceiling
-  // of what's already trusted. Socket mounted below in the role's task file.
+  // of what's already trusted. run-apply.sh mounts the /run/systemd
+  // directory (read-only), not the socket file, so a systemd update cannot
+  // leave the container on a stale socket.
   // Previously disabled because it wasn't mounted at all and errored on every
   // scrape (~60k/day on mljr, ~54k on nuc) without ever producing a metric.
   //
