@@ -31,6 +31,9 @@ roles::backup::services:
   - sure
   - secobserve
 roles::backup::hostname: 'nuc'
+# Staging on md127 (/srv/container-runtime, ~780 GB free), bind-mounted at
+# /opt/backups: the 70 GB root disk was 72 % full, 32 GB of it staging.
+roles::backup::local_path_bind_source: '/srv/container-runtime/backups'
 # SFTP to ugreen over Ziti: services/ziti-proxy-nuc on 127.0.0.1:2422 (the role's
 # default address).
 roles::backup::verification_integrity_schedule: 'Sun *-*-* 06:30:00'
@@ -128,3 +131,6 @@ roles::ziti_renew::identities:
 # containers off the LAN (HOMELAB-FORWARD in DOCKER-USER) and off the
 # host's own addresses (the container section of HOMELAB-INPUT).
 roles::lan_firewall::input_scope: 'containers'
+
+# The journal had 3.9 GB of the 70 GB root disk.
+roles::base::journald_max_use: '1G'
