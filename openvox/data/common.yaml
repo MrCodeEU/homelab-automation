@@ -378,6 +378,7 @@ services_catalog:
     skip_deploy: true
 
   - name: glance
+    appsec: log
     enabled: true
     domain: "dash.mljr.eu"
     port: 8080
@@ -417,6 +418,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: secobserve
+    appsec: log
     enabled: true
     domain: "vuln.mljr.eu"
     port: 8102
@@ -444,6 +446,7 @@ services_catalog:
     caddy_vhost: false
 
   - name: kuma
+    appsec: log
     enabled: true
     domain: "uptime.mljr.eu"
     port: 3001
@@ -504,6 +507,7 @@ services_catalog:
     icon: "mdi:shield-search"
 
   - name: backup-dashboard
+    appsec: log
     backup_exempt: "state is rebuilt from the backup run reports, the HTML is generated"
     enabled: true
     managed: true
@@ -517,6 +521,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: grafana
+    appsec: log
     enabled: true
     domain:
       - "monitor.mljr.eu"
@@ -593,6 +598,7 @@ services_catalog:
   # group admins; roles::authelia). The proxy logs in as zac-readonly
   # (admin_readonly) itself and refuses every write (services/ziti-console).
   - name: ziti-console
+    appsec: log
     enabled: true
     domain: "ziti.mljr.eu"
     port: 8446
@@ -662,6 +668,7 @@ services_catalog:
     icon: "mdi:home-assistant"
 
   - name: mail-archiver
+    appsec: log
     enabled: true
     managed: true
     domain: "mail-archive.mljr.eu"
@@ -704,6 +711,7 @@ services_catalog:
     https_backend: true
 
   - name: crowdsec
+    appsec: log
     enabled: true
     domain:
       - "crowdsec.mljr.eu"
@@ -731,6 +739,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: cockpit
+    appsec: log
     enabled: true
     managed: false
     domain: "cockpit.mljr.eu"
@@ -774,6 +783,7 @@ services_catalog:
     build_from_source: true
 
   - name: homepage
+    appsec: log
     backup_exempt: "homepage-data only holds the synced mljr-data copy; ./ziti is an enrollment identity (docs/DISASTER_RECOVERY.md)"
     enabled: true
     domain: "mljr.eu"
@@ -822,6 +832,7 @@ services_catalog:
       }
 
   - name: umami
+    appsec: log
     enabled: true
     domain: "umami.mljr.eu"
     port: 3606
@@ -894,6 +905,7 @@ services_catalog:
     icon: "mdi:code-braces"
 
   - name: newsletter
+    appsec: log
     enabled: true
     domain: "newsletter.mljr.eu"
     port: 8087
@@ -1016,6 +1028,7 @@ services_catalog:
     icon: "mdi:harddisk"
 
   - name: nas
+    appsec: log
     enabled: true
     managed: false
     domain: "nas.mljr.eu"
@@ -1051,6 +1064,7 @@ services_catalog:
       header Access-Control-Allow-Headers "X-Api-Key, User-Agent, Content-Type, Authorization"
 
   - name: auto-media-sort
+    appsec: log
     enabled: true
     managed: true
     domain: "sort.mljr.eu"
@@ -1089,6 +1103,7 @@ services_catalog:
     icon: "mdi:cloud-cog"
 
   - name: dockhand
+    appsec: log
     enabled: true
     managed: false
     domain: "dockhand.mljr.eu"
@@ -1100,6 +1115,7 @@ services_catalog:
     caddy_auth: authelia
 
   - name: syncthing
+    appsec: log
     enabled: true
     managed: true
     domain: "sync.mljr.eu"
@@ -1151,6 +1167,7 @@ services_catalog:
     icon: "mdi:chart-line"
 
   - name: projects
+    appsec: log
     enabled: true
     managed: true
     domain: "projects.mljr.eu"
@@ -1183,6 +1200,7 @@ services_catalog:
     icon: "mdi:map-marker-path"
 
   - name: paperless
+    appsec: log
     enabled: true
     managed: true
     domain: "paperless.mljr.eu"
@@ -1243,6 +1261,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: godrive-demo
+    appsec: log
     enabled: true
     domain: "godrive.mljr.eu"
     port: 3605
@@ -1252,6 +1271,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: service-template
+    appsec: log
     enabled: true
     domain: "template.mljr.eu"
     port: 8181
@@ -1262,6 +1282,7 @@ services_catalog:
     icon: "mdi:shape-outline"
 
   - name: status
+    appsec: log
     enabled: true
     managed: false
     domain: "status.mljr.eu"
