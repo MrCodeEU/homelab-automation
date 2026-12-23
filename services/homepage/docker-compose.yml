@@ -26,8 +26,6 @@ services:
       # mesh panel reads the ziti_mesh_* metrics there too.
       - HOMELAB_KUMA_URL=https://uptime.mljr.eu
       - HOMELAB_PROM_URL=http://ziti-proxy:19090
-      - NTFY_URL=https://ntfy.mljr.eu
-      - NTFY_TOPIC=homepage
       # Live project/GitHub/content data + assets (images, thesis PDFs)
       # synced by homepage-data-sync.timer
       - HOMEPAGE_DATA_FILE=/data/synced/mljr-data/generated/site-data.json

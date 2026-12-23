@@ -37,6 +37,10 @@ class roles::deploy_agent (
   Boolean $ziti_tofu = false,
   Optional[Pattern[/\A(Sun|Mon|Tue|Wed|Thu|Fri|Sat) ([01][0-9]|2[0-3]):[0-5][0-9] [1-9][0-9]*m\z/]] $maintenance_window = undef,
 ) {
+  # The agent posts its results to ntfy /deployment as the ntfy user deploy
+  # (DEPLOY_NTFY_HEADER_FILE, default /etc/ntfy-tokens/deploy.header).
+  ensure_resource('roles::ntfy_token_file', 'deploy', {})
+
   $certname = $trusted['certname']
   $host     = $certname.split('\.')[0]
 

@@ -17,6 +17,7 @@
 //	HOME_IP_STATE     default /var/lib/home-ip/state.json
 //	HOME_IP_METRICS   default /var/lib/node-textfile/homelab_home_ip.prom
 //	HOME_IP_NTFY_URL  ntfy topic URL notified on every allowlist change; empty: off
+//	HOME_IP_NTFY_HEADER_FILE default /etc/ntfy-tokens/security.header (missing: anonymous)
 package main
 
 import (
@@ -31,6 +32,7 @@ import (
 	"time"
 
 	"github.com/MrCodeEU/homelab-automation/tools/internal/homeip"
+	"github.com/MrCodeEU/homelab-automation/tools/internal/ntfyauth"
 )
 
 func envOr(k, def string) string {
@@ -158,6 +160,11 @@ func notify(ctx context.Context, c *http.Client, url string, ch homeip.Change) e
 	if err != nil {
 		return err
 	}
+	header := os.Getenv("HOME_IP_NTFY_HEADER_FILE")
+	if header == "" {
+		header = "/etc/ntfy-tokens/security.header"
+	}
+	ntfyauth.Set(req, header)
 	req.Header.Set("Title", "Home IP changed")
 	req.Header.Set("Tags", "house")
 	resp, err := c.Do(req)

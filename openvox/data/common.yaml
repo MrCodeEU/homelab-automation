@@ -223,7 +223,6 @@ ntfy_topic_whitelist:
   - image-sort
   - deployment
   - docker-updates
-  - homepage
   - Unraid
   - homelab-security
   - uptime
@@ -247,9 +246,6 @@ ntfy_users:
   ha:
     read_write: [home]
     tokens: [ha]
-  homepage:
-    write: [homepage]
-    tokens: [mljr]
   deploy:
     write: [deployment]
     tokens: [nuc, mljr, ugreen]

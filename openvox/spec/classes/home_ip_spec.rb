@@ -23,6 +23,7 @@ describe 'roles::home_ip' do
     let(:params) { { mode: 'sync' } }
 
     it { is_expected.to compile.with_all_deps }
+    it { is_expected.to contain_file('/etc/ntfy-tokens/security.header').with(mode: '0600') }
     it do
       is_expected.to contain_file('/etc/systemd/system/home-ip-sync.service')
         .with_content(%r{^ExecStart=/usr/local/bin/home-ip sync$})

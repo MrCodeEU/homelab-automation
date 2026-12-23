@@ -22,6 +22,7 @@
 //	DEPLOY_TOFU          tofu script inside the tree (scripts/ziti-tofu.sh), on
 //	                     the Ziti controller host only; empty: no tofu step
 //	DEPLOY_NTFY_URL      default https://ntfy.mljr.eu/deployment; empty: none
+//	DEPLOY_NTFY_HEADER_FILE default /etc/ntfy-tokens/deploy.header (missing: anonymous)
 //	DEPLOY_MAIL_TO       mail recipient; empty: no mail fallback
 //	DEPLOY_SMTP_HOST, _PORT (587), _USER, _PASSWORD, _FROM (default user)
 //	DEPLOY_SMTP2_*       second, independent relay (as healthreport's)
@@ -161,7 +162,10 @@ func main() {
 func notifiersFromEnv() ([]deployagent.Notifier, error) {
 	var ns []deployagent.Notifier
 	if u := envOr("DEPLOY_NTFY_URL", "https://ntfy.mljr.eu/deployment"); u != "" {
-		ns = append(ns, deployagent.Ntfy{URL: u})
+		ns = append(ns, deployagent.Ntfy{
+			URL:        u,
+			HeaderFile: envOr("DEPLOY_NTFY_HEADER_FILE", "/etc/ntfy-tokens/deploy.header"),
+		})
 	}
 	to := os.Getenv("DEPLOY_MAIL_TO")
 	for _, p := range []string{"DEPLOY_SMTP_", "DEPLOY_SMTP2_"} {

@@ -5,6 +5,10 @@ describe 'roles::deploy_agent' do
 
   it { is_expected.to compile.with_all_deps }
 
+  it 'gives the agent its ntfy header file (deploy)' do
+    is_expected.to contain_file('/etc/ntfy-tokens/deploy.header').with(mode: '0600')
+  end
+
   # agent.env is Sensitive; with_content cannot match through that.
   def agent_env
     content = catalogue.resource('File', '/etc/homelab-deploy/agent.env')[:content]

@@ -567,13 +567,18 @@ class roles::services (
     $kuma_services_hash = sha256(stdlib::to_json($catalog))
 
     if $kuma_username != '' and $kuma_password.unwrap != '' {
+      # provision-kuma gives Kuma's ntfy notification the token of the ntfy
+      # user kuma (KUMA_NTFY_HEADER_FILE, default /etc/ntfy-tokens/kuma.header).
+      # A rotated token reaches Kuma on the next re-provision (catalog or
+      # binary change).
+      ensure_resource('roles::ntfy_token_file', 'kuma', {})
       exec { 'services-kuma-provision':
         command     => "${work_dir}/kuma-provision-apply.sh ${kuma_dir} ${kuma_services_hash}",
         unless      => "${work_dir}/kuma-provision-check.sh ${kuma_dir} ${kuma_services_hash}",
         environment => ["KUMA_USERNAME=${kuma_username}", "KUMA_PASSWORD=${kuma_password.unwrap}", "KUMA_API_KEY=${kuma_api_key.unwrap}"],
         path        => ['/usr/bin', '/bin'],
         timeout     => 300,
-        require     => File["${kuma_dir}/services.yml"],
+        require     => [File["${kuma_dir}/services.yml"], Roles::Ntfy_token_file['kuma']],
       }
     }
   }

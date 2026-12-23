@@ -26,6 +26,10 @@ class roles::home_ip (
     $units = ['/etc/systemd/system/home-ip.service']
   } else {
     $unit = 'home-ip-sync.timer'
+    # sync posts allowlist changes to homelab-security as the ntfy user
+    # security (HOME_IP_NTFY_HEADER_FILE, default
+    # /etc/ntfy-tokens/security.header).
+    ensure_resource('roles::ntfy_token_file', 'security', {})
     # Root: cscli runs through `docker exec crowdsec`.
     file { '/etc/systemd/system/home-ip-sync.service':
       ensure  => file,

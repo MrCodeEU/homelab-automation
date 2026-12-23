@@ -15,6 +15,10 @@ class roles::ziti_notify (
   # Grafana's window): same slot.
   Pattern[/\A(Sun|Mon|Tue|Wed|Thu|Fri|Sat) ([01][0-9]|2[0-3]):[0-5][0-9] [1-9][0-9]*m\z/] $quiet = 'Sun 01:00 60m',
 ) {
+  # ziti-notify posts to homelab-security as the ntfy user security
+  # (ZITI_NOTIFY_NTFY_HEADER_FILE, default /etc/ntfy-tokens/security.header).
+  ensure_resource('roles::ntfy_token_file', 'security', {})
+
   file { '/usr/local/bin/ziti-notify':
     ensure => file,
     mode   => '0755',
