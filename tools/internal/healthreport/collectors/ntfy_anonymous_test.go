@@ -2,6 +2,7 @@ package collectors
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -16,6 +17,7 @@ func TestAnonymousTopicUse(t *testing.T) {
 		{"PUT", "/backup", "curl/8.20.0", "backup", "publish"},
 		{"POST", "/", "Uptime-Kuma/2.5.13", "(json body)", "publish"},
 		{"GET", "/backup/publish?message=x", "curl/8.12.1", "backup", "publish"},
+		{"GET", "/home,uptime/ws?since=x", "ntfy/1.25.2 (play)", "home,uptime", "subscribe"},
 		// not topic use
 		{"GET", "/", "Uptime-Kuma/2.5.13", "", ""},
 		{"GET", "/v1/health", "curl/8.20.0", "", ""},
@@ -30,7 +32,8 @@ func TestAnonymousTopicUse(t *testing.T) {
 		if err := json.Unmarshal([]byte(raw), &line); err != nil {
 			t.Fatal(err)
 		}
-		topic, use, ok := anonymousTopicUse(line)
+		topics, use, ok := anonymousTopicUse(line)
+		topic := strings.Join(topics, ",")
 		if ok != (tc.topic != "") || topic != tc.topic || use != tc.use {
 			t.Errorf("%s %s (%s) = %q %q %v, want %q %q", tc.method, tc.uri, tc.ua, topic, use, ok, tc.topic, tc.use)
 		}
