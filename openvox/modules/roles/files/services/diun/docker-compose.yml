@@ -8,6 +8,8 @@ services:
       - diun-data:/data
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./diun.yml:/diun.yml:ro
+    secrets:
+      - ntfy_token
     environment:
       TZ: ${TZ:-Europe/Vienna}
       LOG_LEVEL: info
@@ -22,6 +24,10 @@ services:
 
 volumes:
   diun-data:
+
+secrets:
+  ntfy_token:
+    environment: DIUN_NTFY_TOKEN
 
 networks:
   default:

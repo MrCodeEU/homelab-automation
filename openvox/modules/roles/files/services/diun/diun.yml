@@ -16,6 +16,8 @@ notif:
   ntfy:
     endpoint: https://ntfy.mljr.eu
     topic: docker-updates
+    # Token of the ntfy user updates, from .env via the compose secret.
+    tokenFile: /run/secrets/ntfy_token
     priority: 3
     tags:
       - whale

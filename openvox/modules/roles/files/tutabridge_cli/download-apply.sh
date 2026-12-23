@@ -47,7 +47,10 @@ echo "$TAG" > "$TAG_FILE"
 echo "downloaded $DST ($TAG)"
 
 if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$TAG" ]; then
-  curl -s -X POST "https://ntfy.mljr.eu/docker-updates" \
+  # Publishes as the ntfy user updates (roles::ntfy_token_file).
+  auth=()
+  [ -r /etc/ntfy-tokens/updates.header ] && auth=(-H @/etc/ntfy-tokens/updates.header)
+  curl -s -X POST "${auth[@]}" "https://ntfy.mljr.eu/docker-updates" \
     -H "Title: tutabridge-cli auto-updated" -H "Priority: default" -H "Tags: tutabridge,homelab" \
     -d "tutabridge-cli auto-updated ${PREV_TAG} -> ${TAG} on nuc" >/dev/null 2>&1 || true
 fi

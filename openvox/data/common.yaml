@@ -270,9 +270,9 @@ ntfy_users:
     write: [uptime]
     tokens: [nuc]
   updates:
-    # diun and tutabridge download-apply on nuc
+    # diun on mljr, tutabridge download-apply on nuc
     write: [docker-updates]
-    tokens: [nuc]
+    tokens: [mljr, nuc]
   nas:
     # Unraid notification agent, backup-content.sh, auto-media-sort
     write: [Unraid, backup, image-sort]

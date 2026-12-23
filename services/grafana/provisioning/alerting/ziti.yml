@@ -4,7 +4,10 @@
 # (source_id = router id). Events: mljr's Alloy tails the controller's
 # events.log into Loki (job ziti-events, label namespace).
 #
-# Notifications go to ntfy topic homelab-security. The URL carries an ntfy
+# Notifications go to ntfy topic homelab-security, as the ntfy user security:
+# Grafana fills $GRAFANA_NTFY_TOKEN from the container environment (.env).
+# The token goes in the Authorization header, never in the URL, which
+# Caddy logs. The URL carries an ntfy
 # message template (title + one summary line per alert) instead of ntfy's
 # built-in grafana template, which dumped labels and query values. Grafana
 # had no alerting set up before this file, so the notification policy tree
@@ -26,6 +29,8 @@ contactPoints:
         settings:
           url: https://ntfy.mljr.eu/homelab-security?template=yes&title=%7B%7B.commonLabels.alertname%7D%7D%7B%7Bif%20ne%20.status%20%22firing%22%7D%7D%3A%20resolved%7B%7Bend%7D%7D&message=%7B%7Brange%20.alerts%7D%7D%7B%7Bif%20ne%20.status%20%22firing%22%7D%7DWas%3A%20%7B%7Bend%7D%7D%7B%7B.annotations.summary%7D%7D%0A%7B%7Bend%7D%7D
           httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: $GRAFANA_NTFY_TOKEN
 
 # Weekly host maintenance (roles::deploy_agent maintenance_window): nuc
 # reboots from 01:00, mljr from 01:30, and with mljr the controller and the

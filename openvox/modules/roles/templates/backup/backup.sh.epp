@@ -40,6 +40,8 @@ HISTORY_DAILY=<%= $history_daily %>
 HISTORY_WEEKLY=<%= $history_weekly %>
 HISTORY_MONTHLY=<%= $history_monthly %>
 NTFY_URL="<%= $ntfy_url %>"
+# Authorization header for the ntfy user backup (roles::ntfy_token_file).
+NTFY_HEADER=/etc/ntfy-tokens/backup.header
 AGE_RECIPIENT="<%= $age_recipient %>"
 <% if $bwlimit == '' { -%>
 PCLOUD_BWLIMIT_ARGS=()
@@ -87,7 +89,9 @@ send_notification() {
     # noise. ntfy delivery is deliberately best-effort and never masks the
     # backup's own exit status.
     if [ "$priority" = high ] && [ -n "$NTFY_URL" ] && command -v curl >/dev/null 2>&1; then
-        curl --fail --silent --show-error --max-time 20 \
+        auth=()
+        [ -r "$NTFY_HEADER" ] && auth=(-H "@$NTFY_HEADER")
+        curl --fail --silent --show-error --max-time 20 "${auth[@]}" \
             -H "Title: Homelab backup failed on <%= $hostname %>" \
             -H "Priority: 5" -H "Tags: rotating_light,backup" \
             -d "$message" "$NTFY_URL" || log_warn "ntfy notification failed"

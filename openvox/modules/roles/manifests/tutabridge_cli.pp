@@ -45,6 +45,9 @@ class roles::tutabridge_cli (
   # Ansible default is empty/inactive until this account exists).
   String             $mailarchiver_account_id = '3',
 ) {
+  # download-apply.sh announces auto-updates as the ntfy user updates.
+  ensure_resource('roles::ntfy_token_file', 'updates', {})
+
   package { ['gnome-keyring', 'libsecret']:
     ensure => installed,
   }

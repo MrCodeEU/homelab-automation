@@ -537,6 +537,9 @@ class roles::backup (
     'age_recipient'   => $sensitive_age_recipient,
   })
 
+  # backup.sh and verify.sh publish as the ntfy user backup.
+  ensure_resource('roles::ntfy_token_file', 'backup', {})
+
   $restore_sh_content = epp('roles/backup/restore.sh.epp', {
     'host_configs' => $host_configs,
     'remote_name'  => $remote_name,

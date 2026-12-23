@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -25,7 +26,13 @@ func collectUpdates(cfg hr.Config, rules hr.RulesFile) *hr.CollectorResult {
 	target := fmt.Sprintf("%s/docker-updates/json?%s", strings.TrimRight(cfg.NtfyURL, "/"), url.Values{
 		"poll": {"1"}, "since": {fmt.Sprintf("%dh", cfg.LookbackHours)},
 	}.Encode())
-	resp, err := httpGet(target, 30*time.Second, nil)
+	// docker-updates is readable by the ntfy user healthreport only once
+	// anonymous access ends; the same token also publishes the report.
+	resp, err := httpGet(target, 30*time.Second, func(req *http.Request) {
+		if cfg.NtfyToken != "" {
+			req.Header.Set("Authorization", "Bearer "+cfg.NtfyToken)
+		}
+	})
 	if err != nil {
 		panic(err)
 	}

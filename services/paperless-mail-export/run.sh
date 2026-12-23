@@ -17,8 +17,11 @@ TARGET="nas-mgmt:/mnt/user/appdata/paperless/consume/"
 exec 9>/var/lock/paperless-mail-export.lock
 flock -n 9 || { echo "another run holds the lock, exiting"; exit 0; }
 
+# Publishes as the ntfy user backup; roles::backup writes the header file.
 notify() {
-  curl -s -X POST "https://ntfy.mljr.eu/backup" \
+  local auth=()
+  [ -r /etc/ntfy-tokens/backup.header ] && auth=(-H @/etc/ntfy-tokens/backup.header)
+  curl -s -X POST "${auth[@]}" "https://ntfy.mljr.eu/backup" \
     -H "Title: paperless mail export" -H "Priority: high" -H "Tags: warning,email" \
     -d "$1" >/dev/null 2>&1 || true
 }

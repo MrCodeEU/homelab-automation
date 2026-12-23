@@ -22,6 +22,8 @@ LOCAL_PATH="<%= $local_path %>"
 REMOTE="<%= $remote_name %>:<%= $remote_path %>"
 HOST="<%= $hostname %>"
 NTFY_URL="<%= $ntfy_url %>"
+# Authorization header for the ntfy user backup (roles::ntfy_token_file).
+NTFY_HEADER=/etc/ntfy-tokens/backup.header
 STATE_DIR="${LOCAL_PATH}/verification"
 STATUS="${STATE_DIR}/status.json"
 RESULTS=$(mktemp)
@@ -403,7 +405,9 @@ if [[ -n "$PREVIOUS_STATE" && "$PREVIOUS_STATE" != "$FINAL_STATE" && -n "$NTFY_U
     PRIORITY=3
     TAGS="white_check_mark,backup"
   fi
-  curl --fail --silent --show-error --max-time 20 \
+  auth=()
+  [[ -r "$NTFY_HEADER" ]] && auth=(-H "@$NTFY_HEADER")
+  curl --fail --silent --show-error --max-time 20 "${auth[@]}" \
     -H "Title: ${TITLE}" -H "Priority: ${PRIORITY}" -H "Tags: ${TAGS}" \
     -d "mode=${MODE}; state=${FINAL_STATE}" "$NTFY_URL" \
     || echo "backup verification notification failed" >&2
