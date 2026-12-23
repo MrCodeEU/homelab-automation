@@ -18,8 +18,8 @@ roles::base::domain: 'mljr.eu'
 # plugins, docs/APPSEC_POC_PLAN.md). The sha256 is the release asset's; a
 # mismatch aborts the install. Rollback = remove this key (back to the COPR rpm).
 roles::caddy::custom_build:
-  tag: 'caddy-v2.11.9-crowdsec-v0.15.1-ae06c0ab'
-  sha256: '444cee8e6c496d7bb0890ac8b6cd4465347e821c6b89abdc7845e1c287f0d2c2'
+  tag: 'caddy-v2.11.9-crowdsec-v0.15.1-0c3bc72b'
+  sha256: 'b4ecca32811a23cf77881d8cd5b9a74619ad956bb5b66e26df01c67c6f54d686'
 # CrowdSec AppSec (WAF) in Caddy. Vhosts opt in per catalog entry with
 # `appsec: log|block`; first wave is log-only (docs/APPSEC_POC_PLAN.md).
 # Off switch: set to false (Caddy then drops the block on the next apply).
