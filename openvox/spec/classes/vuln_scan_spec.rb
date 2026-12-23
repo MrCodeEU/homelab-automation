@@ -21,6 +21,10 @@ describe 'roles::vuln_scan' do
     )
   end
 
+  it 'purges scripts that left the module' do
+    is_expected.to contain_file('/usr/local/libexec/vuln-scan').with(recurse: true, purge: true)
+  end
+
   it 'gives Nuclei enough time at 50 requests/s, but ends before 03:00' do
     unit = catalogue.resource('file', '/etc/systemd/system/nuclei-scan.service')
     expect(unit[:content]).to include("TimeoutStartSec=2h45min\n")

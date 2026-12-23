@@ -93,12 +93,16 @@ class roles::vuln_scan (
   }.map |$svc| { $svc['domain'] })
   $nuclei_targets = $catalog_domains.unique.sort.map |$domain| { "https://${domain}" }
 
+  # recurse => true, not remote: with remote Puppet only walks the files in
+  # the module, so purge never saw the scripts removed from it (dd-*.sh
+  # stayed on every host after #852). nuclei-targets.txt is its own
+  # resource below and is kept.
   file { $dir:
     ensure  => directory,
     owner   => 'root',
     group   => 'root',
     mode    => '0755',
-    recurse => remote,
+    recurse => true,
     purge   => true,
     source  => 'puppet:///modules/roles/vuln_scan',
   }
