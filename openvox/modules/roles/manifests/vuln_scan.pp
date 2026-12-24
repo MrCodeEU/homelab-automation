@@ -44,19 +44,19 @@ class roles::vuln_scan (
   # SecObserve product for the Nuclei results (group "external").
   String $nuclei_product  = 'public',
   Boolean $nuclei_enabled = true,
-  # The unit's limit: ~150 min at 50 requests/s plus the template update.
-  # Was 2h, which killed the first 50/s run on 2026-12-23 at 02:08. 2h45min
-  # from 00:00 (plus the timer's up to 10 min delay) still ends before
-  # Nextcloud AIO's 03:00 backup.
-  String $nuclei_timeout = '2h45min',
+  # The unit's limit. At 100 requests/s a run took ~90 min, so at 50/s it
+  # needs ~3h. 2h (2026-12-23) and 2h45min (2026-12-24) both killed the run
+  # before it finished. 3h45min from 23:00 (plus the timer's up to 10 min
+  # delay) still ends by 02:55, before Nextcloud AIO's 03:00 backup.
+  String $nuclei_timeout = '3h45min',
   # Network-only, so it can run in the quiet window before the backups;
-  # Trivy is disk-heavy and runs after them. A run takes ~150 min at 50
+  # Trivy is disk-heavy and runs after them. A run takes ~3h at 50
   # requests/s (nuclei-scan.sh) and must end before Nextcloud AIO's daily
   # backup (03:00, stops Nextcloud, so the scan saw 502s there) and must not
   # overlap the Sunday maintenance windows (nuc 01:00 reboots and would kill
-  # it, mljr 01:30). Hence 00:00 Monday-Saturday, and Saturday 22:00 instead
-  # of Sunday 00:00. One OnCalendar= line per entry.
-  Array[String, 1] $nuclei_schedule = ['Mon..Sat *-*-* 00:00:00', 'Sat *-*-* 22:00:00'],
+  # it, mljr 01:30). Hence 23:00 Sunday-Friday, and Saturday 21:00 (ends by
+  # Sunday 00:55) instead of Saturday 23:00. One OnCalendar= line per entry.
+  Array[String, 1] $nuclei_schedule = ['Sun..Fri *-*-* 23:00:00', 'Sat *-*-* 21:00:00'],
   # SecObserve host only: hosts that push their scans here. Each gets an
   # account import-<name> (so-importers.sh).
   Array[String] $importers = [],
