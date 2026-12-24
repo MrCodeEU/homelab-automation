@@ -56,7 +56,9 @@ class roles::vuln_scan (
   # overlap the Sunday maintenance windows (nuc 01:00 reboots and would kill
   # it, mljr 01:30). Hence 23:00 Sunday-Friday, and Saturday 21:00 (ends by
   # Sunday 00:55) instead of Saturday 23:00. One OnCalendar= line per entry.
-  Array[String, 1] $nuclei_schedule = ['Sun..Fri *-*-* 23:00:00', 'Sat *-*-* 21:00:00'],
+  # systemd weekday ranges do not wrap past Sunday: 'Sun..Fri' is rejected
+  # and the whole line dropped, so Sunday is listed separately.
+  Array[String, 1] $nuclei_schedule = ['Mon..Fri,Sun *-*-* 23:00:00', 'Sat *-*-* 21:00:00'],
   # SecObserve host only: hosts that push their scans here. Each gets an
   # account import-<name> (so-importers.sh).
   Array[String] $importers = [],
