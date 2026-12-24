@@ -4,6 +4,10 @@ describe 'roles::ziti_notify' do
   let(:node) { 'mljr.int.mljr.eu' }
 
   it { is_expected.to compile.with_all_deps }
+
+  it 'gives ziti-notify its ntfy header file (security)' do
+    is_expected.to contain_file('/etc/ntfy-tokens/security.header').with(mode: '0600')
+  end
   it do
     is_expected.to contain_file('/usr/local/bin/ziti-notify').with(source: 'puppet:///modules/roles/ziti_notify/ziti-notify')
     is_expected.to contain_file('/etc/systemd/system/ziti-notify.service')

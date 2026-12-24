@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"sort"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 	"github.com/breml/go-uptime-kuma-client/maintenance"
 	"github.com/breml/go-uptime-kuma-client/notification"
 	"github.com/breml/go-uptime-kuma-client/statuspage"
+
+	"github.com/MrCodeEU/homelab-automation/tools/internal/ntfyauth"
 )
 
 const (
@@ -25,6 +28,8 @@ const (
 	ntfyName   = "Default"
 	ntfyServer = "https://ntfy.mljr.eu"
 	ntfyTopic  = "uptime"
+	// Written by roles::ntfy_token_file; KUMA_NTFY_HEADER_FILE overrides.
+	ntfyHeaderFile = "/etc/ntfy-tokens/kuma.header"
 )
 
 // window is one maintenance window. Cron is evaluated in Timezone ("UTC",
@@ -229,19 +234,37 @@ func monitorIDs(ctx context.Context, client *kuma.Client) (map[string]int64, err
 	return ids, nil
 }
 
+func headerFile() string {
+	if p := os.Getenv("KUMA_NTFY_HEADER_FILE"); p != "" {
+		return p
+	}
+	return ntfyHeaderFile
+}
+
+// ntfyDetails publishes to uptime as the ntfy user kuma when this host
+// has its token (roles::ntfy_token_file), anonymously otherwise.
+func ntfyDetails(token string) notification.NtfyDetails {
+	d := notification.NtfyDetails{
+		AuthenticationMethod: "none",
+		Priority:             1,
+		PriorityDown:         3,
+		ServerURL:            ntfyServer,
+		Topic:                ntfyTopic,
+	}
+	if token != "" {
+		d.AuthenticationMethod = "accessToken"
+		d.AccessToken = token
+	}
+	return d
+}
+
 // syncNotification makes sure the ntfy notification exists and sits on every
 // monitor, including ones created later: applyExisting is re-applied on every
 // run, and Kuma only adds the monitors that are still missing.
 func syncNotification(ctx context.Context, client *kuma.Client, st *stats) {
 	desired := notification.Ntfy{
-		Base: notification.Base{Name: ntfyName, IsActive: true, IsDefault: true, ApplyExisting: true},
-		NtfyDetails: notification.NtfyDetails{
-			AuthenticationMethod: "none",
-			Priority:             1,
-			PriorityDown:         3,
-			ServerURL:            ntfyServer,
-			Topic:                ntfyTopic,
-		},
+		Base:        notification.Base{Name: ntfyName, IsActive: true, IsDefault: true, ApplyExisting: true},
+		NtfyDetails: ntfyDetails(ntfyauth.Token(headerFile())),
 	}
 	for _, n := range client.GetNotifications(ctx) {
 		if n.Name != ntfyName {

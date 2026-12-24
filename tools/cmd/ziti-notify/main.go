@@ -11,6 +11,7 @@
 //	ZITI_NOTIFY_ENV_FILE   default /opt/ziti-controller/.env; only
 //	                       ZITI_ADMIN_PASSWORD is read from it
 //	ZITI_NOTIFY_NTFY_URL   default https://ntfy.mljr.eu/homelab-security
+//	ZITI_NOTIFY_NTFY_HEADER_FILE default /etc/ntfy-tokens/security.header (missing: anonymous)
 //	ZITI_NOTIFY_DRY_RUN    "1": log messages instead of sending them
 package main
 
@@ -82,7 +83,10 @@ func run() error {
 		slog.Warn("initial name load", "err", err)
 	}
 
-	ntfy := zitinotify.Ntfy{URL: envOr("ZITI_NOTIFY_NTFY_URL", "https://ntfy.mljr.eu/homelab-security")}
+	ntfy := zitinotify.Ntfy{
+		URL:        envOr("ZITI_NOTIFY_NTFY_URL", "https://ntfy.mljr.eu/homelab-security"),
+		HeaderFile: envOr("ZITI_NOTIFY_NTFY_HEADER_FILE", "/etc/ntfy-tokens/security.header"),
+	}
 	dry := os.Getenv("ZITI_NOTIFY_DRY_RUN") == "1"
 	send := func(m zitinotify.Message) {
 		if dry {

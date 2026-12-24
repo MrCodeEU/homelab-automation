@@ -9,6 +9,8 @@ import (
 	"net/smtp"
 	"strings"
 	"time"
+
+	"github.com/MrCodeEU/homelab-automation/tools/internal/ntfyauth"
 )
 
 // Notifier delivers one result. The outbox tries notifiers in order and
@@ -44,9 +46,12 @@ func summary(r Result) (title, body string) {
 }
 
 // Ntfy posts to an ntfy topic URL (https://ntfy.mljr.eu/deployment).
+// HeaderFile holds the Authorization header (package ntfyauth); without
+// it the post is anonymous.
 type Ntfy struct {
-	URL    string
-	Client *http.Client
+	URL        string
+	HeaderFile string
+	Client     *http.Client
 }
 
 func (n Ntfy) Name() string { return "ntfy" }
@@ -57,6 +62,7 @@ func (n Ntfy) Notify(ctx context.Context, r Result) error {
 	if err != nil {
 		return err
 	}
+	ntfyauth.Set(req, n.HeaderFile)
 	req.Header.Set("Title", title)
 	req.Header.Set("Tags", "openvox,homelab")
 	if r.Outcome != "success" && r.Outcome != "clean" {
