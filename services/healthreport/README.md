@@ -82,6 +82,12 @@ behind an SSH key restricted to that one command
 (`openvox/modules/roles/manifests/host_facts_endpoint.pp`). No new listening
 ports.
 
+On nas the script also lists the Unraid settings the repository does not own
+(plugins, flash and share configs, hand-made User Scripts), as names and
+content hashes only. The first run records them in
+`<state dir>/unraid-config-nas.json`; afterwards each added, removed or
+changed item is a warning for 7 days (`unraid_config_change`), then accepted.
+
 ## Running it
 
 The container is one-shot. Its compose default command is `--noop`, so the

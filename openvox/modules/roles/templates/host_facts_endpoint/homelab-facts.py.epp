@@ -26,6 +26,7 @@ dict union operator.
 """
 
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -917,6 +918,55 @@ def collect_unraid_docker_image():
     return {"available": False}
 
 
+# User Scripts that OpenVox writes (roles::unraid_proxy, unraid_backup_proxy,
+# unraid_aoostar_proxy): their changes come from this repository.
+UNRAID_MANAGED_SCRIPTS = {"homelab-compose-up", "nas-backup", "aoostar-display", "aoostar-display-stop"}
+# Top-level flash configs worth watching; editor/favorites are UI state.
+UNRAID_CONFIG_FILES = ("disk", "docker", "domain", "ident", "network", "network-extra", "network-rules", "share")
+
+
+def _sha256(path):
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()[:16]
+
+
+def collect_unraid_config():
+    """Hand-made Unraid settings the repository does not own, for drift
+    detection by the healthreport. Names and content hashes only, never
+    file contents: User Scripts and configs may hold credentials."""
+    items = {}
+    plugin_dir = "/boot/config/plugins"
+    for name in sorted(os.listdir(plugin_dir)):
+        # Names only: plugins update themselves daily (ca.update.applications).
+        if name.endswith(".plg"):
+            items["plugin/" + name[:-4]] = "installed"
+    for name in UNRAID_CONFIG_FILES:
+        path = "/boot/config/%s.cfg" % name
+        if os.path.isfile(path):
+            items["config/" + name] = _sha256(path)
+    share_dir = "/boot/config/shares"
+    for name in sorted(os.listdir(share_dir)):
+        if name.endswith(".cfg"):
+            items["share/" + name[:-4]] = _sha256(os.path.join(share_dir, name))
+    if os.path.isfile("/boot/config/go"):
+        items["config/go"] = _sha256("/boot/config/go")
+    script_dir = "/boot/config/plugins/user.scripts/scripts"
+    schedule = {}
+    try:
+        with open("/boot/config/plugins/user.scripts/schedule.json") as fh:
+            for path, entry in json.load(fh).items():
+                schedule[path.split("/")[-2]] = entry.get("frequency", "")
+    except (OSError, ValueError, AttributeError):
+        pass
+    if os.path.isdir(script_dir):
+        for name in sorted(os.listdir(script_dir)):
+            script = os.path.join(script_dir, name, "script")
+            if name in UNRAID_MANAGED_SCRIPTS or not os.path.isfile(script):
+                continue
+            items["user_script/" + name] = "%s %s" % (schedule.get(name) or "none", _sha256(script))
+    return {"items": items}
+
+
 # ---------------------------------------------------------------------------
 
 def main():
@@ -950,6 +1000,7 @@ def main():
         sections["unraid_notifications"] = section(collect_unraid_notifications)
         sections["unraid_version"] = section(collect_unraid_version)
         sections["unraid_docker_image"] = section(collect_unraid_docker_image)
+        sections["unraid_config"] = section(collect_unraid_config)
         sections["backup"] = section(collect_backup_log)
         sections["backup_verification"] = section(collect_backup_verification)
         sections["backup_targets"] = section(collect_backup_targets)
