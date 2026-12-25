@@ -1,7 +1,7 @@
 # Committed Go binaries: plan
 
-Status: design, waiting for the owner's choice (#810, 2026-12-25). No code
-changes yet.
+Status: decided 2026-12-25 (#810): **Phase 1 only.** Phase 2 is rejected,
+see "Decision" at the end.
 
 ## The problem
 
@@ -133,10 +133,21 @@ Costs, which is why this is not the recommendation:
 Security-wise A adds nothing over B: with reproducible builds, B's pinned
 hash already proves the binary is the source.
 
-## Decision needed
+## Decision
 
-**Is the concern that the binaries cannot be verified, or that binaries
-live in git at all?**
+Owner, 2026-12-25: **Phase 1 only.**
 
-- Verifiability: Phase 1 solves it, in one PR.
-- Binaries in git at all: Phase 1, then Phase 2 option B.
+Phase 2 would add a delivery path that depends on GitHub. If GitHub is
+down, an urgent change goes out by laptop push (`make
+openvox-deploy-<host>`, see DEPLOY_AGENT.md "When GitHub is down"). With
+the binaries in the tree, that push carries exactly the bytes CI verifies
+once GitHub is back, because the build is reproducible: nothing gets out
+of sync and nothing has to be reconciled. With option B the binary would
+not be in the tree, so the laptop push would need its own way to deliver
+it. Two delivery paths to maintain, and the GitHub one is the one that
+fails in an emergency. What it would buy, slower repository growth and a
+lighter fetch, does not outweigh that; the history does not shrink
+either way.
+
+GitHub also stays the source and the deploy path; Forgejo keeps a pull
+mirror as an independent copy (DEPLOY_AGENT.md).
