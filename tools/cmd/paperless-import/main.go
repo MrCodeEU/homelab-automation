@@ -30,6 +30,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -97,6 +98,14 @@ var rules = []rule{
 	{"opencloud/uploader-test", skip, ""},
 }
 
+// Like a skip rule, but with path.Match wildcards per segment; a match on
+// a leading part of the path skips everything below it.
+var skipGlobs = []string{
+	// Test fixtures inside code projects (goDrive's fake invoices and
+	// receipts were imported by mistake on 2026-12-25).
+	"Sync/Projects/*/var/data",
+}
+
 var skipDirs = map[string]bool{
 	".stversions": true, ".stfolder": true, ".Recycle.Bin": true,
 	".git": true, "node_modules": true, "__pycache__": true,
@@ -122,6 +131,9 @@ func allowedExt(ext string, office bool) bool {
 // scans, so they are skipped (the 2026-10-31 import trashed 50 of them).
 func classify(rel string) (class, string) {
 	rel = norm.NFC.String(rel)
+	if skipGlob(rel) {
+		return skip, ""
+	}
 	for _, r := range rules {
 		if rel == r.prefix || strings.HasPrefix(rel, r.prefix+"/") {
 			if r.cls == wissen && isTIFF(rel) {
@@ -135,6 +147,20 @@ func classify(rel string) (class, string) {
 		parts = parts[:2]
 	}
 	return unsortiert, strings.Join(parts, "/")
+}
+
+func skipGlob(rel string) bool {
+	parts := strings.Split(rel, "/")
+	for _, g := range skipGlobs {
+		n := strings.Count(g, "/") + 1
+		if len(parts) <= n {
+			continue
+		}
+		if ok, _ := path.Match(g, strings.Join(parts[:n], "/")); ok {
+			return true
+		}
+	}
+	return false
 }
 
 func isTIFF(rel string) bool {
