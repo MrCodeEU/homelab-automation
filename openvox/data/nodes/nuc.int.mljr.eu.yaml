@@ -97,8 +97,6 @@ roles::vuln_scan::importers:
 # path (roles::nas_mgmt_key).
 roles::vuln_scan::remote_docker_scans:
   nas: 'ssh://nas-mgmt'
-# DefectDojo's leftovers, data included once the final dump exists.
-roles::defectdojo_teardown::server: true
 
 # Recovery key login tested from the LAN 2026-10-25; password login is now off.
 roles::ssh_hardening::disable_passwords: true

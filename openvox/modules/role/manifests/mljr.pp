@@ -31,8 +31,6 @@ class role::mljr {
   include roles::crowdsec_firewall_bouncer
   include roles::grafana_alloy
   include roles::vuln_scan
-  # DefectDojo retired 2026-12-22; drop once applied everywhere.
-  include roles::defectdojo_teardown
   # Pull deploy agent; applies (roles::deploy_agent::mode in
   # data/nodes/mljr.int.mljr.eu.yaml), deploy.yml no longer pushes here
   # (docs/DEPLOY_AGENT.md).
