@@ -16,9 +16,14 @@ services:
       - "${BIND_ADDR:-127.0.0.1}:8186:8186"
     environment:
       TZ: ${TZ:-Europe/Vienna}
+      # ntfy token of the user nas, copied here by roles::unraid_ntfy_proxy
+      # (owned 99:100, read-only). Without the file the app publishes
+      # anonymously.
+      NTFY_TOKEN_FILE: /run/secrets/ntfy/ntfy.header
     volumes:
       - /mnt/user/cloud/data:/mnt/user/cloud
       - /mnt/user/Fotos:/mnt/user/Fotos
+      - /mnt/user/appdata/homelab/ntfy/auto-media-sort:/run/secrets/ntfy:ro
     logging:
       driver: json-file
       options:
