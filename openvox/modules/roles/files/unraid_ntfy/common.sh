@@ -3,6 +3,10 @@ TARGET="nas-mgmt"
 LOCAL_HEADER="/etc/ntfy-tokens/nas.header"
 REMOTE_DIR="/mnt/user/appdata/homelab/ntfy"
 REMOTE_HEADER="$REMOTE_DIR/nas.header"
+# auto-media-sort runs as 99:100 (nobody:users) and cannot read the root-only
+# copy; it gets its own directory, mounted read-only into the container
+# (services/auto-media-sort/docker-compose.yml).
+MEDIA_SORT_DIR="$REMOTE_DIR/auto-media-sort"
 AGENT="/boot/config/plugins/dynamix/notifications/agents/ntfy.sh.sh"
 SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new)
 
