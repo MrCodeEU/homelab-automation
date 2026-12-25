@@ -64,8 +64,14 @@ record_stats() {
     log "BACKUP_STATS: ${name} bytes=${b:-0} files=${c:-0}"
 }
 
+# ntfy token of the user nas (roles::unraid_ntfy_proxy). Without the file
+# curl sends no Authorization header and publishes anonymously.
+NTFY_HEADER="/mnt/user/appdata/homelab/ntfy/nas.header"
+
 send_notification() {
-    curl -s -X POST "https://ntfy.mljr.eu/backup" \
+    local auth=()
+    [ -r "$NTFY_HEADER" ] && auth=(-H "@$NTFY_HEADER")
+    curl -s -X POST "https://ntfy.mljr.eu/backup" "${auth[@]}" \
         -H "Title: NAS Backup" -H "Priority: ${2:-default}" -H "Tags: backup,homelab,nas" \
         -d "$1" >/dev/null 2>&1 || log_warn "Failed to send notification"
 }
