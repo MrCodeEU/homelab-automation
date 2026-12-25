@@ -73,7 +73,7 @@ _check-syntax:
 	fi
 
 ## 3. YAML lint on all docker-compose.yml files
-## 4. Committed service binaries still match their Go source
+## 4. Committed Go binaries are byte for byte the build of their source
 _check-binaries:
 	@echo "==> [4/4] Committed Go binaries vs source"
 	bash ./scripts/service-binary.sh check

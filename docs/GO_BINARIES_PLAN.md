@@ -1,17 +1,24 @@
 # Committed Go binaries: plan
 
 Status: decided 2026-12-25 (#810): **Phase 1 only.** Phase 2 is rejected,
-see "Decision" at the end.
+see "Decision" at the end. Phase 1 is implemented: `tools/binaries.txt`
+lists the binaries, `scripts/service-binary.sh check` rebuilds and
+compares them.
 
 ## The problem
 
-Twelve statically linked Go binaries from `tools/cmd/` are committed to the
-repository:
+Twelve statically linked Go binaries from `tools/cmd/` were tracked by
+`.src-sha256` sidecars (17 were committed in total, see below):
 
 | Kind | Binaries | Where they come from |
 |---|---|---|
 | Host binaries (Puppet installs the file) | deploy-agent, home-ip, provision-kuma, ziti-notify, ziti-renew, ziti-tcp-proxy | `openvox/modules/roles/files/<role>/` |
 | Service binaries (a Dockerfile `COPY`s them into a locally built image) | healthreport, backup-dashboard-collect, paperless-mail-export, speedtest-metrics, ziti-console-proxy, ziti-mesh-exporter | `services/<name>/`, plus a synced copy under `openvox/modules/roles/files/services/` |
+
+Five more committed binaries had no sidecar at all and were not checked
+by anything: csp-reports, provision-syncthing (in a hook directory) and
+the three `schedule-merge` binaries, whose file name differs from their
+command (`schedule-merge-unraid*`). Phase 1 lists all 17 explicitly.
 
 The current tree holds about 155 MB of binaries; `.git` is 275 MB, after 91
 commits that rebuilt binaries.
@@ -34,7 +41,7 @@ sidecar per binary, does not close that gap:
 1. **The builds are reproducible.** With `-buildvcs=false`, a build on the
    owner's machine (Go 1.27.3 from mise) and one in the official
    `golang:1.27.3` image produce byte-identical files for **all 12
-   binaries**. The existing flags (`CGO_ENABLED=0 -trimpath -ldflags '-s
+   binaries** (all 17 after the inventory below). The existing flags (`CGO_ENABLED=0 -trimpath -ldflags '-s
    -w'`) already remove paths and debug data; VCS stamping was the only
    difference.
 2. **Nothing reads the VCS stamp.** No code in `tools/` calls
@@ -62,7 +69,7 @@ Small, no change to how hosts get binaries:
 - `service-binary.sh build`/`build-host` add `-buildvcs=false`.
 - `tools/go.mod` gets `toolchain go1.27.3`; local builds and CI then use
   the same compiler (`GOTOOLCHAIN` downloads it where needed).
-- The CI `go` job rebuilds all 12 binaries from the commit and compares
+- The CI `go` job rebuilds all 17 binaries from the commit and compares
   them byte for byte with the committed files. A mismatch fails the job.
   This replaces the `.src-sha256` sidecars, which are deleted.
 - All binaries are rebuilt once with the new flags, in the same PR.

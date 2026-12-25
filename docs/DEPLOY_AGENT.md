@@ -355,9 +355,9 @@ Findings:
   the older one expired 2024-01-16); go-git verifies with it directly.
 - Poll and apply are cheap: the agent adds seconds, `puppet apply`
   dominates.
-- `tools/go.mod` gains go-git, and go.mod/go.sum are part of every
-  committed service binary's source hash: merging the agent means
-  rebuilding all of them (`scripts/service-binary.sh build`).
+- `tools/go.mod` gains go-git, and a go.mod/go.sum change can change
+  every committed binary: merging the agent means rebuilding all of them
+  (`scripts/service-binary.sh build-all`).
 - The binary is 10 MB static (`CGO_ENABLED=0`), so ugreen (no git)
   works the same.
 

@@ -2,6 +2,8 @@ module github.com/MrCodeEU/homelab-automation/tools
 
 go 1.26.0
 
+toolchain go1.27.3
+
 require (
 	github.com/ProtonMail/go-crypto v1.5.2
 	github.com/breml/go-uptime-kuma-client v0.4.2
