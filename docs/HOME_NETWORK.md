@@ -68,3 +68,10 @@ the iperf3 tests nuc <-> ugreen, nas <-> wd-mycloud.
   returned 502, and nuc's DNS lookups timed out from 01:14:34. The same
   repeater also failed to log in on 2026-12-24 from 02:08, which matches
   that night's Ziti error spike, earlier blamed on the Nuclei scan.
+
+  The MAC is the FRITZ!Box's own 5 GHz network (the mesh backhaul), so all
+  three repeaters lost the Box at once; it also happened on 2026-12-22
+  01:40-01:44. The Box picked its 5 GHz channel automatically. Fix on
+  2026-12-25 13:30: 5 GHz fixed to channel 40 (non-DFS), 2.4 and 6 GHz stay
+  on Autokanal. If drops recur, check whether the 5 GHz width (160 MHz on
+  channel 40 spans 36-64, partly DFS) still lets a radar event force a change.
