@@ -1181,25 +1181,6 @@ services_catalog:
     icon: "mdi:cloud-upload"
     monitor: false
 
-  - name: test-ocis
-    enabled: false
-    managed: false
-    domain: "ocis.mljr.eu"
-    port: 9201
-    host: nas
-    description: "test ocis against opencloud"
-    icon: "mdi:cloud"
-    https_backend: true
-
-  - name: stats
-    enabled: false
-    managed: false
-    domain: "stats.mljr.eu"
-    port: 3000
-    host: nas
-    description: "Statistics"
-    icon: "mdi:chart-line"
-
   - name: projects
     appsec: log
     enabled: true
@@ -1213,15 +1194,6 @@ services_catalog:
     caddy_auth: authelia
     description: "Vikunja Projects and TODOs"
     icon: "mdi:clipboard-list"
-
-  - name: pairdrop
-    enabled: false
-    managed: false
-    domain: "share.mljr.eu"
-    port: 3054
-    host: nas
-    description: "File Sharing"
-    icon: "mdi:share-variant"
 
   - name: dawarich
     enabled: true
