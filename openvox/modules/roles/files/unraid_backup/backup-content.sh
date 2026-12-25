@@ -22,6 +22,11 @@ UGREEN_CONFIG="/mnt/user/appdata/homelab/backup-remote/rclone-ugreen.conf"
 # weekly appdata archive (60+ GB) filled it for 3h on 2026-11-09: 3s latency,
 # every service checked through mljr timed out. 4 MiB/s ~ 34 Mbit/s.
 PCLOUD_BWLIMIT="4M"
+# ugreen sits on the other side of the house: nas hangs off the living-room
+# FRITZ!Repeater, ugreen off the one in the owner's room, so this leg crosses
+# two Wi-Fi mesh hops (~100 Mbit/s measured, docs/HOME_NETWORK.md) that the
+# Wi-Fi clients share. 9 MiB/s ~ 75 Mbit/s keeps it at about 80% of that.
+UGREEN_BWLIMIT="9M"
 UGREEN_AVAILABLE=0
 # A present config file does not mean a writable target. When ugreen's btrfs
 # failed on 2026-07-31 the SFTP login still succeeded, so this leg was still
@@ -84,7 +89,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Fotos -> ugreen:nas/fotos"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Fotos" "ugreen:nas/fotos" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Fotos" "ugreen:nas/fotos" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -129,7 +134,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Videos -> ugreen:nas/fotos-videos"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Videos" "ugreen:nas/fotos-videos" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Videos" "ugreen:nas/fotos-videos" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos-videos/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -174,7 +179,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Wichtiges Scans Adressen -> ugreen:nas/fotos-wichtiges-scans-adressen"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "ugreen:nas/fotos-wichtiges-scans-adressen" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "ugreen:nas/fotos-wichtiges-scans-adressen" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos-wichtiges-scans-adressen/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -199,7 +204,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Musik -> ugreen:nas/musik"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Musik" "ugreen:nas/musik" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Musik" "ugreen:nas/musik" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/musik/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -244,7 +249,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/SB -> ugreen:nas/fotos-sb"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/SB" "ugreen:nas/fotos-sb" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/SB" "ugreen:nas/fotos-sb" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos-sb/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -269,7 +274,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/borgbackup/borg -> ugreen:nas/nextcloud-borg"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/borgbackup/borg" "ugreen:nas/nextcloud-borg" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/borgbackup/borg" "ugreen:nas/nextcloud-borg" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/nextcloud-borg/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -294,7 +299,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /boot -> ugreen:nas/unraid-flash"
-    if rclone --config "$UGREEN_CONFIG" sync "/boot" "ugreen:nas/unraid-flash" \
+    if rclone --config "$UGREEN_CONFIG" sync "/boot" "ugreen:nas/unraid-flash" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/unraid-flash/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -319,7 +324,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/backup/appdata -> ugreen:nas/appdata-backup"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/appdata" "ugreen:nas/appdata-backup" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/appdata" "ugreen:nas/appdata-backup" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/appdata-backup/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -344,7 +349,7 @@ else
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/backup/origami -> ugreen:nas/origami"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/origami" "ugreen:nas/origami" \
+    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/origami" "ugreen:nas/origami" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/origami/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
@@ -432,7 +437,7 @@ if docker exec paperless document_exporter ../export -d -f -na -nt --no-progress
     record_stats "paperless-export" "/mnt/user/backup/paperless-export"
     if [ "$UGREEN_AVAILABLE" = "1" ]; then
         log "Backing up /mnt/user/backup/paperless-export -> ugreen:nas/paperless-export"
-        if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/paperless-export" "ugreen:nas/paperless-export" \
+        if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/paperless-export" "ugreen:nas/paperless-export" --bwlimit "$UGREEN_BWLIMIT" \
             --backup-dir "ugreen:nas/.deleted/paperless-export/${BACKUP_DATE}" \
             --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
             log "SUCCESS: /mnt/user/backup/paperless-export backed up to ugreen"
