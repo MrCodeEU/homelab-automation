@@ -30,6 +30,11 @@ LOCAL_PATH="<%= $local_path %>"
 UGREEN_KEY="/opt/backup-remote/ssh/id_ed25519"
 UGREEN_REMOTE="ugreen:<%= $hostname %>"
 WD_CLOUD_REMOTE="wd-cloud:"
+# wd-mycloud hangs off the living-room FRITZ!Repeater, nuc off the one on the
+# other side of the house: this leg crosses two Wi-Fi mesh hops (~100 Mbit/s
+# measured, docs/HOME_NETWORK.md) that the Wi-Fi clients share. 9 MiB/s ~ 75
+# Mbit/s keeps it at about 80% of that.
+WD_CLOUD_BWLIMIT="9M"
 LOG_FILE="${LOCAL_PATH}/logs/backup-$(date +%Y%m%d).log"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 RETENTION_DAYS=<%= $retention_days %>
@@ -142,7 +147,7 @@ sync_to_wdcloud() {
     local remote_suffix="$2"
 
     timeout "$ITEM_TIMEOUT" rclone sync "$snapshot_dir" "${WD_CLOUD_REMOTE}backup/${remote_suffix}" \
-        --transfers 2 --checkers 4 \
+        --transfers 2 --checkers 4 --bwlimit "$WD_CLOUD_BWLIMIT" \
         --timeout 60s --contimeout 20s --low-level-retries 3 \
         --log-file="$LOG_FILE" --log-level INFO || {
         log_warn "Failed to sync ${remote_suffix} to wd-cloud (push-only copy, not fatal)"

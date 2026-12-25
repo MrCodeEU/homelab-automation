@@ -34,6 +34,12 @@ describe 'roles::backup' do
     )
   end
 
+  it 'caps the wd-cloud leg, which crosses the Wi-Fi mesh' do
+    is_expected.to contain_file('/opt/backups/scripts/backup.sh').with(
+      content: %r{WD_CLOUD_BWLIMIT="9M"\n.*rclone sync "\$snapshot_dir" "\$\{WD_CLOUD_REMOTE\}backup/\$\{remote_suffix\}" \\\n\s+--transfers 2 --checkers 4 --bwlimit "\$WD_CLOUD_BWLIMIT"}m,
+    )
+  end
+
   context 'with the staging on another disk' do
     let(:params) { super().merge(local_path_bind_source: '/srv/container-runtime/backups') }
 
