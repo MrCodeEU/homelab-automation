@@ -441,12 +441,11 @@ class roles::backup (
       'history_volumes'   => ['sure-app-storage'],
     },
     # Logical pg_dump like sure; the postgres volume itself is skipped on
-    # recovery. /opt/backups/archive holds DefectDojo's final dump (retired
-    # 2026-12-22, roles::defectdojo_teardown), kept on owner request.
+    # recovery.
     'secobserve' => {
       'volumes'           => ['secobserve-postgres-data'],
       'pre_hook'          => $secobserve_pre_hook,
-      'paths'             => ['/opt/backups/secobserve-dumps', '/opt/backups/archive'],
+      'paths'             => ['/opt/backups/secobserve-dumps'],
       'post_hook'         => 'rm -rf /opt/backups/secobserve-dumps',
       'restore_post_hook' => $secobserve_restore_hook,
       'recovery_skip_volumes' => ['secobserve-postgres-data'],

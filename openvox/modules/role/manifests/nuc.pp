@@ -57,6 +57,4 @@ class role::nuc {
   include roles::grafana_alloy
   include roles::tutabridge_cli
   include roles::vuln_scan
-  # DefectDojo retired 2026-12-22; drop once applied everywhere.
-  include roles::defectdojo_teardown
 }
