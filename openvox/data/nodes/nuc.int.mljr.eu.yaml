@@ -97,6 +97,19 @@ roles::vuln_scan::importers:
 # path (roles::nas_mgmt_key).
 roles::vuln_scan::remote_docker_scans:
   nas: 'ssh://nas-mgmt'
+# Accepted findings, as SecObserve product rules (so-provision.sh).
+roles::vuln_scan::secobserve_rules:
+  'kuma: old Go healthcheck binary':
+    product: kuma
+    description: >-
+      /app/extra/healthcheck in the uptime-kuma image is built with Go 1.20.5
+      and carries its stdlib CVEs (CVE-2023-45288 and others). It is only an
+      HTTP client to localhost, and since 2026-12-25 it no longer runs: the
+      compose file uses a Node health check instead (services/kuma). Drop
+      this rule once upstream ships a newer build.
+    origin_docker_image_name_tag: '^louislam/uptime-kuma:'
+    origin_component_purl: '^pkg:golang/stdlib@v1\.20\.5$'
+    new_status: 'Risk accepted'
 
 # Recovery key login tested from the LAN 2026-10-25; password login is now off.
 roles::ssh_hardening::disable_passwords: true
