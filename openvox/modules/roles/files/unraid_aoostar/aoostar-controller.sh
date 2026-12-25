@@ -87,6 +87,11 @@ EOF
 }
 
 # Logging function
+# curl options for API calls: an HTTP error (>= 400) makes curl exit 22
+# instead of 0, so callers that test $? see a rejected key or a down
+# Immich as a failure; the body is still printed for the log.
+CURL_API=(-sS --fail-with-body --connect-timeout 5 --max-time 30)
+
 log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
 }
@@ -95,17 +100,25 @@ log_message() {
 login() {
     log_message "Logging in to ${BASE_URL}..."
     
-    LOGIN_RESPONSE=$(curl -s -c cookies.txt \
+    # The vendor UI answers every login with a 302: to /config when the
+    # password is right, back to / when it is wrong. The password goes in
+    # through a file descriptor (printf is a builtin), not curl's argv.
+    local location
+    location=$(curl "${CURL_API[@]}" -c cookies.txt -o /dev/null -w '%{redirect_url}' \
         -X POST \
-        -H 'Content-Type: application/x-www-form-urlencoded' \
-        -d "username=${USERNAME}&password=${PASSWORD}" \
+        --data-urlencode "username=${USERNAME}" \
+        --data-urlencode "password@"<(printf '%s' "$PASSWORD") \
         "${BASE_URL}/")
+    local curl_exit_code=$?
     
-    if [[ $? -eq 0 ]]; then
+    if [[ $curl_exit_code -eq 0 && "$location" == */config ]]; then
         log_message "Login successful"
         return 0
+    elif [[ $curl_exit_code -eq 0 ]]; then
+        log_message "Login rejected (redirect to ${location:-nothing}) - is PASSWORD in controller.env the vendor UI login?"
+        return 1
     else
-        log_message "Login failed"
+        log_message "Login failed (curl exit code: $curl_exit_code)"
         return 1
     fi
 }
@@ -164,7 +177,7 @@ test_immich() {
     # Test API key by searching for random image
     echo "Testing API key..."
     local test_response
-    test_response=$(curl -s \
+    test_response=$(curl "${CURL_API[@]}" \
         -X POST \
         -H "Content-Type: application/json" \
         -H "Accept: application/json" \
@@ -192,7 +205,7 @@ test_immich() {
         for name in "${NAMES[@]}"; do
             name=$(echo "$name" | xargs)
             local person_response
-            person_response=$(curl -s \
+            person_response=$(curl "${CURL_API[@]}" \
                 -H "Accept: application/json" \
                 -H "x-api-key: $IMMICH_API_KEY" \
                 "${IMMICH_URL}/api/search/person?name=${name}")
@@ -274,12 +287,13 @@ clear_panels() {
     log_message "Clearing existing panels..."
     local empty_payload='{"panels": []}'
     
-    curl -s -b cookies.txt \
+    curl "${CURL_API[@]}" -b cookies.txt \
         -X POST \
         -H 'Content-Type: application/json' \
         -H 'Cache-Control: no-cache' \
         -d "$empty_payload" \
-        "${BASE_URL}/save_custom_panels" >/dev/null
+        "${BASE_URL}/save_custom_panels" >/dev/null \
+        || log_message "✗ Clearing panels failed"
     
     sleep 1  # Give it time to clear
 }
@@ -329,7 +343,7 @@ send_config() {
     login || return 1
     
     # Send basic config with all panel parameters
-    CONFIG_RESPONSE=$(curl -s -b cookies.txt \
+    CONFIG_RESPONSE=$(curl "${CURL_API[@]}" -b cookies.txt \
         -X POST \
         -H 'Content-Type: application/x-www-form-urlencoded' \
         -d "offDisplay=${off_display}&language=1&switchTime=10&theme=2&customPanel=${custom_panel}&controlParams=${control_params}&controlDiskTemp=${control_disk_temp}&operationMode=2&type=1" \
@@ -456,7 +470,7 @@ get_new_image() {
             
             # Search for person by name
             local person_response
-            person_response=$(curl -s \
+            person_response=$(curl "${CURL_API[@]}" \
                 -H "Accept: application/json" \
                 -H "x-api-key: $IMMICH_API_KEY" \
                 "${IMMICH_URL}/api/search/person?name=${name}")
@@ -496,7 +510,7 @@ get_new_image() {
     fi
     
     local random_response
-    random_response=$(curl -s \
+    random_response=$(curl "${CURL_API[@]}" \
         -X POST \
         -H "Content-Type: application/json" \
         -H "Accept: application/json" \
@@ -524,18 +538,18 @@ get_new_image() {
     # Download the asset
     log_message "Downloading asset from Immich..."
     local download_result
-    download_result=$(curl -L \
+    download_result=$(curl -sL --connect-timeout 5 --max-time 120 \
         -H "Accept: application/octet-stream" \
         -H "x-api-key: $IMMICH_API_KEY" \
         -w "%{http_code}" \
         -o "$temp_file" \
-        "${IMMICH_URL}/api/assets/${asset_id}/original" 2>&1)
+        "${IMMICH_URL}/api/assets/${asset_id}/original")
     local curl_exit_code=$?
     
-    log_message "Curl exit code: $curl_exit_code, HTTP response: $download_result"
+    log_message "Curl exit code: $curl_exit_code, HTTP status: $download_result"
     
-    # Check if download was successful
-    if [[ $curl_exit_code -eq 0 && -f "$temp_file" && -s "$temp_file" ]]; then
+    # Only a 200 is the image: an error page is a non-empty file too.
+    if [[ $curl_exit_code -eq 0 && "$download_result" == "200" && -s "$temp_file" ]]; then
         local file_size
         file_size=$(stat -c%s "$temp_file" 2>/dev/null || wc -c < "$temp_file")
         log_message "Downloaded file size: $file_size bytes"

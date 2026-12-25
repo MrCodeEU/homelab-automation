@@ -13,12 +13,18 @@ SSH=(ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new)
 SCP=(scp -q -o StrictHostKeyChecking=accept-new)
 
 "${SSH[@]}" "$TARGET" "mkdir -p $APP_DIR $US_DIR/aoostar-display $US_DIR/aoostar-display-stop"
-"${SCP[@]}" "$DIR/aoostar-ctl.sh" "$TARGET:$APP_DIR/aoostar-ctl.sh"
-"${SCP[@]}" "$DIR/aoostar-controller.sh" "$TARGET:$APP_DIR/aoostar-controller.sh"
+# Upload next to the target and rename: the controller daemon is a running
+# bash, which reads its script while it runs. scp onto the file would
+# rewrite it in place under the daemon; mv gives it a new inode and the
+# daemon keeps reading the old one until it is restarted.
+"${SCP[@]}" "$DIR/aoostar-ctl.sh" "$TARGET:$APP_DIR/aoostar-ctl.sh.new"
+"${SCP[@]}" "$DIR/aoostar-controller.sh" "$TARGET:$APP_DIR/aoostar-controller.sh.new"
 "${SCP[@]}" "$DIR/user-script-start.sh" "$TARGET:$US_DIR/aoostar-display/script"
 "${SCP[@]}" "$DIR/user-script-stop.sh" "$TARGET:$US_DIR/aoostar-display-stop/script"
 "${SSH[@]}" "$TARGET" "
-  chmod 755 $APP_DIR/aoostar-ctl.sh $APP_DIR/aoostar-controller.sh
+  chmod 755 $APP_DIR/aoostar-ctl.sh.new $APP_DIR/aoostar-controller.sh.new
+  mv -f $APP_DIR/aoostar-ctl.sh.new $APP_DIR/aoostar-ctl.sh
+  mv -f $APP_DIR/aoostar-controller.sh.new $APP_DIR/aoostar-controller.sh
   chmod 755 $US_DIR/aoostar-display/script $US_DIR/aoostar-display-stop/script
   echo aoostar-display > $US_DIR/aoostar-display/name
   echo aoostar-display-stop > $US_DIR/aoostar-display-stop/name
