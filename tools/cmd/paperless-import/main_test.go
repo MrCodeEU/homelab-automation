@@ -26,6 +26,8 @@ func TestClassifyAndDest(t *testing.T) {
 		{"Fotos/Passwords-Backup.docx", skip, ""},
 		{"Fotos/Fotos/Martina 2013 2019 und WAZ/2018/a.pdf", skip, ""},
 		{"Sync/HTL/Projekt/texture.TIF", skip, ""},
+		{"Sync/Projects/goDrive/var/data/admin/Documents/Finance/2024/invoice-github-feb.pdf", skip, ""},
+		{"Sync/Projects/goDrive/docs/design.pdf", unsortiert, "Unsortiert/Inbox/Projects/goDrive/design.pdf"},
 		{"opencloud/uploader-test/data/storage/users/users/admin/Android/run1/files/d.pdf", skip, ""},
 		{"Sync/JKU Semester 7/CV/figure.tiff", skip, ""},
 		{"Fotos/Fotos/2024 2026/2024 05/scan.tif", unsortiert, "Unsortiert/Inbox/Fotos/2024 2026/scan.tif"},
