@@ -10,19 +10,16 @@
 # this class assumes that precondition, matching Ansible's own role
 # ordering (unraid-bootstrap, unraid-backup, services in that order).
 #
-# IMPORTANT scope correction made before writing this: the services
-# catalog has ~15 entries with `host: nas`, but only 4 have
-# `managed: true` (nas-alloy, ollama, smartctl-exporter-nas,
-# auto-media-sort) - the rest (`nas`, `immich`, `nextcloud`, `dockhand`,
-# `syncthing`, `test-ocis`, `stats`, `projects`, `pairdrop`,
-# `dawarich`) are `managed: false`: real containers, but ones someone set
-# up by hand through the Unraid UI, listed in the catalog purely for
-# health-report/backup-dashboard visibility - Ansible's own "Unraid
-# Services" play header says as much ("The NAS is partially managed: most
-# containers still belong to the Unraid UI"), and cleanup_enabled is
-# forced false in group_vars/unraid.yml specifically so orphan cleanup
-# can never touch them. Only the 4 `managed: true` entries are this
-# class's job.
+# Scope: the `managed: true` nas entries of the services catalog, compose
+# projects under /mnt/user/appdata/homelab. The October 2026 moves brought
+# the former Unraid-UI containers (Immich, Dawarich, Vikunja, Photon,
+# syncthing, Immich-Kiosk) over. Still `managed: false`, listed only for
+# health-report/backup-dashboard visibility: `nas` (the Unraid UI),
+# `nextcloud` (AIO's apache; the mastercontainer is services/nextcloud-aio)
+# and `dockhand` (an Unraid template, kept by the owner). cleanup_enabled
+# stays false for this host, so orphan cleanup never touches containers
+# this class does not own. Unraid's own config (plugins, shares, User
+# Scripts) is not taken over; the healthreport only watches it for drift.
 #
 # No orphaned-service cleanup, no staging/dev deploys, no Kuma
 # provisioning here - none of the managed nas services are staging-enabled
