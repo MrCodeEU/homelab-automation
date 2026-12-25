@@ -91,11 +91,17 @@ var rules = []rule{
 	{"Sync/NUC_Old", skip, ""},
 	{"Sync/Pi4Old", skip, ""},
 	{"Sync/WebDev", skip, ""},
+	// A photo backup, not documents (owner decision 2026-10-31).
+	{"Fotos/Fotos/Martina 2013 2019 und WAZ", skip, ""},
+	// Test uploads from the OpenCloud phone-uploader stress test (2026-11-30).
+	{"opencloud/uploader-test", skip, ""},
 }
 
 var skipDirs = map[string]bool{
 	".stversions": true, ".stfolder": true, ".Recycle.Bin": true,
 	".git": true, "node_modules": true, "__pycache__": true,
+	// Nextcloud's per-user trash and old versions under cloud/data/<user>/.
+	"files_trashbin": true, "files_versions": true,
 }
 
 var officeExts = map[string]bool{
@@ -112,10 +118,15 @@ func allowedExt(ext string, office bool) bool {
 
 // classify returns the class and tag root for a path relative to the source
 // root. Syncthing/macOS may store names decomposed (NFD); rules are NFC.
+// TIFFs under wissen are textures and figures from course projects, not
+// scans, so they are skipped (the 2026-10-31 import trashed 50 of them).
 func classify(rel string) (class, string) {
 	rel = norm.NFC.String(rel)
 	for _, r := range rules {
 		if rel == r.prefix || strings.HasPrefix(rel, r.prefix+"/") {
+			if r.cls == wissen && isTIFF(rel) {
+				return skip, ""
+			}
 			return r.cls, r.root
 		}
 	}
@@ -124,6 +135,11 @@ func classify(rel string) (class, string) {
 		parts = parts[:2]
 	}
 	return unsortiert, strings.Join(parts, "/")
+}
+
+func isTIFF(rel string) bool {
+	ext := strings.ToLower(filepath.Ext(rel))
+	return ext == ".tif" || ext == ".tiff"
 }
 
 // destFor builds the consume-relative destination path for a source file.
@@ -406,8 +422,10 @@ func waitDrained(consume string, stall, poll time.Duration) bool {
 }
 
 // quarantine moves files paperless could not ingest out of consume so they
-// stop blocking the next batch.
-func quarantine(consume, failed string) int {
+// stop blocking the next batch. Its directories get the same owner as the
+// copied files (uid:gid), so a fixed file can be moved back into consume
+// and paperless can delete it there.
+func quarantine(consume, failed string, uid, gid int) int {
 	n := 0
 	filepath.WalkDir(consume, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -415,7 +433,7 @@ func quarantine(consume, failed string) int {
 		}
 		rel, _ := filepath.Rel(consume, path)
 		dst := filepath.Join(failed, rel)
-		if os.MkdirAll(filepath.Dir(dst), 0o755) == nil && os.Rename(path, dst) == nil {
+		if mkdirAllOwned(filepath.Dir(dst), filepath.Dir(failed), uid, gid) == nil && os.Rename(path, dst) == nil {
 			n++
 		}
 		return nil
@@ -539,7 +557,7 @@ func cmdApply(args []string) error {
 		ok := waitDrained(*consume, *stall, 15*time.Second)
 		q := 0
 		if !ok {
-			q = quarantine(*consume, filepath.Join(*state, "failed"))
+			q = quarantine(*consume, filepath.Join(*state, "failed"), *uid, *gid)
 		}
 		fmt.Printf("batch %d: %d copied, drained=%v, quarantined=%d\n", b, copied, ok, q)
 		if *maxBatches > 0 && b >= *maxBatches {

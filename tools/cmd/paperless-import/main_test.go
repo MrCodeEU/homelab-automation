@@ -24,6 +24,12 @@ func TestClassifyAndDest(t *testing.T) {
 		{"Sync/MrCode USB Stick/x.pdf", unsortiert, "Unsortiert/Inbox/MrCode USB Stick/x.pdf"},
 		{"Sync/Games/manual.pdf", skip, ""},
 		{"Fotos/Passwords-Backup.docx", skip, ""},
+		{"Fotos/Fotos/Martina 2013 2019 und WAZ/2018/a.pdf", skip, ""},
+		{"Sync/HTL/Projekt/texture.TIF", skip, ""},
+		{"opencloud/uploader-test/data/storage/users/users/admin/Android/run1/files/d.pdf", skip, ""},
+		{"Sync/JKU Semester 7/CV/figure.tiff", skip, ""},
+		{"Fotos/Fotos/2024 2026/2024 05/scan.tif", unsortiert, "Unsortiert/Inbox/Fotos/2024 2026/scan.tif"},
+		{"Fotos/Wichtiges Scans Adressen/Scans Wichtig/s.tif", persoenlich, "Persönlich/Inbox/Scans Wichtig/s.tif"},
 	}
 	for _, c := range cases {
 		cls, root := classify(c.rel)
@@ -58,6 +64,7 @@ func TestPlanDedupePrefersHigherPriority(t *testing.T) {
 	write("Sync/Persönliches/Dokumente/orig.pdf", "same-content")
 	write("Sync/HTL/other.pdf", "other-content!")
 	write("Sync/Persönliches/.stversions/old.pdf", "ignored")
+	write("cloud/data/admin/files_trashbin/files/x.d1/trashed.pdf", "ignored")
 	write("Sync/Games/m.pdf", "game")
 	write("Sync/HTL/~$tmp.docx", "lock")
 	files, err := walk(root, true)
@@ -99,5 +106,24 @@ func TestCopyFileCreatesOwnedDirsAndKeepsMtime(t *testing.T) {
 	}
 	if err := copyFile(src, dst, consume, os.Getuid(), os.Getgid()); err == nil {
 		t.Fatal("copy over an existing file must fail (O_EXCL)")
+	}
+}
+
+func TestQuarantineOwnsItsDirectories(t *testing.T) {
+	root := t.TempDir()
+	consume := filepath.Join(root, "consume")
+	failed := filepath.Join(root, "state", "failed")
+	os.MkdirAll(filepath.Join(consume, "Wissen", "HTL"), 0o755)
+	os.MkdirAll(filepath.Dir(failed), 0o755)
+	os.WriteFile(filepath.Join(consume, "Wissen", "HTL", "bad.pdf"), []byte("x"), 0o644)
+	uid, gid := os.Getuid(), os.Getgid()
+	if n := quarantine(consume, failed, uid, gid); n != 1 {
+		t.Fatalf("quarantined %d files, want 1", n)
+	}
+	if _, err := os.Stat(filepath.Join(failed, "Wissen", "HTL", "bad.pdf")); err != nil {
+		t.Fatalf("file not in quarantine: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(consume, "Wissen", "HTL", "bad.pdf")); !os.IsNotExist(err) {
+		t.Fatalf("file still in consume: %v", err)
 	}
 }
