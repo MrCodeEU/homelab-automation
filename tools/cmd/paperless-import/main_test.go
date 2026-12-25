@@ -26,6 +26,7 @@ func TestClassifyAndDest(t *testing.T) {
 		{"Fotos/Passwords-Backup.docx", skip, ""},
 		{"Fotos/Fotos/Martina 2013 2019 und WAZ/2018/a.pdf", skip, ""},
 		{"Sync/HTL/Projekt/texture.TIF", skip, ""},
+		{"opencloud/uploader-test/data/storage/users/users/admin/Android/run1/files/d.pdf", skip, ""},
 		{"Sync/JKU Semester 7/CV/figure.tiff", skip, ""},
 		{"Fotos/Fotos/2024 2026/2024 05/scan.tif", unsortiert, "Unsortiert/Inbox/Fotos/2024 2026/scan.tif"},
 		{"Fotos/Wichtiges Scans Adressen/Scans Wichtig/s.tif", persoenlich, "Persönlich/Inbox/Scans Wichtig/s.tif"},
@@ -63,6 +64,7 @@ func TestPlanDedupePrefersHigherPriority(t *testing.T) {
 	write("Sync/Persönliches/Dokumente/orig.pdf", "same-content")
 	write("Sync/HTL/other.pdf", "other-content!")
 	write("Sync/Persönliches/.stversions/old.pdf", "ignored")
+	write("cloud/data/admin/files_trashbin/files/x.d1/trashed.pdf", "ignored")
 	write("Sync/Games/m.pdf", "game")
 	write("Sync/HTL/~$tmp.docx", "lock")
 	files, err := walk(root, true)

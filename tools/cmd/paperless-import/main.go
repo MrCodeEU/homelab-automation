@@ -93,11 +93,15 @@ var rules = []rule{
 	{"Sync/WebDev", skip, ""},
 	// A photo backup, not documents (owner decision 2026-10-31).
 	{"Fotos/Fotos/Martina 2013 2019 und WAZ", skip, ""},
+	// Test uploads from the OpenCloud phone-uploader stress test (2026-11-30).
+	{"opencloud/uploader-test", skip, ""},
 }
 
 var skipDirs = map[string]bool{
 	".stversions": true, ".stfolder": true, ".Recycle.Bin": true,
 	".git": true, "node_modules": true, "__pycache__": true,
+	// Nextcloud's per-user trash and old versions under cloud/data/<user>/.
+	"files_trashbin": true, "files_versions": true,
 }
 
 var officeExts = map[string]bool{
