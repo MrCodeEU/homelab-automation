@@ -47,7 +47,7 @@ specifically (firewalld zone, "outbound to mljr") may need a word changed.
   `ziti/tofu/services.tf`: `<h>` in `ssh_hosts` (intercept and bind).
 - `tools/internal/healthreport/collectors/pki.go`: a `pkiTargets` entry
   `<ip>:8442` / `router-<h>` (rebuild the binary:
-  `scripts/service-binary.sh`).
+  `scripts/service-binary.sh build healthreport`).
 
 Then `mkdir openvox/modules/roles/files/services/ziti-router-<h>` (the
 sync only fills existing destinations), `scripts/sync-openvox-service-files.sh sync`, `PATH=/usr/bin:$PATH

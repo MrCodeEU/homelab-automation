@@ -12,8 +12,8 @@ RUN apk add --no-cache ca-certificates qpdf \
     && addgroup -g ${APP_UID} mailexport \
     && adduser -D -H -u ${APP_UID} -G mailexport mailexport
 
-# Compiled statically on a dev machine with scripts/service-binary.sh; CI
-# fails when tools/cmd/paperless-mail-export changed without a rebuild.
+# Compiled statically and reproducibly with scripts/service-binary.sh; CI
+# rebuilds it and fails when the committed file differs from the source.
 COPY paperless-mail-export /usr/local/bin/paperless-mail-export
 
 USER mailexport

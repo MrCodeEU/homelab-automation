@@ -1,0 +1,28 @@
+# Committed Go binaries: <path in the repo> <command under tools/cmd/>.
+# scripts/service-binary.sh builds them reproducibly; its `check` (CI and
+# `make test`) rebuilds every one and fails when a committed file differs
+# by one byte, or when a committed binary is not listed here.
+# openvox/modules/roles/files/services/ holds synced copies of services/
+# (make sync-openvox-services) and is not listed.
+# See docs/GO_BINARIES_PLAN.md.
+
+# Host binaries, installed by their OpenVox role
+openvox/modules/roles/files/deploy_agent/deploy-agent          deploy-agent
+openvox/modules/roles/files/home_ip/home-ip                    home-ip
+openvox/modules/roles/files/services_common/provision-kuma     provision-kuma
+openvox/modules/roles/files/unraid/schedule-merge              schedule-merge-unraid
+openvox/modules/roles/files/unraid_aoostar/schedule-merge      schedule-merge-unraid-aoostar
+openvox/modules/roles/files/unraid_backup/schedule-merge       schedule-merge-unraid-backup
+openvox/modules/roles/files/ziti_notify/ziti-notify            ziti-notify
+openvox/modules/roles/files/ziti_renew/ziti-renew              ziti-renew
+openvox/modules/roles/files/ziti_tcp_proxy/ziti-tcp-proxy      ziti-tcp-proxy
+
+# Service binaries, copied into a locally built image or run by a hook
+services/backup-dashboard/backup-dashboard-collect             backup-dashboard-collect
+services/csp-reports/csp-reports                               csp-reports
+services/healthreport/healthreport                             healthreport
+services/paperless-mail-export/paperless-mail-export           paperless-mail-export
+services/speedtest-metrics/speedtest-metrics                   speedtest-metrics
+services/syncthing-ugreen/hooks/provision-syncthing            provision-syncthing
+services/ziti-console/ziti-console-proxy                       ziti-console-proxy
+services/ziti-mesh-exporter/ziti-mesh-exporter                 ziti-mesh-exporter
