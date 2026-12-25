@@ -26,8 +26,13 @@ FRITZ!Box 5690 Pro (192.168.50.1, middle of the house)
       +-- mesh -- FRITZ!Repeater 1200 AX (another room, weak coverage)
 ```
 
-Each repeater connects to the FRITZ!Box itself, not to another repeater.
-The Wi-Fi clients (phones, laptops, TV) share the same mesh.
+Each repeater connects to the FRITZ!Box itself, not to another repeater,
+over Wi-Fi: the old house has no LAN cabling. Powerline gave about the same
+speed but became unstable under appliance load (dishwasher, washing machine,
+induction hob, heat pump). The only wired option would be MoCA over the
+satellite coax (European band), which could join the two repeaters but not
+the FRITZ!Box. nas cannot move to the switch side (no space). The Wi-Fi
+clients (phones, laptops, TV) share the same radios as the backhaul.
 
 ## What crosses the mesh
 
@@ -52,3 +57,14 @@ the iperf3 tests nuc <-> ugreen, nas <-> wd-mycloud.
 - Internet: about 300 down and 190-240 up (speedtest-metrics on nuc, December 2026).
 - nas -> ugreen across the mesh: 99 Mbit/s (2026-11-04).
 - nuc <-> ugreen on the switch: 700-940 Mbit/s (iperf3 over Ziti; nuc's 1G port is the limit).
+
+## Incidents
+
+- 2026-12-25 01:14-01:20: a repeater (backhaul MAC `96:76:C3:03:2C:80`)
+  lost the FRITZ!Box and failed to log in again for about 5 minutes. A
+  repeater had narrowed its 2.4 GHz channel bandwidth at 01:14:44, and the
+  Box renewed its internet connection at 01:16:07. All three home Ziti
+  routers missed controller heartbeats from 01:14:44, every Ziti vhost
+  returned 502, and nuc's DNS lookups timed out from 01:14:34. The same
+  repeater also failed to log in on 2026-12-24 from 02:08, which matches
+  that night's Ziti error spike, earlier blamed on the Nuclei scan.
