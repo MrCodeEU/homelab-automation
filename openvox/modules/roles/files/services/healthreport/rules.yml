@@ -517,6 +517,13 @@ rules:
   # are normal noise right after an app's policy changes and settle down -
   # new_only surfaces a distinct (directive, document) pair once, not every
   # day it keeps recurring.
+  # Unraid settings the repository does not own (plugins, flash and share
+  # configs, hand-made User Scripts) changed on nas: collectors/
+  # unraid_config.go keeps each change for 7 days, then accepts it.
+  unraid_config_change:
+    type: present
+    level: warn
+
   csp_violation:
     type: new_only
     level: warn

@@ -625,6 +625,7 @@ func ugreenObservations(result *hr.CollectorResult, host string, sections map[st
 }
 
 func unraidObservations(result *hr.CollectorResult, host string, sections map[string]any, cfg hr.Config) {
+	unraidConfigObservations(result, host, sections, cfg.StateDir, time.Now())
 	if array, ok := section(sections, "unraid_array"); ok {
 		disks, _ := array["disks"].([]any)
 		result.Observations = append(result.Observations, &hr.Observation{
