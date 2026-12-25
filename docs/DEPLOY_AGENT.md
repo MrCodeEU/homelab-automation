@@ -232,9 +232,55 @@ promise that, so a lost notification has to be noticed.
 | Apply fails | Outbox result (ntfy, else mail); no retry loop |
 | Agent dead or stuck | Poll metric goes stale, healthreport crit; laptop push still works |
 | Broken agent release | Cannot deploy its own fix: the laptop push repairs it |
-| GitHub down | No deploys; hosts keep running as they are |
+| GitHub down | No agent deploys; hosts keep running as they are. Urgent changes: the laptop push, see below |
 | Request for an old commit | Refused (rollback protection), reported |
 | GitHub rotates its key | New key into the keyring by OpenVox before the old one expires |
+
+## When GitHub is down
+
+Decision 2026-12-25 (#810): GitHub stays the source, the CI and the deploy
+path. A second deploy source was considered and rejected:
+
+- **Forgejo as the source** (on nuc) fails together with the lab: home
+  power, the fiber line, the Wi-Fi mesh, nuc reboots, Ziti. A deploy is
+  needed most while the lab is broken, and GitHub fails independently of
+  it. It would also break the rule in DISASTER_RECOVERY.md that bootstrap
+  never depends on a service inside the lab, Forgejo would deploy itself,
+  and CI, Renovate, Dependabot, deploy requests and the app repos'
+  dispatches would all have to move.
+- **Forgejo as a fallback remote** for the agents would be safe (they
+  verify signatures and refuse rollbacks) but could only re-deliver
+  commits merged before the outage: new commits cannot land on main and
+  requests are signed by GitHub. Deploying new commits through it would
+  need a second writable main and the owner's key in every agent's
+  keyring.
+
+Instead:
+
+- Forgejo **pull-mirrors** this repository every hour
+  (`mrcode/homelab-automation`, created by services/forgejo's post-deploy
+  hook), an independent copy should the GitHub account or the repository
+  be lost.
+- An urgent change during an outage goes out by **laptop push**, which
+  needs neither GitHub nor Forgejo:
+
+  1. Commit on a local branch (signed, as always) and run `make test`.
+  2. `make openvox-check-<host>`, then `make openvox-deploy-<host>`. It
+     syncs the local tree over Ziti SSH and runs the same
+     `scripts/openvox-apply.sh` as the agent. opkssh logs in through
+     Authelia, not GitHub. Downloads from GitHub releases (Caddy, opkssh,
+     Ziti, Forge modules) happen only when their pin changed, so keep
+     such bumps out of an outage deploy.
+  3. Once GitHub is back: push the branch and open the PR as usual. After
+     the merge the next agent deploy applies main. A laptop push does not
+     touch the agent's state, and main descends from the commit the agent
+     last applied, so the rollback check accepts it. The committed Go binaries are part of the
+     tree, so the laptop push delivers exactly the bytes that CI verifies
+     afterwards (docs/GO_BINARIES_PLAN.md).
+
+  The agent's weekly noop compares a host with the last commit *it*
+  applied, so it reports the laptop-pushed change as drift until main
+  catches up. That is expected.
 
 ## Rollout
 

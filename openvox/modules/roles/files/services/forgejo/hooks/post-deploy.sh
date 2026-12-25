@@ -82,6 +82,45 @@ if [ -n "${OIDC_SECRET}" ]; then
   fi
 fi
 
+# Pull mirrors of GitHub repositories, an independent copy should the GitHub
+# account or a repository be lost (decision 2026-12-25, see
+# docs/DEPLOY_AGENT.md "When GitHub is down"). GitHub stays the source and
+# the deploy path; Forgejo pulls every hour. Created once, as public
+# mirrors owned by mrcode; an existing repository of that name is left
+# alone. Forgejo's CLI can create an API token but not delete one, so the
+# token used for the creation is removed from the database right after.
+FORGEJO_MIRROR_OWNER="mrcode"
+FORGEJO_MIRRORS=(
+  "https://github.com/MrCodeEU/homelab-automation.git"
+)
+for clone_url in "${FORGEJO_MIRRORS[@]}"; do
+  repo_name="$(basename "${clone_url}" .git)"
+  if curl -fsS -o /dev/null "http://127.0.0.1:3300/api/v1/repos/${FORGEJO_MIRROR_OWNER}/${repo_name}"; then
+    continue
+  fi
+  token_name="mirror-provision-$(date +%s)"
+  token="$(docker exec --user 1000:1000 forgejo-app forgejo admin user generate-access-token \
+    --username "${FORGEJO_MIRROR_OWNER}" --token-name "${token_name}" --scopes write:repository --raw)" \
+    || { echo "FAILED: creating a token to set up the ${repo_name} mirror."; exit 1; }
+  body="$(jq -n --arg url "${clone_url}" --arg name "${repo_name}" --arg owner "${FORGEJO_MIRROR_OWNER}" \
+    '{clone_addr: $url, repo_name: $name, repo_owner: $owner, mirror: true, mirror_interval: "1h", private: false, service: "git"}')"
+  # The token goes to curl as a header file on a file descriptor, not argv.
+  if curl -fsS -o /dev/null -X POST "http://127.0.0.1:3300/api/v1/repos/migrate" \
+      -H @<(printf 'Authorization: token %s\n' "${token}") \
+      -H 'Content-Type: application/json' --data "${body}"; then
+    echo "Forgejo mirror ${FORGEJO_MIRROR_OWNER}/${repo_name} of ${clone_url} created."
+  else
+    mirror_failed=1
+  fi
+  unset token
+  docker exec forgejo-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -qtAc "DELETE FROM access_token WHERE name = '"'${token_name}'"'"' >/dev/null \
+    || echo "WARNING: could not delete the token ${token_name}; delete it in Forgejo's settings."
+  if [ "${mirror_failed:-0}" = 1 ]; then
+    echo "FAILED: creating the Forgejo mirror of ${clone_url}."
+    exit 1
+  fi
+done
+
 register_output="$(docker exec --user 1000:1000 forgejo-app forgejo forgejo-cli actions register \
   --name nuc-runner \
   --secret "${RUNNER_SECRET}" 2>&1)" || {
