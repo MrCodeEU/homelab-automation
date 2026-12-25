@@ -74,6 +74,20 @@ describe 'roles::vuln_scan' do
         'description' => "Example app (services/example on nuc)\n\nhttps://example.mljr.eu",
       )
       expect(wanted['products']['public']['group']).to eq('external')
+      expect(wanted['rules']).to eq({})
+    end
+
+    context 'with product rules' do
+      let(:params) do
+        super().merge(secobserve_rules: {
+                        'accept old binary' => { 'product' => 'example', 'new_status' => 'Risk accepted' },
+                      })
+      end
+
+      it 'passes them to so-provision' do
+        wanted = JSON.parse(catalogue.resource('file', '/etc/vuln-scan/secobserve-products.json')[:content])
+        expect(wanted['rules']).to eq('accept old binary' => { 'product' => 'example', 'new_status' => 'Risk accepted' })
+      end
     end
 
     it 'provisions after the SecObserve backend is up, idempotently' do

@@ -76,6 +76,11 @@ class roles::vuln_scan (
   # password from vault_secobserve_import_password. Unset on nuc, which uses
   # `importer`.
   Optional[String] $secobserve_user = undef,
+  # SecObserve host only: product rules, name => {product, the rule's match
+  # fields (regexes, matched from the start), new_status/new_severity,
+  # description}. so-provision.sh creates or corrects them and applies them
+  # to the product's findings; rules not listed here are left alone.
+  Hash[String, Hash] $secobserve_rules = {},
 ) {
   $dir = '/usr/local/libexec/vuln-scan'
   $etc_dir = '/etc/vuln-scan'
@@ -171,6 +176,7 @@ class roles::vuln_scan (
       content => stdlib::to_json_pretty({
         'groups'   => $so_groups,
         'products' => $so_service_products + $so_system_products + $so_nuclei_product,
+        'rules'    => $secobserve_rules,
       }),
       require => File[$etc_dir],
     }

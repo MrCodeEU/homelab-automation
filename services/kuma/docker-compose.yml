@@ -15,6 +15,21 @@ services:
       # 2-slim ships no MariaDB server and no Chromium (about 230 fewer
       # image CVEs); SQLite is plenty for ~55 monitors.
       - UPTIME_KUMA_DB_TYPE=sqlite
+    # The image's HEALTHCHECK runs extra/healthcheck, a Go 1.20.5 binary from
+    # 2023 that scanners flag with ~25 stdlib CVEs (CVE-2023-45288 and
+    # others; it is only an HTTP client to localhost). Same check with the
+    # image's own Node, so that binary never runs. Timings as upstream.
+    # The file stays in the image; its findings are accepted in SecObserve.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get({host:'127.0.0.1',port:3001,timeout:25000},r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1)).on('timeout',()=>process.exit(1))"
+      interval: 60s
+      timeout: 30s
+      start_period: 180s
+      retries: 5
 
   # Checks over Ziti instead of the tailnet (identity kuma-nuc, ziti/tofu
   # m2m.tf): the CrowdSec LAPI on mljr and mljr's inbound SMTP, which nuc's
