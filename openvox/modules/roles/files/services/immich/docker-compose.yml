@@ -64,13 +64,10 @@ services:
 
   immich-postgres:
     # PostgreSQL 19 (Immich v4's recommended path; <18 gets deprecated in v5).
-    # The -upgrade variant also ships the old servers: on start it upgrades
-    # the 16 cluster with pg_upgrade (copy, so fastpool needs room for a
-    # second copy) into /var/lib/postgresql/data/19 and keeps the old one in
-    # /var/lib/postgresql/data/16.bak. Immich rebuilds its vector indexes on
-    # its next start. Afterwards: switch to the tag without -upgrade and
-    # delete 16.bak (#810).
-    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
+    # The 16 -> 19 upgrade ran on 2026-12-22 with the -upgrade variant of this
+    # tag (pg_upgrade into /var/lib/postgresql/data/19, #850). After three good
+    # days this is the plain tag, without the old servers (#810).
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     container_name: Immich_PostgreSQL
     restart: unless-stopped
     # Internal network only (Phase 7). It ran on the host network until
