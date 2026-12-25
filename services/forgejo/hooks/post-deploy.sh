@@ -95,7 +95,13 @@ FORGEJO_MIRRORS=(
 )
 for clone_url in "${FORGEJO_MIRRORS[@]}"; do
   repo_name="$(basename "${clone_url}" .git)"
-  if curl -fsS -o /dev/null "http://127.0.0.1:3300/api/v1/repos/${FORGEJO_MIRROR_OWNER}/${repo_name}"; then
+  # In the database: the API needs a login (REQUIRE_SIGNIN_VIEW) and would
+  # answer 403 for an existing repository as well as for a missing one.
+  # psql substitutes :'o'/:'n' only in a query read from stdin, not -c.
+  exists="$(printf '%s\n' "SELECT count(*) FROM repository WHERE owner_name = :'o' AND lower_name = lower(:'n');" \
+    | docker exec -i forgejo-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -qtA -v o="$1" -v n="$2"' sh "${FORGEJO_MIRROR_OWNER}" "${repo_name}")" \
+    || { echo "FAILED: looking up ${FORGEJO_MIRROR_OWNER}/${repo_name} in forgejo-db."; exit 1; }
+  if [ "${exists}" != 0 ]; then
     continue
   fi
   token_name="mirror-provision-$(date +%s)"
