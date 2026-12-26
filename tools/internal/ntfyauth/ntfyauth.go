@@ -4,8 +4,8 @@
 // (-H @file) and the Go clients.
 //
 // A missing or empty file means no credentials: the client publishes
-// anonymously, which works while ntfy_anonymous_access is on. The file is
-// read on every send, so a rotated token needs no restart.
+// anonymously, which ntfy refuses since ntfy_anonymous_access went false
+// (2026-12-26). The file is read on every send, so a rotated token needs no restart.
 package ntfyauth
 
 import (

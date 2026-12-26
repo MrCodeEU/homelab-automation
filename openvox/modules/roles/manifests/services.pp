@@ -319,7 +319,7 @@ class roles::services (
       'ntfy' => roles::ntfy_auth(
         lookup('ntfy_topic_whitelist', { 'default_value' => [] }),
         lookup('ntfy_users', { 'default_value' => {} }),
-        lookup('ntfy_anonymous_access', { 'default_value' => true }),
+        lookup('ntfy_anonymous_access', { 'default_value' => false }),
       ),
       'ziti-controller' => {
         'admin_password' => lookup('vault_ziti_admin_password', { 'default_value' => '' }),
