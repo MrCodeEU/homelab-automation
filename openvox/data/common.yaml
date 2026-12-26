@@ -229,9 +229,10 @@ ntfy_topic_whitelist:
   - homelab-health
   - backup
 
-# Anonymous read-write on every topic in ntfy_topic_whitelist while the
-# clients move to tokens (#810 ntfy hardening); false is the cutover.
-ntfy_anonymous_access: true
+# Anonymous read-write on every topic in ntfy_topic_whitelist. Off since
+# the cutover on 2026-12-26 (#810 ntfy hardening): every publisher and
+# subscriber uses a token or the owner login, anonymous requests get 403.
+ntfy_anonymous_access: false
 
 # ntfy users. owner (the phone app) logs in with vault_ntfy_owner_password;
 # every other user is an app that authenticates with one token per client
@@ -251,8 +252,9 @@ ntfy_users:
     tokens: [nuc, mljr, ugreen]
   backup:
     # backup.sh/verify.sh on each host, paperless-mail-export on nuc
+    # (ugreen runs no roles::backup and publishes nothing here)
     write: [backup, homelab-health]
-    tokens: [nuc, mljr, ugreen]
+    tokens: [nuc, mljr]
   healthreport:
     write: [homelab-health]
     # ntfy_updates collector reads diun's update messages

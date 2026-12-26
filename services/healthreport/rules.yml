@@ -415,8 +415,9 @@ rules:
     type: present
     level: warn
 
-  # Topic used without a token (#810 ntfy hardening): the clients still to
-  # move before ntfy_anonymous_access goes false. Shows daily until done.
+  # Topic used without a token (#810 ntfy hardening). Since the cutover
+  # (ntfy_anonymous_access: false) ntfy answers 403 and this cannot fire;
+  # a reappearance means anonymous access was switched back on.
   ntfy_anonymous:
     type: present
     level: warn
