@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 # One-shot batch job started by a systemd timer, not a long-running service:
 # there is no steady state to probe.
