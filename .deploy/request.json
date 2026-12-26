@@ -1,1 +1,1 @@
-{"id":"20261226T083103Z-51922015917","host":"mljr","commit":"f31081308fa12dbb7d9bff1b7fca7ed9f7540ca8","trigger":"workflow_dispatch","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261226T211127Z-52009176599","host":"mljr","commit":"c75761498f5904f7df0cdd7910474ab0f5171dd2","trigger":"schedule","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
