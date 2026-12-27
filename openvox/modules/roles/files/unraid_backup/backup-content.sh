@@ -437,6 +437,14 @@ fi
 # document_importer), then ship it to ugreen only. No pCloud leg: this holds
 # identity documents and payslips and the pCloud remote is not encrypted.
 total_count=$((total_count + 1))
+# Unraid's Appdata Backup plugin (weekly, Sunday 05:00) stops paperless for
+# its archive and starts it again a minute later; this run reached the
+# export while it was down every Sunday (2026-12-20, 12-27). Wait for it to
+# be healthy again, up to 30 minutes.
+for _ in $(seq 1 60); do
+    [ "$(docker inspect -f '{{.State.Health.Status}}' paperless 2>/dev/null)" = healthy ] && break
+    sleep 30
+done
 log "Exporting paperless-ngx -> /mnt/user/backup/paperless-export"
 if docker exec paperless document_exporter ../export -d -f -na -nt --no-progress-bar >> "$LOG_FILE" 2>&1; then
     log "SUCCESS: paperless-ngx export refreshed"
