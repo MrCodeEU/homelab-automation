@@ -1,1 +1,1 @@
-{"id":"20261226T211129Z-52009176599","host":"nuc","commit":"c75761498f5904f7df0cdd7910474ab0f5171dd2","trigger":"schedule","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
+{"id":"20261227T152535Z-52129776896","host":"nuc","commit":"4facae935857e12d2a204f448cf044823ebbc49f","trigger":"workflow_dispatch","service":"","staging_services":"","docker_prune":false,"reboot_if_needed":false}
