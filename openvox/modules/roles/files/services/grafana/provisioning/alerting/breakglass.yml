@@ -1,0 +1,65 @@
+# Grafana alerting as code: break-glass SSH key use (docs/BREAKGLASS.md,
+# docs/ZERO_TRUST_PLAN.md Phase 1 "alert on break-glass key use").
+# Notification policy and contact point: ziti.yml, which holds the one
+# policy tree; its `breakglass=true` route is never muted.
+#
+# Every sshd login with one of the keys in `breakglass_pubkeys`
+# (openvox/data/common.yaml) fires once per host. The 24 h window also
+# catches lines that reach Loki late (Alloy replays after a Loki or Ziti
+# outage, with the original timestamp); the alert then stays firing for
+# a day (one repeat after 12 h, ziti.yml) and resolves by itself. sshd logs the key's
+# SHA256 fingerprint; scripts/check-breakglass-alert.sh (make test) fails
+# when this list and the keys in common.yaml differ.
+#
+# Coverage: mljr, nuc and ugreen ship sshd's log as job="auth", nas as
+# job="system". wd_mycloud and Home Assistant do not ship sshd logs, so a
+# break-glass login there is not alerted. The selector must never include
+# job="docker": Loki logs the query text, fingerprints included, and the
+# rule would match its own echo.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: breakglass
+    folder: Infrastructure
+    interval: 1m
+    rules:
+      - uid: breakglass-ssh-login
+        title: Break-glass SSH login
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 86400, to: 0 }
+            datasourceUid: loki
+            model:
+              # BEGIN breakglass fingerprints
+              expr: >-
+                sum by (host) (count_over_time({job=~"auth|system"}
+                |= "Accepted publickey"
+                |~ "SHA256:(H2RzPCAWMoe5J5soGaCV6PU/AyFkLCEB9t3Dc5bfkjY|yEWdTBv1B74DZGTDRZ0vAoCCZXbAAElj2zIcTT6dFCk|q5hU0KScRvD35x1jbcNoMgSCUYuDyV93BDGidBdlbYc)"
+                [24h]))
+              # END breakglass fingerprints
+              queryType: instant
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+              refId: C
+        # No match is no data: that is the normal state.
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: 'Break-glass SSH key used on {{ $labels.host }}.'
+          description: >-
+            A login with a key from breakglass_pubkeys (YubiKey or the
+            Bitwarden recovery key) on {{ $labels.host }}. Expected only in an
+            emergency or a drill; otherwise treat the key as compromised and
+            follow docs/BREAKGLASS.md "Revoking a key".
+        labels:
+          severity: critical
+          breakglass: 'true'

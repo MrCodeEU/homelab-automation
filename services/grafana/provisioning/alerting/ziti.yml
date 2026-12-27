@@ -53,8 +53,13 @@ policies:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 12h
-    # The root policy cannot be muted; this route matches every alert.
+    # The root policy cannot be muted; the second route matches every alert.
     routes:
+      # Break-glass use (breakglass.yml) is never muted, not even in the
+      # maintenance window: it is an alarm, not an outage.
+      - receiver: ntfy-homelab-security
+        object_matchers:
+          - ['breakglass', '=', 'true']
       - receiver: ntfy-homelab-security
         object_matchers:
           - ['alertname', '=~', '.+']

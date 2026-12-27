@@ -127,6 +127,9 @@ If both YubiKeys are lost or broken:
    file name.
 2. Add its public key to `breakglass_pubkeys` in
    `openvox/data/common.yaml`. To revoke a lost key, remove its line.
+   Update the fingerprint list in
+   `services/grafana/provisioning/alerting/breakglass.yml` to match
+   (`ssh-keygen -lf`); `make test` fails until both agree.
 3. Deploy mljr, nuc and ugreen (`roles::ssh_hardening`) and nuc
    (`roles::wd_mycloud_proxy`, which updates wd_mycloud):
    `gh workflow run deploy.yml --ref main -f limit=all`.
@@ -139,6 +142,18 @@ If both YubiKeys are lost or broken:
      The list button in the UI did not work for pasting keys; the YAML
      editor does. Restart the add-on afterwards.
 5. Test a login on every host with the new key before relying on it.
+
+## Alert on use
+
+Every sshd login with a break-glass key raises the Grafana alert
+"Break-glass SSH login" to ntfy `homelab-security`, never muted
+(`services/grafana/provisioning/alerting/breakglass.yml`). It matches the
+keys' fingerprints in the sshd logs that reach Loki: mljr, nuc, ugreen and
+nas. Not covered: wd_mycloud and Home Assistant (their sshd logs are not
+shipped), Tailscale use itself and Grafana's local admin. The alert needs
+Loki on nuc and Grafana; a login while those are down is alerted once
+they are back and the lines arrive (the rule looks back 24 h). It stays
+firing for a day after each use, then resolves.
 
 ## Status (2026-11-04)
 
