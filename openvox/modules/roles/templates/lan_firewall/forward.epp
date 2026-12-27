@@ -17,7 +17,11 @@
 <% $lan_cidrs.each |$cidr| { -%>
 <% $exceptions.sort.each |$e| { -%>
 <% $pp = $e.split(':') -%>
+<% if $pp.length == 1 { -%>
+-A HOMELAB-FORWARD -d <%= $cidr %> -p <%= $pp[0] %> -j RETURN
+<% } else { -%>
 -A HOMELAB-FORWARD -d <%= $cidr %> -p <%= $pp[0] %> -m <%= $pp[0] %> --dport <%= $pp[1] %> -j RETURN
+<% } -%>
 <% } -%>
 <% ['docker0', 'br-+'].each |$i| { -%>
 -A HOMELAB-FORWARD -i <%= $i %> -d <%= $cidr %> -m conntrack --ctstate NEW -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "homelab-fwd: " --log-level 6

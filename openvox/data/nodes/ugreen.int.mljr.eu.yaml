@@ -71,3 +71,17 @@ roles::ziti_renew::identities:
   - file: '/volume1/homelab/ziti-proxy-ugreen/data/m2m-ugreen.json'
     restart: 'docker restart ziti-proxy-ugreen'
   - file: '/volume1/homelab/ziti-router-ugreen/data/ugreen.cert'
+
+# Phase 7 enforce (2026-12-27, from 7 days of log mode, #810): the LAN
+# reaches only the default ports plus these. Everything else seen was
+# SSDP/NAT-PMP replies, NetBIOS from wd_mycloud, UGOS UPnP probes and
+# Syncthing NAT-mapped ports nothing listens on.
+roles::lan_firewall::mode: 'enforce'
+roles::lan_firewall::egress_mode: 'enforce'
+# 41641: Tailscale's direct WireGuard path (the Ziti-independent
+# emergency access, docs/BREAKGLASS.md); without it Tailscale falls back
+# to DERP relays.
+roles::lan_firewall::udp_ports: [21027, 22000, 41641]
+# Home Assistant's UGREEN NAS integration polls the UGOS API.
+roles::lan_firewall::source_rules:
+  - 'tcp:9999@192.168.50.31/32'

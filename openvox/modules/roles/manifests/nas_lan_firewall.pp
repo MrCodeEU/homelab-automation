@@ -19,6 +19,9 @@ class roles::nas_lan_firewall (
   Array[String] $interfaces = ['tailscale+'],
   Array[String] $container_interfaces = ['docker0', 'br-+'],
   Array[String] $container_exceptions = ['tcp:8442'],
+  # Accepted only from a source (proto:port@cidr), e.g. SMB from the LAN
+  # or Home Assistant's polling. IPv4 and IPv6 cidrs go to their family.
+  Array[Pattern[/\A(tcp|udp):[0-9]+@[0-9a-f.:]+\/[0-9]+\z/]] $source_rules = [],
   String $staging_dir = '/var/lib/openvox-nas-lan-firewall',
   String $work_dir = '/usr/local/libexec/openvox-nas-lan-firewall',
 ) {
@@ -48,6 +51,7 @@ class roles::nas_lan_firewall (
         'interfaces'           => $interfaces,
         'container_interfaces' => $container_interfaces,
         'container_exceptions' => $container_exceptions,
+        'source_rules'         => $source_rules,
         'class_name'           => 'roles::nas_lan_firewall',
       }),
     }

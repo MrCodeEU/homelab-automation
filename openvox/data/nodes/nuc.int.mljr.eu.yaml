@@ -142,6 +142,28 @@ roles::ziti_renew::identities:
 # containers off the LAN (HOMELAB-FORWARD in DOCKER-USER) and off the
 # host's own addresses (the container section of HOMELAB-INPUT).
 roles::lan_firewall::input_scope: 'containers'
+# Uptime Kuma pings LAN hosts (nas, ugreen, Home Assistant, wd_mycloud).
+roles::lan_firewall::egress_exceptions: ['icmp', 'tcp:8442']
+
+# nas (roles::nas_lan_firewall, applied from nuc): still log mode; these
+# are the LAN uses seen in 7 days of logs (2026-12-27, #810), owner
+# decision to keep them. SMB and Windows discovery (WS-Discovery 3702)
+# from the whole LAN, IPv6 link-local and ULA included; iperf3 for Home
+# Assistant's iperf3 integration.
+roles::nas_lan_firewall::source_rules:
+  - 'tcp:139@192.168.50.0/24'
+  - 'tcp:445@192.168.50.0/24'
+  - 'tcp:3702@192.168.50.0/24'
+  - 'udp:3702@192.168.50.0/24'
+  - 'tcp:139@fe80::/10'
+  - 'tcp:445@fe80::/10'
+  - 'tcp:3702@fe80::/10'
+  - 'udp:3702@fe80::/10'
+  - 'tcp:139@fc00::/7'
+  - 'tcp:445@fc00::/7'
+  - 'tcp:3702@fc00::/7'
+  - 'udp:3702@fc00::/7'
+  - 'tcp:5201@192.168.50.31/32'
 
 # The journal had 3.9 GB of the 70 GB root disk.
 roles::base::journald_max_use: '1G'
