@@ -1022,8 +1022,8 @@ Progress, 2026-11-26:
 - **Enforce, step 1 (2026-12-27, #810):** a month of logs (7 days
   queried) decided the lists. ugreen enforces host input, container input
   and egress: the default ports, Tailscale's direct UDP 41641 (the
-  emergency path); UGOS 9999 not from the LAN (Home Assistant's UGREEN
-  integration, its only LAN client, was removed). New in both roles: `source_rules` (`proto:port@cidr`,
+  emergency path), and UGOS 9999/9443 from the LAN (the UGREEN app's
+  local access; Home Assistant's UGREEN integration was removed). New in both roles: `source_rules` (`proto:port@cidr`,
   each in the family of its cidr) and bare-protocol exceptions (`icmp`).
   nas gets its lists in log mode first (owner decisions): SMB 139/445 and
   WS-Discovery 3702 from the LAN (IPv4, link-local, ULA), iperf3 5201
