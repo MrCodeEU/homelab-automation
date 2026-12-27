@@ -29,7 +29,7 @@
 
 .PHONY: test test-quick test-services test-services-verbose test-healthreport test-openvox-unit test-openvox-caddy-render \
         help \
-        _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-ports \
+        _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-ports _check-breakglass \
         openvox-check openvox-deploy openvox-recovery openvox-rollback \
         rotate-secret rotate-secret-dry-run add-secret add-secret-line copy-secret catalog-diff catalog-check
 
@@ -37,7 +37,7 @@
 # DEFAULT: fast local tests (no Docker)
 ################################################################################
 
-test: _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-ports
+test: _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-ports _check-breakglass
 	@echo ""
 	@echo "All fast tests passed."
 
@@ -89,6 +89,11 @@ _check-exec-bits:
 _check-ports:
 	@echo "==> [6/6] Published ports in services/"
 	bash ./scripts/check-published-ports.sh
+
+## 7. The break-glass SSH alert covers every key in breakglass_pubkeys
+_check-breakglass:
+	@echo "==> [7/7] Break-glass alert vs breakglass_pubkeys"
+	bash ./scripts/check-breakglass-alert.sh
 
 _check-compose:
 	@echo "==> [3/3] docker-compose.yml syntax"
