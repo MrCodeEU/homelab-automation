@@ -82,6 +82,6 @@ roles::lan_firewall::egress_mode: 'enforce'
 # emergency access, docs/BREAKGLASS.md); without it Tailscale falls back
 # to DERP relays.
 roles::lan_firewall::udp_ports: [21027, 22000, 41641]
-# Home Assistant's UGREEN NAS integration polls the UGOS API.
-roles::lan_firewall::source_rules:
-  - 'tcp:9999@192.168.50.31/32'
+# No LAN access to the UGOS UI (9999): it is reached over Ziti. Home
+# Assistant's UGREEN NAS integration, the only LAN client seen, was
+# removed by the owner (2026-12, it flooded HA's statistics).
