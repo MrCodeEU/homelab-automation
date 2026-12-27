@@ -117,6 +117,15 @@ func run() error {
 		}
 		set.Quiet = w.Contains
 	}
+	// Comma-separated identity names whose every login is an alarm.
+	for _, name := range strings.Split(os.Getenv("ZITI_NOTIFY_BREAKGLASS"), ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			if set.Breakglass == nil {
+				set.Breakglass = map[string]bool{}
+			}
+			set.Breakglass[name] = true
+		}
+	}
 	eng := zitinotify.New(dir, set)
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()

@@ -14,6 +14,7 @@ describe 'roles::ziti_notify' do
       .with_content(%r{^ExecStart=/usr/local/bin/ziti-notify$})
       .with_content(%r{^Environment=ZITI_NOTIFY_NTFY_URL=https://ntfy\.mljr\.eu/homelab-security$})
       .with_content(%r{^ProtectSystem=strict$})
+      .with_content(%r{^Environment=ZITI_NOTIFY_BREAKGLASS=laptop-lan-breakglass,phone-lan-breakglass$})
     is_expected.to contain_service('ziti-notify').with(ensure: 'running', enable: true)
   end
 end

@@ -31,11 +31,11 @@ resource "ziti_edge_router_policy" "at_home" {
 
 # Roaming devices get the routers they can reach, #public and #lan, not
 # #all: a router outside both (the DR drill VM's, 2026-11-25) may sit
-# behind a NAT no client can reach.
+# behind a NAT no client can reach. #lan-breakglass: lan-breakglass.tf.
 resource "ziti_edge_router_policy" "roaming" {
   name            = "roaming-all-routers"
   semantic        = "AnyOf"
-  identityroles   = sort(["#admin", "#admins", "#mobile"])
+  identityroles   = sort(["#admin", "#admins", "#mobile", "#lan-breakglass"])
   edgerouterroles = sort(["#public", "#lan"])
 }
 

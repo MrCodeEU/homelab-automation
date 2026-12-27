@@ -31,6 +31,7 @@ picture. Written for Phase 8 of that plan (2026-11-27).
 | You, admin | Laptop tunneler, then `ssh root@<host>.ziti` (`root@nas-ssh.ziti` for nas). | Authelia login for the overlay, `opkssh login` for SSH (about daily). |
 | Hosts and containers (machine to machine) | Proxy sidecars on `127.0.0.1` with their own Ziti identity (`m2m-<host>`), one service per use. | A Ziti identity per host, scoped by policy to named services. |
 | Deploys | GitHub Actions writes a signed request to `deploy/<host>`; each host's agent pulls and applies it. | The signature. CI holds no host credential and no inbound path exists. |
+| You, break-glass | `laptop-lan-breakglass` / `phone-lan-breakglass`, switched on only when needed: the whole LAN `192.168.50.0/24`, every port ([BREAKGLASS.md](BREAKGLASS.md#lan-access-over-ziti)). | A separate Ziti identity per device; every login is an ntfy alarm. |
 | Appliances | nas has its own router, wd_mycloud runs a tunneler, Home Assistant is hosted by nuc's router. Management SSH runs over Ziti from nuc. | A key per appliance, usable only from the host that manages it (`from=`, no forwarding). |
 
 ## What stops everyone else

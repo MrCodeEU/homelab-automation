@@ -110,6 +110,32 @@ func TestAuthFailures(t *testing.T) {
 	}
 }
 
+func TestBreakglassLogin(t *testing.T) {
+	e := New(fakeNames{"bg": "phone-lan-breakglass", "i1": "phone-mrcode"},
+		Settings{Breakglass: map[string]bool{"phone-lan-breakglass": true}, Quiet: func(time.Time) bool { return true }})
+	login := func(id string, d time.Duration) {
+		e.Handle(at(ev(t, `{"namespace":"authentication","event_type":"success","type":"cert","identity_id":"`+id+`","remote_address":"198.51.100.7:4444"}`), d))
+	}
+	login("i1", 0)
+	login("bg", time.Minute)
+	got := e.Tick(t0.Add(time.Minute))
+	if len(got) != 1 || got[0].Title != "Ziti break-glass: phone-lan-breakglass logged in" || got[0].Priority != 5 ||
+		!strings.Contains(got[0].Body, "from 198.51.100.7") {
+		t.Fatalf("want one alarm for the break-glass identity only, even in the quiet window; got %+v", got)
+	}
+	// Reconnects within the hour are the same session.
+	login("bg", 30*time.Minute)
+	login("bg", 80*time.Minute)
+	if got := e.Tick(t0.Add(81 * time.Minute)); len(got) != 0 {
+		t.Fatalf("repeat within an hour of the last login sent again: %v", titles(got))
+	}
+	// A login after an hour without one is a new use.
+	login("bg", 150*time.Minute)
+	if got := e.Tick(t0.Add(151 * time.Minute)); len(got) != 1 {
+		t.Fatalf("new use after a gap not sent: %v", titles(got))
+	}
+}
+
 func circuit(t *testing.T, typ, cause string, d time.Duration) Event {
 	return at(ev(t, `{"namespace":"circuit","event_type":"`+typ+`","service_id":"svc","failure_cause":"`+cause+`","tags":{"clientId":"cli","hostId":"rtr"}}`), d)
 }
