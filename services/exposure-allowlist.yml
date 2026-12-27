@@ -1,0 +1,105 @@
+# Reviewed exposures of the compose files under services/ (exposure-lint,
+# tools/internal/exposure; CI job "go" and make test). Each entry names
+# one feature of one service, "<stack>/<service>" (the directory under
+# services/ and the compose service name), with the reason it is needed.
+# A new one fails CI until it is listed here, so it gets reviewed in the
+# pull request; an entry nothing uses any more fails too.
+#
+# Why these matter: host-network containers skip HOMELAB-FORWARD and the
+# container section of HOMELAB-INPUT (docs/ZERO_TRUST_PLAN.md Phase 7);
+# privileged, the Docker socket and the host PID namespace are close to
+# host root; a port on an address other than loopback bypasses the host
+# firewall through Docker's own iptables rules.
+#
+# Published ports on loopback ("${BIND_ADDR:-127.0.0.1}:...") need no
+# entry; a port with no host address, or another variable, always fails.
+
+host_network:
+  - service: backup-dashboard/collector
+    reason: Reaches VictoriaMetrics on nuc's own interface and the hosts over SSH with no port plumbing.
+  - service: healthreport/healthreport
+    reason: Reaches VictoriaMetrics, Loki and Kuma on nuc's own interfaces and the hosts over SSH.
+  - service: homeassistant/homeassistant
+    reason: Not deployed (catalog managed false; Home Assistant runs as HAOS on 192.168.50.31). Upstream's container example, host network for discovery.
+  - service: iperf3-nas/iperf3
+    reason: Measures the host's own link; bandwidth tests through a bridge would measure Docker NAT.
+  - service: nas-alloy/nas-alloy
+    reason: Telemetry agent for nas (Unraid has no host package); scrapes host-network exporters.
+  - service: ollama-lan/ollama-lan
+    reason: Listener on nuc's LAN address for Home Assistant's Ollama (#839); a host listener goes through firewalld, published ports are dropped (StrictForwardPorts).
+  - service: paperless-mail-export/paperless-mail-export
+    reason: One-shot job that reaches mail-archiver on nuc's loopback (127.0.0.1:5000).
+  - service: smartctl-exporter-nas/smartctl-exporter
+    reason: Scraped by host-network Alloy on loopback; single-purpose SMART reader.
+  - service: smartctl-exporter-nuc/smartctl-exporter
+    reason: Scraped by host-network Alloy on loopback; single-purpose SMART reader.
+  - service: smartctl-exporter/smartctl-exporter
+    reason: Scraped by host-network Alloy on loopback; single-purpose SMART reader.
+  - service: speedtest-metrics/speedtest-metrics
+    reason: Measures nuc's own uplink and pushes to VictoriaMetrics on nuc's loopback.
+  - service: syncthing-ugreen/syncthing
+    reason: Syncthing's LAN discovery and relays expect the host's real network.
+  - service: ziti-console/ziti-console
+    reason: Proxies the controller's admin listener on mljr's loopback.
+  - service: ziti-controller/ziti-controller
+    reason: The overlay's controller; its listeners are the host's public ports.
+  - service: ziti-mesh-exporter/ziti-mesh-exporter
+    reason: Reads the controller's admin listener on mljr's loopback.
+  - service: ziti-router-nas/ziti-router-nas
+    reason: Ziti router and tunneler for nas; hosts services on loopback and the LAN.
+  - service: ziti-router-nuc/ziti-router-nuc
+    reason: Ziti router and tunneler for nuc; hosts services on loopback and the LAN.
+  - service: ziti-router-ugreen/ziti-router-ugreen
+    reason: Ziti router and tunneler for ugreen; hosts services on loopback and the LAN.
+  - service: ziti-router/ziti-router
+    reason: mljr's public Ziti router; its edge and link listeners are public ports.
+
+host_pid:
+  - service: nas-alloy/nas-alloy
+    reason: Process metrics for the whole host (node exporter's process collector).
+
+privileged:
+  - service: forgejo/runner-dind
+    reason: Docker-in-Docker for Forgejo Actions; on the internal runner-control network with the runner only.
+  - service: homeassistant/homeassistant
+    reason: Not deployed (catalog managed false, HAOS instead). Upstream's container example, privileged for USB and Bluetooth.
+  - service: smartctl-exporter-nas/smartctl-exporter
+    reason: SMART data needs raw disk access; isolated to this exporter instead of Alloy.
+  - service: smartctl-exporter-nuc/smartctl-exporter
+    reason: SMART data needs raw disk access; isolated to this exporter instead of Alloy.
+  - service: smartctl-exporter/smartctl-exporter
+    reason: SMART data needs raw disk access; isolated to this exporter instead of Alloy.
+
+docker_socket:
+  - service: crowdsec-nas/crowdsec-nas
+    reason: Read-only, for the stdout-only logs of Immich and SFTPGo (acquis.yaml names exactly those).
+  - service: crowdsec-nuc/crowdsec-nuc
+    reason: Read-only, for forgejo-app's stdout log (acquis.yaml names exactly that container).
+  - service: crowdsec/crowdsec
+    reason: Read-only, for mailcow's netfilter and Authelia's stdout-only logs (acquis.yaml).
+  - service: diun/diun
+    reason: Reads running images to report updates.
+  - service: nas-alloy/nas-alloy
+    reason: Container logs and metrics for nas.
+  - service: nextcloud-aio/nextcloud-aio-mastercontainer
+    reason: Nextcloud AIO's mastercontainer creates and updates the AIO containers.
+  - service: nextcloud-notify/nextcloud-notify
+    reason: Runs occ through docker exec in the AIO Nextcloud container.
+
+non_loopback_port:
+  - service: endlessh/endlessh
+    reason: SSH tarpit on mljr's public IP port 22; the real sshd listens elsewhere.
+  - service: immich-kiosk/immich-kiosk
+    reason: LAN on purpose, opened from wall tablets and photo frames.
+  - service: nextcloud-aio/nextcloud-aio-mastercontainer
+    reason: AIO admin UI on nas's LAN address only (break-glass LAN access reaches it).
+  - service: photon/photon
+    reason: On the docker0 gateway 172.17.0.1, for Dawarich's containers and nas itself, not the LAN.
+  - service: syncthing/syncthing
+    reason: Sync protocol and local discovery for LAN peers (ugreen, phones).
+  - service: ziti-proxy-nas/ziti-proxy-nas
+    reason: On the docker0 gateway 172.17.0.1 for Dockhand (default bridge) to reach Hawser on nuc and mljr.
+
+external_network:
+  - network: dmarc-monitor_dmarc-monitor-internal
+    reason: Grafana reads dmarc-monitor's Postgres; the network belongs to the dmarc-monitor stack.

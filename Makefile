@@ -29,7 +29,7 @@
 
 .PHONY: test test-quick test-services test-services-verbose test-healthreport test-openvox-unit test-openvox-caddy-render \
         help \
-        _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-ports _check-breakglass \
+        _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-exposure _check-breakglass \
         openvox-check openvox-deploy openvox-recovery openvox-rollback \
         rotate-secret rotate-secret-dry-run add-secret add-secret-line copy-secret catalog-diff catalog-check
 
@@ -37,7 +37,7 @@
 # DEFAULT: fast local tests (no Docker)
 ################################################################################
 
-test: _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-ports _check-breakglass
+test: _check-validate _check-syntax _check-compose _check-binaries _check-exec-bits _check-exposure _check-breakglass
 	@echo ""
 	@echo "All fast tests passed."
 
@@ -81,14 +81,16 @@ _check-binaries:
 ## 5. Scripts with a shebang are executable in git (core.fileMode=false
 ##    clones silently commit them as 100644)
 _check-exec-bits:
-	@echo "==> [5/6] Executable bits of scripts/"
+	@echo "==> [5/7] Executable bits of scripts/"
 	bash ./scripts/check-exec-bits.sh
 
-## 6. Published ports name their host address (Docker's bare "8080:80"
-##    binds 0.0.0.0 and bypasses firewalld)
-_check-ports:
-	@echo "==> [6/6] Published ports in services/"
-	bash ./scripts/check-published-ports.sh
+## 6. Exposure rules (tools/internal/exposure): published ports name a safe
+##    host address (Docker's bare "8080:80" binds 0.0.0.0 and bypasses the
+##    host firewall), escape hatches are in services/exposure-allowlist.yml,
+##    Ziti policies are scoped
+_check-exposure:
+	@echo "==> [6/7] Exposure rules (services/, ziti/tofu/)"
+	cd tools && go test ./internal/exposure/ && go run ./cmd/exposure-lint ..
 
 ## 7. The break-glass SSH alert covers every key in breakglass_pubkeys
 _check-breakglass:
