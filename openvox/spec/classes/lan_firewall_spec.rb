@@ -77,6 +77,28 @@ describe 'roles::lan_firewall' do
     end
   end
 
+  context 'with source rules and an icmp exception' do
+    let(:fwd) { catalogue.resource('File', "#{dir}/rules.fwd.v4")[:content] }
+    let(:params) do
+      { mode: 'enforce', egress_exceptions: ['icmp', 'tcp:8442'], container_exceptions: ['icmp', 'tcp:8442'],
+        source_rules: ['tcp:445@192.168.50.0/24', 'tcp:445@fe80::/10'] }
+    end
+
+    it 'accepts a source rule only in the family of its cidr, before the drop' do
+      expect(v4).to include('-A HOMELAB-INPUT -s 192.168.50.0/24 -p tcp -m tcp --dport 445 -j ACCEPT')
+      expect(v4).not_to include('fe80::/10')
+      expect(v6).to include('-A HOMELAB-INPUT -s fe80::/10 -p tcp -m tcp --dport 445 -j ACCEPT')
+      expect(v6).not_to include('192.168.50.0/24')
+      expect(v4.index('--dport 445 -j ACCEPT')).to be < v4.index('-A HOMELAB-INPUT -j DROP')
+    end
+
+    it 'takes a bare proto as any port' do
+      expect(fwd).to include('-A HOMELAB-FORWARD -d 192.168.50.0/24 -p icmp -j RETURN')
+      expect(v4).to include('-A HOMELAB-INPUT -i br-+ -p icmp -j ACCEPT')
+      expect(v6).to include('-A HOMELAB-INPUT -i br-+ -p ipv6-icmp -j ACCEPT')
+    end
+  end
+
   context 'with input_scope containers (nuc, firewalld owns the host side)' do
     let(:params) { { input_scope: 'containers' } }
 

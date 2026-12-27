@@ -36,8 +36,9 @@ class roles::lan_firewall (
   Enum['full', 'containers'] $input_scope = 'full',
   Enum['log', 'enforce'] $mode = 'log',
   Enum['log', 'enforce'] $egress_mode = 'log',
-  # Containers may open these to the LAN (proto:port): the Ziti proxy
-  # sidecars dial the routers' 8442.
+  # Containers may open these to the LAN (proto:port, or a bare proto
+  # such as icmp for any port): the Ziti proxy sidecars dial the routers'
+  # 8442.
   Array[String] $egress_exceptions = ['tcp:8442'],
   Array[String] $lan_cidrs = ['192.168.50.0/24'],
   Array[Integer] $tcp_ports = [22, 8442, 22000],
@@ -47,6 +48,9 @@ class roles::lan_firewall (
   # Containers may open these on the host (proto:port): the Ziti proxy
   # sidecars dial their own host's router.
   Array[String] $container_exceptions = ['tcp:8442'],
+  # Accepted only from a source (proto:port@cidr), e.g. SMB from the LAN
+  # or Home Assistant's polling. IPv4 and IPv6 cidrs go to their family.
+  Array[Pattern[/\A(tcp|udp):[0-9]+@[0-9a-f.:]+\/[0-9]+\z/]] $source_rules = [],
   String $dir = '/usr/local/libexec/openvox-lan-firewall',
 ) {
   file { $dir:
@@ -73,6 +77,7 @@ class roles::lan_firewall (
         'interfaces'           => $interfaces,
         'container_interfaces' => $container_interfaces,
         'container_exceptions' => $container_exceptions,
+        'source_rules'         => $source_rules,
         'class_name'           => 'roles::lan_firewall',
       }),
     }

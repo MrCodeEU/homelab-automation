@@ -1019,6 +1019,20 @@ Progress, 2026-11-26:
   does. Tested with real traffic through a bridge and a second network
   namespace: log mode passes everything, enforce passes the exception and
   rejects the rest.
+- **Enforce, step 1 (2026-12-27, #810):** a month of logs (7 days
+  queried) decided the lists. ugreen enforces host input, container input
+  and egress: the default ports, Tailscale's direct UDP 41641 (the
+  emergency path), and UGOS 9999 only from Home Assistant (its UGREEN
+  integration). New in both roles: `source_rules` (`proto:port@cidr`,
+  each in the family of its cidr) and bare-protocol exceptions (`icmp`).
+  nas gets its lists in log mode first (owner decisions): SMB 139/445 and
+  WS-Discovery 3702 from the LAN (IPv4, link-local, ULA), iperf3 5201
+  from Home Assistant. nuc's egress allows ICMP (Kuma's LAN ping
+  monitors). Everything else seen was SSDP and NAT-PMP replies, NetBIOS
+  from wd_mycloud, UGOS UPnP probes, mDNS, and Syncthing dialing its own
+  host or NAT-mapped ports nothing listens on. Enforce drops multicast
+  and broadcast too, which log mode never logged.
+  Step 2, after a day of ugreen: nas and nuc to enforce.
 - **Open:** the CI exposure lint beyond published ports.
 
 ### Phase 8: Final gate

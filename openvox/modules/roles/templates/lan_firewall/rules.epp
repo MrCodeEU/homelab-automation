@@ -7,6 +7,7 @@
   Array[String]               $interfaces,
   Array[String]               $container_interfaces,
   Array[String]               $container_exceptions,
+  Array[String]               $source_rules,
   String                      $class_name,
 | -%>
 <%-
@@ -15,6 +16,8 @@
   # is allowed returns to it instead of being accepted here.
   $verdict = ($mode == 'enforce' and $scope == 'full') ? { true => 'ACCEPT', default => 'RETURN' }
   $icmp = $family ? { '6' => 'ipv6-icmp', default => 'icmp' }
+  # source_rules "proto:port@cidr": each goes to the family of its cidr.
+  $sources = $source_rules.filter |$r| { ($r.split('@')[1] =~ /:/) == ($family == '6') }
 -%>
 # Managed by OpenVox (<%= $class_name %>). Loaded by setup.sh with
 # <%= $family ? { '6' => 'ip6tables', default => 'iptables' } %>-restore --noflush.
@@ -35,7 +38,11 @@
 <% $container_interfaces.each |$i| { -%>
 <% $container_exceptions.sort.each |$e| { -%>
 <% $pp = $e.split(':') -%>
+<% if $pp.length == 1 { -%>
+-A HOMELAB-INPUT -i <%= $i %> -p <%= $pp[0] == 'icmp' ? { true => $icmp, default => $pp[0] } %> -j <%= $verdict %>
+<% } else { -%>
 -A HOMELAB-INPUT -i <%= $i %> -p <%= $pp[0] %> -m <%= $pp[0] %> --dport <%= $pp[1] %> -j <%= $verdict %>
+<% } -%>
 <% } -%>
 -A HOMELAB-INPUT -i <%= $i %> -m conntrack --ctstate NEW -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "homelab-ctr: " --log-level 6
 <% if $mode == 'enforce' { -%>
@@ -58,6 +65,11 @@
 <% } -%>
 <% unless $udp_ports.empty { -%>
 -A HOMELAB-INPUT -p udp -m multiport --dports <%= $udp_ports.sort.join(',') %> -j <%= $verdict %>
+<% } -%>
+<% $sources.sort.each |$r| { -%>
+<% $rp = $r.split('@') -%>
+<% $pp = $rp[0].split(':') -%>
+-A HOMELAB-INPUT -s <%= $rp[1] %> -p <%= $pp[0] %> -m <%= $pp[0] %> --dport <%= $pp[1] %> -j <%= $verdict %>
 <% } -%>
 <% if $mode == 'log' { -%>
 -A HOMELAB-INPUT -m pkttype ! --pkt-type unicast -j RETURN
