@@ -959,7 +959,7 @@ Progress, 2026-11-26:
   on `0.0.0.0` because their compose files ignored `BIND_ADDR`; all on
   loopback now. On the LAN on purpose, with an explicit `0.0.0.0`:
   Syncthing's sync ports and immich-kiosk on nas.
-  `scripts/check-published-ports.sh` (`make test`) keeps it that way.
+  `exposure-lint` (`make test`, CI job `go`) keeps it that way.
 - **nuc firewall:** the trusted zone held the whole LAN
   (`192.168.50.0/24`), so every host port was open to it. Now empty; the
   public zone allows ssh and the Ziti router (8442). firewalld's
@@ -1033,7 +1033,17 @@ Progress, 2026-11-26:
   host or NAT-mapped ports nothing listens on. Enforce drops multicast
   and broadcast too, which log mode never logged.
   Step 2, after a day of ugreen: nas and nuc to enforce.
-- **Open:** the CI exposure lint beyond published ports.
+- **CI exposure lint (2026-12-27, #810):** `exposure-lint`
+  (`tools/internal/exposure`, CI job `go`, `make test`) replaces the awk
+  port check. Compose files are parsed as YAML: a published port must
+  name loopback (`${BIND_ADDR:-127.0.0.1}`, `127.0.0.1`); a literal
+  address (0.0.0.0, a LAN or public IP, the docker0 gateway), host
+  network or PID namespace, `privileged`, the Docker socket and an
+  external network each need an entry with a reason in
+  `services/exposure-allowlist.yml` (42 today), and a stale entry fails.
+  Ziti: no `#all` in identityroles, `#all` in serviceroles only in the
+  service edge router policy, and the break-glass LAN service is dialed
+  only by `#lan-breakglass` and is not an `#admin-service`.
 
 ### Phase 8: Final gate
 
