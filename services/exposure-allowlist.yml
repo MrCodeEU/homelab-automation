@@ -19,8 +19,6 @@ host_network:
     reason: Reaches VictoriaMetrics on nuc's own interface and the hosts over SSH with no port plumbing.
   - service: healthreport/healthreport
     reason: Reaches VictoriaMetrics, Loki and Kuma on nuc's own interfaces and the hosts over SSH.
-  - service: homeassistant/homeassistant
-    reason: Not deployed (catalog managed false; Home Assistant runs as HAOS on 192.168.50.31). Upstream's container example, host network for discovery.
   - service: iperf3-nas/iperf3
     reason: Measures the host's own link; bandwidth tests through a bridge would measure Docker NAT.
   - service: nas-alloy/nas-alloy
@@ -61,8 +59,6 @@ host_pid:
 privileged:
   - service: forgejo/runner-dind
     reason: Docker-in-Docker for Forgejo Actions; on the internal runner-control network with the runner only.
-  - service: homeassistant/homeassistant
-    reason: Not deployed (catalog managed false, HAOS instead). Upstream's container example, privileged for USB and Bluetooth.
   - service: smartctl-exporter-nas/smartctl-exporter
     reason: SMART data needs raw disk access; isolated to this exporter instead of Alloy.
   - service: smartctl-exporter-nuc/smartctl-exporter
