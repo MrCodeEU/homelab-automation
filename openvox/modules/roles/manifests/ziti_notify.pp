@@ -14,6 +14,9 @@ class roles::ziti_notify (
   # mljr reboot (roles::deploy_agent maintenance_window, Kuma's and
   # Grafana's window): same slot.
   Pattern[/\A(Sun|Mon|Tue|Wed|Thu|Fri|Sat) ([01][0-9]|2[0-3]):[0-5][0-9] [1-9][0-9]*m\z/] $quiet = 'Sun 01:00 60m',
+  # Break-glass identities (ziti/tofu/lan-breakglass.tf): every login is a
+  # priority-5 message, also in the quiet window.
+  Array[Pattern[/\A[a-z0-9-]+\z/]] $breakglass_identities = ['laptop-lan-breakglass', 'phone-lan-breakglass'],
 ) {
   # ziti-notify posts to homelab-security as the ntfy user security
   # (ZITI_NOTIFY_NTFY_HEADER_FILE, default /etc/ntfy-tokens/security.header).
@@ -28,7 +31,7 @@ class roles::ziti_notify (
   file { '/etc/systemd/system/ziti-notify.service':
     ensure  => file,
     mode    => '0644',
-    content => "[Unit]\nDescription=OpenZiti event notifications to ntfy (roles::ziti_notify)\nWants=network-online.target\nAfter=network-online.target docker.service\n\n[Service]\nType=simple\nEnvironment=ZITI_NOTIFY_NTFY_URL=${ntfy_url}\nEnvironment=\"ZITI_NOTIFY_QUIET=${quiet}\"\nExecStart=/usr/local/bin/ziti-notify\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nCapabilityBoundingSet=CAP_DAC_READ_SEARCH\nRestart=always\nRestartSec=30\n\n[Install]\nWantedBy=multi-user.target\n",
+    content => "[Unit]\nDescription=OpenZiti event notifications to ntfy (roles::ziti_notify)\nWants=network-online.target\nAfter=network-online.target docker.service\n\n[Service]\nType=simple\nEnvironment=ZITI_NOTIFY_NTFY_URL=${ntfy_url}\nEnvironment=\"ZITI_NOTIFY_QUIET=${quiet}\"\nEnvironment=ZITI_NOTIFY_BREAKGLASS=${breakglass_identities.join(',')}\nExecStart=/usr/local/bin/ziti-notify\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nCapabilityBoundingSet=CAP_DAC_READ_SEARCH\nRestart=always\nRestartSec=30\n\n[Install]\nWantedBy=multi-user.target\n",
   }
 
   # The service provider does not daemon-reload on its own (roles::deploy_agent).

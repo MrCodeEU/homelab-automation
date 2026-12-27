@@ -148,7 +148,9 @@ rollback.
   login in the Advanced SSH add-on (it failed in Phase 0, cause unknown). Confirm the Bitwarden recovery copy exists
   offline.
 - Lock Tailscale ACLs down towards the break-glass role it will keep.
-- Alert on break-glass key use (sshd log, then healthreport).
+- Alert on break-glass key use (sshd log, then healthreport). _Done
+  2026-12-27 (#900): Grafana Loki rule "Break-glass SSH login", never
+  muted; the LAN break-glass identities alarm through ziti-notify (#901)._
 - **Drill on site:** reach every home host over LAN with Tailscale stopped,
   using break-glass only; reach mljr through the Contabo panel. Never stop
   Tailscale on nas or wd_mycloud remotely.

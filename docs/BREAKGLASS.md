@@ -16,6 +16,37 @@ break-glass keys below where they reach the host.
 Not re-tested since the move to Ziti. It only works while the tailnet device
 keys are unexpired, so check key expiry in the Tailscale admin console.
 
+## LAN access over Ziti
+
+Owner decision 2026-12-27 (#810): the whole home LAN `192.168.50.0/24`,
+every TCP and UDP port, from anywhere, like Tailscale's subnet route. For
+LAN-only devices that have no service of their own: the FRITZ!Box and
+repeater UIs, the Nextcloud AIO UI (`192.168.50.80:7282`), a test device.
+It is deliberately not zero trust, hence break-glass:
+
+- Only two identities can dial it, `laptop-lan-breakglass` and
+  `phone-lan-breakglass` (`ziti/tofu/lan-breakglass.tf`). The everyday
+  identities (`laptop-mrcode`, `phone-mrcode`) do not get it.
+- Both stay off. Switch one on only when needed and off again afterwards,
+  and always off at home: while on, every LAN address goes through Ziti.
+- Every login of either is a priority-5 ntfy message on
+  `homelab-security` ("Ziti break-glass: … logged in", `roles::ziti_notify`),
+  repeated after an hour without a login.
+- It needs the controller and the nuc or nas router (both host it). With
+  Ziti down, use Tailscale or the keys below.
+
+Addresses only, no names: `fritz.box` does not resolve from outside, use
+`192.168.50.1`. Repeaters: 6000 `192.168.50.21`, 1200 AX `.22`,
+3000 AX `.23`.
+
+| Device | Enrol once | Switch on / off |
+|---|---|---|
+| Laptop | `scripts/ziti-lan-breakglass.sh enroll` (parks the identity outside the tunneler's identity dir) | `scripts/ziti-lan-breakglass.sh on` / `off` (restarts the tunneler) |
+| Phone | `scripts/ziti-enroll-phone.sh phone-lan-breakglass` (QR code for Ziti Mobile Edge), then switch it off in the app | the identity's toggle in Ziti Mobile Edge |
+
+A lost device: delete its authenticators on the controller (or
+`--reenroll` from a new one), as for the everyday identities.
+
 ## Keys
 
 The keys are listed in `breakglass_pubkeys` in `openvox/data/common.yaml`.

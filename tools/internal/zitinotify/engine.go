@@ -90,6 +90,12 @@ type Settings struct {
 	// circuit windows are dropped: failures while hosts reboot are no news.
 	// A service still failing after it is reported by the next window.
 	Quiet func(time.Time) bool
+	// Break-glass identities (ziti/tofu/lan-breakglass.tf): every login is
+	// an alarm, sent at once and never quieted. A tunneler logs in again
+	// on every reconnect, so a further login within BreakglassRepeat of the
+	// last one is not sent again.
+	Breakglass       map[string]bool
+	BreakglassRepeat time.Duration
 }
 
 func (s *Settings) defaults() {
@@ -108,6 +114,9 @@ func (s *Settings) defaults() {
 	if s.CircuitMinFailed == 0 {
 		s.CircuitMinFailed = 5
 	}
+	if s.BreakglassRepeat == 0 {
+		s.BreakglassRepeat = time.Hour
+	}
 }
 
 // Engine aggregates events into messages. Not safe for concurrent use.
@@ -122,6 +131,8 @@ type Engine struct {
 	circuits                map[string]*circuitStats // by service id
 	circuitStart            time.Time
 	failing                 map[string]bool // services reported as failing
+	breakglassSeen          map[string]time.Time
+	pending                 []Message // sent at the next Tick
 }
 
 type change struct {
@@ -140,7 +151,8 @@ type circuitStats struct {
 
 func New(names Names, set Settings) *Engine {
 	set.defaults()
-	return &Engine{set: set, names: names, circuits: map[string]*circuitStats{}, failing: map[string]bool{}}
+	return &Engine{set: set, names: names, circuits: map[string]*circuitStats{}, failing: map[string]bool{},
+		breakglassSeen: map[string]time.Time{}}
 }
 
 // The entity types worth a message, with their label. Updates are reported
@@ -173,6 +185,10 @@ func (e *Engine) Handle(ev Event) {
 	case "entityChange":
 		e.handleChange(ev, now)
 	case "authentication":
+		if ev.EventType == "success" {
+			e.breakglassLogin(ev, now)
+			return
+		}
 		if ev.EventType != "fail" {
 			return
 		}
@@ -208,6 +224,25 @@ func (e *Engine) Handle(ev Event) {
 			st.hosts[e.names.Router(h)] = true
 		}
 	}
+}
+
+func (e *Engine) breakglassLogin(ev Event, now time.Time) {
+	name := e.names.Identity(ev.IdentityID)
+	if !e.set.Breakglass[name] {
+		return
+	}
+	last, seen := e.breakglassSeen[name]
+	e.breakglassSeen[name] = now
+	if seen && now.Sub(last) < e.set.BreakglassRepeat {
+		return
+	}
+	e.pending = append(e.pending, Message{
+		Title: "Ziti break-glass: " + name + " logged in",
+		Body: fmt.Sprintf("%s (%s) logged in from %s: whole-LAN access is open for it. "+
+			"Expected only when you switched it on yourself; otherwise switch it off, "+
+			"delete its authenticators and check docs/BREAKGLASS.md.", name, ev.AuthType, orUnknown(hostOnly(ev.RemoteAddress))),
+		Priority: 5, Tags: []string{"rotating_light"},
+	})
 }
 
 func (e *Engine) handleChange(ev Event, now time.Time) {
@@ -261,7 +296,8 @@ func (e *Engine) handleChange(ev Event, now time.Time) {
 // Tick returns the messages due at now. Call it about every few seconds and
 // with the timestamp of each event, so windows close on time.
 func (e *Engine) Tick(now time.Time) []Message {
-	var out []Message
+	out := e.pending
+	e.pending = nil
 	if len(e.changes) > 0 && (now.Sub(e.lastChange) >= e.set.ChangeQuiet || now.Sub(e.firstChange) >= e.set.ChangeMax) {
 		out = append(out, e.changeMessages()...)
 		e.changes = nil
