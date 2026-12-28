@@ -1103,10 +1103,15 @@ Progress, 2026-12-28 (Phase 7 enforced on nas, nuc and ugreen):
   Syncthing 22000 and the AIO admin UI 7282 (break-glass); the rescan
   matches the table. Ziti reaches the services on 127.0.0.1. Before
   Phase 7 every listener on these hosts was reachable from the LAN.
-- **LAN throughput nas to ugreen:** not measured yet; the first try ran
-  next to the appdata backup sync (about 250 Mbit/s from nas) and spread
-  from 13 to 108 Mbit/s. To be re-run on an idle link. nuc and ugreen over
-  Ziti: 633 to 748 Mbit/s (7-day average of the iperf collector).
+- **LAN throughput nas to ugreen,** direct (iperf3 on a temporary port,
+  3 x 10 s each way, idle link, 2026-12-28 15:40): nas to ugreen 65, 77,
+  77 Mbit/s; ugreen to nas 151, 202, 247 Mbit/s. Baseline 99 Mbit/s. The
+  path crosses the FRITZ!Box Wi-Fi mesh twice (docs/HOME_NETWORK.md), so
+  the spread is the mesh and the household on it; the LAN firewall only
+  decides new connections and adds nothing to an established flow. A
+  first try next to the appdata backup sync (about 250 Mbit/s from nas)
+  spread from 13 to 108 Mbit/s. nuc and ugreen over Ziti: 633 to 748
+  Mbit/s (7-day average of the iperf collector).
 
 ## Metrics
 
