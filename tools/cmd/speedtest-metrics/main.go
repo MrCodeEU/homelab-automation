@@ -7,7 +7,10 @@
 //
 // It also runs iperf3 (the binary) against other hosts' iperf3 servers
 // through the compose project's Ziti proxy, both directions, every
-// SPEEDTEST_IPERF_INTERVAL. Speedtest and iperf3 runs never overlap.
+// SPEEDTEST_IPERF_INTERVAL, and against iperf3 servers on the home LAN
+// every SPEEDTEST_IPERF_LAN_INTERVAL: the LAN round measures the FRITZ
+// Wi-Fi mesh between the two sides of the house (docs/HOME_NETWORK.md)
+// without Ziti in the way. Speedtest and iperf3 runs never overlap.
 //
 // Runs on nuc next to VictoriaMetrics (services/speedtest-metrics), so the
 // push stays on the host. Environment:
@@ -18,6 +21,10 @@
 //	SPEEDTEST_HOST       value of the host label (default nuc)
 //	SPEEDTEST_IPERF_TARGETS   name=host:port,... iperf3 servers; empty: none
 //	SPEEDTEST_IPERF_INTERVAL  time between iperf3 rounds (default 2h)
+//	SPEEDTEST_IPERF_LAN_TARGETS   name=host:port,... iperf3 servers on the LAN; empty: none
+//	SPEEDTEST_IPERF_LAN_INTERVAL  time between LAN rounds (default 2h, at least 15m)
+//	SPEEDTEST_IPERF_LAN_QUIET     HH:MM-HH:MM local time with no LAN round
+//	                              (the night backups); empty: none
 //
 // --once runs one speedtest and one iperf3 round, prints the metrics and
 // pushes them, then exits.
@@ -58,7 +65,19 @@ func main() {
 		serverIDs = []int{id}
 	}
 
-	targets, err := parseIperfTargets(os.Getenv("SPEEDTEST_IPERF_TARGETS"))
+	targets, err := parseIperfTargets(os.Getenv("SPEEDTEST_IPERF_TARGETS"), "ziti")
+	if err != nil {
+		fatal(err)
+	}
+	lanTargets, err := parseIperfTargets(os.Getenv("SPEEDTEST_IPERF_LAN_TARGETS"), "lan")
+	if err != nil {
+		fatal(err)
+	}
+	lanInterval, err := time.ParseDuration(envOr("SPEEDTEST_IPERF_LAN_INTERVAL", "2h"))
+	if err != nil || lanInterval < 15*time.Minute {
+		fatal(fmt.Errorf("SPEEDTEST_IPERF_LAN_INTERVAL must be a duration of at least 15m: %q", os.Getenv("SPEEDTEST_IPERF_LAN_INTERVAL")))
+	}
+	lanQuiet, err := parseQuietWindow(os.Getenv("SPEEDTEST_IPERF_LAN_QUIET"))
 	if err != nil {
 		fatal(err)
 	}
@@ -89,12 +108,12 @@ func main() {
 			"latency", r.Latency, "duration", r.Duration.Round(time.Second))
 	}
 
-	runIperf := func() {
+	runIperf := func(targets []IperfTarget, path string) {
 		if len(targets) == 0 {
 			return
 		}
 		rs := iperfAll(ctx, host, targets)
-		body := renderIperf(rs, time.Now())
+		body := renderIperf(rs, path, time.Now())
 		if once {
 			fmt.Print(body)
 		}
@@ -104,16 +123,24 @@ func main() {
 		}
 		for _, r := range rs {
 			if r.Err != nil {
-				slog.Warn("iperf3 failed", "src", r.Src, "dst", r.Dst, "err", r.Err)
+				slog.Warn("iperf3 failed", "src", r.Src, "dst", r.Dst, "path", r.Path, "err", r.Err)
 				continue
 			}
-			slog.Info("iperf3 done", "src", r.Src, "dst", r.Dst,
+			slog.Info("iperf3 done", "src", r.Src, "dst", r.Dst, "path", r.Path,
 				"mbps", fmt.Sprintf("%.1f", r.Bps/1e6), "retransmits", r.Retransmits)
 		}
 	}
 
+	runLAN := func() {
+		if lanQuiet.active(time.Now()) {
+			return
+		}
+		runIperf(lanTargets, "lan")
+	}
+
 	run()
-	runIperf()
+	runIperf(targets, "ziti")
+	runLAN()
 	if once {
 		return
 	}
@@ -123,6 +150,8 @@ func main() {
 	defer t.Stop()
 	it := time.NewTicker(iperfInterval)
 	defer it.Stop()
+	lt := time.NewTicker(lanInterval)
+	defer lt.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -130,7 +159,9 @@ func main() {
 		case <-t.C:
 			run()
 		case <-it.C:
-			runIperf()
+			runIperf(targets, "ziti")
+		case <-lt.C:
+			runLAN()
 		}
 	}
 }

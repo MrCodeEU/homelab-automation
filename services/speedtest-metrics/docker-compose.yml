@@ -1,5 +1,7 @@
 # Hourly internet speedtest from nuc (tools/cmd/speedtest-metrics), plus
-# iperf3 to mljr and ugreen over Ziti every 2h, written to VictoriaMetrics
+# iperf3 to mljr and ugreen over Ziti every 2h and to nas directly on the
+# LAN (the FRITZ Wi-Fi mesh between the two sides of the house,
+# docs/HOME_NETWORK.md), written to VictoriaMetrics
 # on this host; Grafana dashboard "Internet speed"
 # (services/grafana/dashboards/homelab-speedtest.json). Replaces netronome.
 services:
@@ -18,6 +20,14 @@ services:
       - SPEEDTEST_HOST=nuc
       - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201,ugreen=127.0.0.1:15202
       - SPEEDTEST_IPERF_INTERVAL=2h
+      # nas's iperf3 (services/iperf3-nas) on its LAN address; nas's
+      # firewall lets nuc in on 5201. nuc and ugreen share the switch, so
+      # nuc <-> nas is the mesh path of every cross-side flow. 30m for the
+      # 24 h mesh study started 2026-12-28 (#810), then back to 2h. No
+      # round 03:00-07:30: the night backups cross the same mesh.
+      - SPEEDTEST_IPERF_LAN_TARGETS=nas=192.168.50.80:5201
+      - SPEEDTEST_IPERF_LAN_INTERVAL=30m
+      - SPEEDTEST_IPERF_LAN_QUIET=03:00-07:30
     logging:
       driver: json-file
       options:

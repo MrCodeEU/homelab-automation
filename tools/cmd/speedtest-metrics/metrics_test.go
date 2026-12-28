@@ -76,17 +76,17 @@ func TestPushError(t *testing.T) {
 }
 
 func TestParseIperfTargets(t *testing.T) {
-	got, err := parseIperfTargets(" mljr=127.0.0.1:15201, ugreen=127.0.0.1:15202,")
+	got, err := parseIperfTargets(" mljr=127.0.0.1:15201, ugreen=127.0.0.1:15202,", "ziti")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[0] != (IperfTarget{"mljr", "127.0.0.1:15201"}) || got[1].Name != "ugreen" {
+	if len(got) != 2 || got[0] != (IperfTarget{"mljr", "127.0.0.1:15201", "ziti"}) || got[1].Name != "ugreen" {
 		t.Errorf("got %+v", got)
 	}
-	if ts, err := parseIperfTargets(""); err != nil || len(ts) != 0 {
+	if ts, err := parseIperfTargets("", "ziti"); err != nil || len(ts) != 0 {
 		t.Errorf("empty: %v %v", ts, err)
 	}
-	if _, err := parseIperfTargets("mljr"); err == nil {
+	if _, err := parseIperfTargets("mljr", "ziti"); err == nil {
 		t.Error("want error without =host:port")
 	}
 }
@@ -106,17 +106,51 @@ func TestParseIperf(t *testing.T) {
 
 func TestRenderIperf(t *testing.T) {
 	got := renderIperf([]IperfResult{
-		{Src: "nuc", Dst: "mljr", Bps: 1.5e8, Retransmits: 3},
-		{Src: "mljr", Dst: "nuc", Err: errors.New("timeout")},
-	}, now)
+		{Src: "nuc", Dst: "mljr", Path: "ziti", Bps: 1.5e8, Retransmits: 3},
+		{Src: "mljr", Dst: "nuc", Path: "ziti", Err: errors.New("timeout")},
+	}, "ziti", now)
 	want := strings.Join([]string{
 		`iperf_up{src="nuc",dst="mljr",path="ziti"} 1 1794168000000`,
 		`iperf_bits_per_second{src="nuc",dst="mljr",path="ziti"} 1.5e+08 1794168000000`,
 		`iperf_retransmits{src="nuc",dst="mljr",path="ziti"} 3 1794168000000`,
 		`iperf_up{src="mljr",dst="nuc",path="ziti"} 0 1794168000000`,
-		`iperf_last_run_timestamp_seconds 1.794168e+09 1794168000000`,
+		`iperf_last_run_timestamp_seconds{path="ziti"} 1.794168e+09 1794168000000`,
 	}, "\n") + "\n"
 	if got != want {
 		t.Errorf("renderIperf:\n got: %s\nwant: %s", got, want)
+	}
+}
+
+func TestRenderIperfLAN(t *testing.T) {
+	got := renderIperf([]IperfResult{{Src: "nas", Dst: "nuc", Path: "lan", Bps: 9e7}}, "lan", now)
+	if !strings.Contains(got, `iperf_bits_per_second{src="nas",dst="nuc",path="lan"} 9e+07`) ||
+		!strings.Contains(got, `iperf_last_run_timestamp_seconds{path="lan"}`) {
+		t.Errorf("renderIperf lan: %s", got)
+	}
+}
+
+func TestQuietWindow(t *testing.T) {
+	at := func(h, m int) time.Time { return time.Date(2026, 12, 28, h, m, 0, 0, time.Local) }
+	w, err := parseQuietWindow("03:00-07:30")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		h, m int
+		want bool
+	}{{2, 59, false}, {3, 0, true}, {7, 29, true}, {7, 30, false}, {12, 0, false}} {
+		if got := w.active(at(c.h, c.m)); got != c.want {
+			t.Errorf("03:00-07:30 at %02d:%02d: got %v", c.h, c.m, got)
+		}
+	}
+	wrap, _ := parseQuietWindow("23:00-01:00")
+	if !wrap.active(at(23, 30)) || !wrap.active(at(0, 30)) || wrap.active(at(1, 0)) || wrap.active(at(22, 59)) {
+		t.Error("23:00-01:00 does not wrap past midnight")
+	}
+	if none, _ := parseQuietWindow(""); none.active(at(4, 0)) {
+		t.Error("empty window active")
+	}
+	if _, err := parseQuietWindow("3-7"); err == nil {
+		t.Error("want error for 3-7")
 	}
 }

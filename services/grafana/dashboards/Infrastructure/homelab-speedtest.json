@@ -563,7 +563,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (src, dst) (last_over_time(iperf_bits_per_second[5h]))",
+          "expr": "max by (src, dst) (last_over_time(iperf_bits_per_second{path=\"ziti\"}[5h]))",
           "instant": true,
           "legendFormat": "{{src}} → {{dst}}"
         }
@@ -618,7 +618,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max(iperf_last_run_timestamp_seconds)",
+          "expr": "time() - max(iperf_last_run_timestamp_seconds{path=\"ziti\"})",
           "instant": true
         }
       ],
@@ -680,7 +680,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg(avg_over_time(iperf_up[7d]))",
+          "expr": "avg(avg_over_time(iperf_up{path=\"ziti\"}[7d]))",
           "instant": true
         }
       ],
@@ -743,7 +743,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (src, dst) (max_over_time(iperf_bits_per_second[$__interval]))",
+          "expr": "max by (src, dst) (max_over_time(iperf_bits_per_second{path=\"ziti\"}[$__interval]))",
           "legendFormat": "{{src}} → {{dst}}"
         }
       ],
@@ -792,7 +792,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (src, dst) (max_over_time(iperf_retransmits[$__interval]))",
+          "expr": "max by (src, dst) (max_over_time(iperf_retransmits{path=\"ziti\"}[$__interval]))",
           "legendFormat": "{{src}} → {{dst}}"
         }
       ],
@@ -840,7 +840,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min by (src, dst) (min_over_time(iperf_up[$__interval]))",
+          "expr": "min by (src, dst) (min_over_time(iperf_up{path=\"ziti\"}[$__interval]))",
           "legendFormat": "{{src}} → {{dst}}"
         }
       ],
@@ -852,6 +852,348 @@
             "showPoints": "always",
             "pointSize": 4,
             "spanNulls": 14400000
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 102,
+      "type": "row",
+      "title": "Home mesh (iperf3 on the LAN, nuc ↔ nas)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 58
+      },
+      "panels": []
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Throughput (last)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 20,
+        "x": 0,
+        "y": 59
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (src, dst) (last_over_time(iperf_bits_per_second{path=\"lan\"}[5h]))",
+          "instant": true,
+          "legendFormat": "{{src}} → {{dst}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Last round",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 59
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - max(iperf_last_run_timestamp_seconds{path=\"lan\"})",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 14400
+              },
+              {
+                "color": "red",
+                "value": 28800
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Throughput",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 63
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (src, dst) (max_over_time(iperf_bits_per_second{path=\"lan\"}[$__interval]))",
+          "legendFormat": "{{src}} → {{dst}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": 7200000
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "iperf3 -t 10 from speedtest-metrics on nuc straight to nas's iperf3 (192.168.50.80:5201), both directions, no Ziti. nuc sits on the switch behind the Repeater 3000 AX, nas on the Repeater 6000, so this is the Wi-Fi mesh path (repeater → FRITZ!Box → repeater) of every cross-side flow, nas ↔ ugreen included. No rounds 03:00-07:30 (backups)."
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Mesh vs. single hop",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 72
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (src, dst) (max_over_time(iperf_bits_per_second{path=\"lan\"}[$__interval]))",
+          "legendFormat": "{{src}} → {{dst}} (LAN, 2 hops)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (src, dst) (max_over_time(iperf_bits_per_second{path=\"ziti\",src=\"nuc\",dst=\"mljr\"}[$__interval]))",
+          "legendFormat": "{{src}} → {{dst}} (Ziti, 1 hop)"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(max_over_time(speedtest_upload_bits_per_second[$__interval]))",
+          "legendFormat": "Ookla upload (1 hop)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": 7200000
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Two-hop mesh path (LAN) next to one-hop paths through the same repeater (3000 AX → Box): nuc → mljr over Ziti and the Ookla upload. If the mesh path stays at about half the one-hop rate at every hour, the hops share the FRITZ!Box's radio; if it recovers at night, it is household traffic."
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Retransmits per run",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 81
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (src, dst) (max_over_time(iperf_retransmits{path=\"lan\"}[$__interval]))",
+          "legendFormat": "{{src}} → {{dst}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": 7200000
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Run result (1 = ok, 0 = failed)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 89
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (src, dst) (min_over_time(iperf_up{path=\"lan\"}[$__interval]))",
+          "legendFormat": "{{src}} → {{dst}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": 7200000
           }
         },
         "overrides": []
