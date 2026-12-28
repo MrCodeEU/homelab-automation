@@ -6,8 +6,8 @@ services:
     ports:
       # GUI: sync.mljr.eu is proxied to nas:8384 by Caddy (Authelia in front).
       - "${BIND_ADDR:-127.0.0.1}:8384:8384"
-      # Sync protocol and local discovery, used directly by peers on the LAN
-      # and over Tailscale.
+      # Sync protocol, used directly by peers on the LAN (the nas firewall
+      # keeps 22000 open to the LAN, roles::nas_lan_firewall).
       - "0.0.0.0:22000:22000/tcp"
       - "0.0.0.0:22000:22000/udp"
       - "0.0.0.0:21027:21027/udp"
