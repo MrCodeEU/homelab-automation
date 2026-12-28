@@ -142,15 +142,29 @@ roles::ziti_renew::identities:
 # containers off the LAN (HOMELAB-FORWARD in DOCKER-USER) and off the
 # host's own addresses (the container section of HOMELAB-INPUT).
 roles::lan_firewall::input_scope: 'containers'
+# Phase 7 enforce, step 2 (2026-12-28, #810): after 3 days with the
+# exceptions below, nothing else from nuc's containers was logged.
+roles::lan_firewall::mode: 'enforce'
+roles::lan_firewall::egress_mode: 'enforce'
 # Uptime Kuma pings LAN hosts (nas, ugreen, Home Assistant, wd_mycloud).
 roles::lan_firewall::egress_exceptions: ['icmp', 'tcp:8442']
 
-# nas (roles::nas_lan_firewall, applied from nuc): still log mode; these
-# are the LAN uses seen in 7 days of logs (2026-12-27, #810), owner
-# decision to keep them. SMB and Windows discovery (WS-Discovery 3702)
-# from the whole LAN, IPv6 link-local and ULA included; iperf3 for Home
-# Assistant's iperf3 integration.
+# nas (roles::nas_lan_firewall, applied from nuc): enforce since
+# 2026-12-28 (#810, Phase 7 step 2). The LAN uses seen in 7 days of logs
+# (2026-12-27) plus the owner's list: SMB and Windows discovery
+# (WS-Discovery 3702) from the whole LAN, IPv6 link-local and ULA
+# included; the Unraid web UI (80, 443) from the LAN as the backup access
+# path when Ziti is down; iperf3 for Home Assistant's iperf3 integration.
+# Not allowed, on purpose: NFS (2049, rpcbind 111; no LAN client).
+# Container ports Docker publishes are DNATed before INPUT, so they are
+# not decided here (services/exposure-allowlist.yml reviews them). The
+# rest of the log was SSDP replies and Syncthing dialing its own Docker
+# gateway, where nothing listens.
+roles::nas_lan_firewall::mode: 'enforce'
+roles::nas_lan_firewall::egress_mode: 'enforce'
 roles::nas_lan_firewall::source_rules:
+  - 'tcp:80@192.168.50.0/24'
+  - 'tcp:443@192.168.50.0/24'
   - 'tcp:139@192.168.50.0/24'
   - 'tcp:445@192.168.50.0/24'
   - 'tcp:3702@192.168.50.0/24'
