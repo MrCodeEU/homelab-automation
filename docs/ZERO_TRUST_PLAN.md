@@ -1103,10 +1103,29 @@ Progress, 2026-12-28 (Phase 7 enforced on nas, nuc and ugreen):
   Syncthing 22000 and the AIO admin UI 7282 (break-glass); the rescan
   matches the table. Ziti reaches the services on 127.0.0.1. Before
   Phase 7 every listener on these hosts was reachable from the LAN.
-- **LAN throughput nas to ugreen:** not measured yet; the first try ran
-  next to the appdata backup sync (about 250 Mbit/s from nas) and spread
-  from 13 to 108 Mbit/s. To be re-run on an idle link. nuc and ugreen over
-  Ziti: 633 to 748 Mbit/s (7-day average of the iperf collector).
+- **LAN throughput nas to ugreen,** direct (iperf3 on a temporary port,
+  3 x 10 s each way, idle link, 2026-12-28 15:40): nas to ugreen 65, 77,
+  77 Mbit/s; ugreen to nas 151, 202, 247 Mbit/s. Baseline 99 Mbit/s. The
+  path crosses the FRITZ!Box Wi-Fi mesh twice (docs/HOME_NETWORK.md), so
+  the spread is the mesh and the household on it; the LAN firewall only
+  decides new connections and adds nothing to an established flow. A
+  first try next to the appdata backup sync (about 250 Mbit/s from nas)
+  spread from 13 to 108 Mbit/s. nuc and ugreen over Ziti: 633 to 748
+  Mbit/s (7-day average of the iperf collector).
+  The asymmetry is the Wi-Fi mesh link on nas's side (Repeater 3000 AX
+  towards the switch side), not TCP: nas to ugreen with cubic gave 43-63
+  Mbit/s at 410-630 ms RTT under load (a deep queue in front of a ~75
+  Mbit/s link), BBR 73 Mbit/s at 110-210 ms, four parallel streams 56 in
+  total. Wi-Fi link rates are per direction. A cable or powerline between
+  the two sides is the only real fix; the backups run at night since #912.
+
+**Gate result, 2026-12-28: Phase 8 passed** (owner decision). Tailscale is
+emergency access only and nothing in the IaC depends on it; SSH goes
+through the IdP (opkssh); every host is default deny on the LAN, Docker's
+published ports on nas included; the metrics are re-measured above and
+the LAN throughput did not regress through Ziti or the firewall (the
+direct path is the Wi-Fi mesh). Follow-ups stay in #810: the drop-log
+reviews, the Nuclei load check and the backup window.
 
 ## Metrics
 
