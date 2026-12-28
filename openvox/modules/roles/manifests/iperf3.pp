@@ -4,8 +4,7 @@
 # $bind: listen address. 127.0.0.1 on every host: the host's Ziti router
 # (host network) publishes it as the service iperf3-<host>
 # (ziti/tofu/iperf3.tf), which speedtest-metrics on nuc tests every 2h.
-# Not the catalog's Tailscale IP, so it keeps working once Tailscale is
-# gone. Empty listens on every address.
+# Empty listens on every address.
 class roles::iperf3 (
   String  $base_path      = '/opt',
   Boolean $manage_firewall = true,
@@ -40,9 +39,8 @@ class roles::iperf3 (
     require => File["${base_path}/iperf3"],
   }
 
-  # ugreen (UGOS/Debian) has no firewalld managed anywhere else in this
-  # repo either, and is Tailscale-only the same way rocky hosts are -
-  # skipping here is consistent with the existing posture, not a gap.
+  # ugreen (UGOS/Debian) has no firewalld; roles::lan_firewall covers its
+  # host input instead, so skipping here is not a gap.
   # On loopback only the local router connects, so the ports close.
   $firewall_ensure = $bind ? {
     '127.0.0.1' => absent,

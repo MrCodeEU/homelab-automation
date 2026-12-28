@@ -13,7 +13,8 @@ services:
     command: ["--noop"]
     restart: "no"
     # Reaches VictoriaMetrics, Loki and Kuma on nuc's own interfaces, plus the
-    # Tailscale addresses of mljr and nas, with no port plumbing.
+    # hosts over SSH through nuc's Ziti tunneler (facts-ssh.<host>.int.mljr.eu),
+    # with no port plumbing.
     network_mode: host
     env_file:
       - .env

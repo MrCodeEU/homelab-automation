@@ -1025,7 +1025,7 @@ services_catalog:
     managed: true
     port: 0
     host: ugreen
-    description: "Syncthing node on the on-prem backup NAS. No Caddy route - GUI reached over Tailscale."
+    description: "Syncthing node on the on-prem backup NAS. No Caddy route - GUI on ugreen's loopback (127.0.0.1:8384)."
     icon: "mdi:sync"
 
   - name: smartctl-exporter

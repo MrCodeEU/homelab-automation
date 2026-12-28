@@ -12,8 +12,9 @@ services:
     # workaround, and simply never starts at deploy time.
     profiles: ["cron"]
     restart: "no"
-    # Reaches VictoriaMetrics on nuc's own interface, plus the Tailscale
-    # addresses of nas/mljr/nuc over SSH, with no port plumbing.
+    # Reaches VictoriaMetrics on nuc's own interface, plus the hosts over
+    # SSH through nuc's Ziti tunneler (facts-ssh.<host>.int.mljr.eu), with
+    # no port plumbing.
     network_mode: host
     env_file:
       - .env

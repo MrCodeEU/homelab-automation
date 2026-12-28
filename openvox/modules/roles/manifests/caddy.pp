@@ -288,11 +288,10 @@ class roles::caddy (
     mode    => '0644',
     content => @("OVERRIDE"),
       # Systemd override for Caddy
-      # Ensures proper network setup and DNS resolution for Tailscale
 
       [Unit]
-      # Wait for network to be fully online (including Tailscale)
-      After=network-online.target tailscaled.service
+      # Wait for the network to be fully online.
+      After=network-online.target
       Wants=network-online.target
 
       [Service]
@@ -300,8 +299,8 @@ class roles::caddy (
       Restart=on-failure
       RestartSec=5s
 
-      # Ensure DNS resolution works properly
-      # This allows Caddy to resolve Tailscale hostnames
+      # Go's own DNS resolver. Set when Caddy resolved Tailscale names; kept
+      # so removing the Tailscale dependency does not also change DNS.
       Environment="GODEBUG=netdns=go"
 
       # The upstream unit enables ProtectSystem=full. Keep Caddy's log directory

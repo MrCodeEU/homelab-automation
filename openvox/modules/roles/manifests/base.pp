@@ -132,20 +132,6 @@ class roles::base (
     require => Class['docker'],
   }
 
-  # Removes the boot-order guard that held dockerd until tailscale0 had the
-  # host's tailnet IP (nothing publishes a port there any more). Drop this
-  # cleanup once applied on mljr and nuc.
-  file { '/etc/systemd/system/docker.service.d/10-wait-tailscale.conf':
-    ensure => absent,
-    notify => Exec['base-docker-dropin-reload'],
-  }
-
-  exec { 'base-docker-dropin-reload':
-    command     => 'systemctl daemon-reload',
-    provider    => shell,
-    refreshonly => true,
-  }
-
   # ==========================================================================
   # Docker Hub login (prevents 401s / anonymous rate limits)
   # ==========================================================================
