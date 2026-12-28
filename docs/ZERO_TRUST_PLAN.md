@@ -1112,6 +1112,20 @@ Progress, 2026-12-28 (Phase 7 enforced on nas, nuc and ugreen):
   first try next to the appdata backup sync (about 250 Mbit/s from nas)
   spread from 13 to 108 Mbit/s. nuc and ugreen over Ziti: 633 to 748
   Mbit/s (7-day average of the iperf collector).
+  The asymmetry is the Wi-Fi mesh link on nas's side (Repeater 3000 AX
+  towards the switch side), not TCP: nas to ugreen with cubic gave 43-63
+  Mbit/s at 410-630 ms RTT under load (a deep queue in front of a ~75
+  Mbit/s link), BBR 73 Mbit/s at 110-210 ms, four parallel streams 56 in
+  total. Wi-Fi link rates are per direction. A cable or powerline between
+  the two sides is the only real fix; the backups run at night since #912.
+
+**Gate result, 2026-12-28: Phase 8 passed** (owner decision). Tailscale is
+emergency access only and nothing in the IaC depends on it; SSH goes
+through the IdP (opkssh); every host is default deny on the LAN, Docker's
+published ports on nas included; the metrics are re-measured above and
+the LAN throughput did not regress through Ziti or the firewall (the
+direct path is the Wi-Fi mesh). Follow-ups stay in #810: the drop-log
+reviews, the Nuclei load check and the backup window.
 
 ## Metrics
 
