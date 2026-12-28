@@ -12,7 +12,9 @@ RUN apk add --no-cache ca-certificates iperf3 \
     && addgroup -g ${APP_UID} speedtest \
     && adduser -D -H -u ${APP_UID} -G speedtest speedtest
 
-COPY speedtest-metrics /usr/local/bin/speedtest-metrics
+# --chmod: the deploy copies (Puppet file resources on ugreen, rsync to
+# nas) do not keep the binary's exec bit.
+COPY --chmod=0755 speedtest-metrics /usr/local/bin/speedtest-metrics
 
 USER speedtest
 
