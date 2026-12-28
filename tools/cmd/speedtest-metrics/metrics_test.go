@@ -154,3 +154,27 @@ func TestQuietWindow(t *testing.T) {
 		t.Error("want error for 3-7")
 	}
 }
+
+func TestSlot(t *testing.T) {
+	s, err := newSlot(30*time.Minute, "5m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(h, m, sec int) time.Time { return time.Date(2026, 12, 28, h, m, sec, 0, time.UTC) }
+	for _, c := range []struct{ in, want time.Time }{
+		{at(18, 0, 0), at(18, 5, 0)},
+		{at(18, 5, 0), at(18, 35, 0)},
+		{at(18, 34, 59), at(18, 35, 0)},
+		{at(18, 50, 0), at(19, 5, 0)},
+	} {
+		if got := s.next(c.in); !got.Equal(c.want) {
+			t.Errorf("next(%s) = %s, want %s", c.in.Format("15:04:05"), got.Format("15:04:05"), c.want.Format("15:04:05"))
+		}
+	}
+	if _, err := newSlot(30*time.Minute, "30m"); err == nil {
+		t.Error("offset equal to the interval accepted")
+	}
+	if z, _ := newSlot(time.Hour, ""); !z.next(at(18, 0, 0)).Equal(at(19, 0, 0)) {
+		t.Error("zero offset")
+	}
+}

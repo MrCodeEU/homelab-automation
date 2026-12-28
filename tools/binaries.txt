@@ -23,6 +23,8 @@ services/csp-reports/csp-reports                               csp-reports
 services/healthreport/healthreport                             healthreport
 services/paperless-mail-export/paperless-mail-export           paperless-mail-export
 services/speedtest-metrics/speedtest-metrics                   speedtest-metrics
+services/speedtest-metrics-nas/speedtest-metrics               speedtest-metrics
+services/speedtest-metrics-ugreen/speedtest-metrics            speedtest-metrics
 services/syncthing-ugreen/hooks/provision-syncthing            provision-syncthing
 services/ziti-console/ziti-console-proxy                       ziti-console-proxy
 services/ziti-mesh-exporter/ziti-mesh-exporter                 ziti-mesh-exporter

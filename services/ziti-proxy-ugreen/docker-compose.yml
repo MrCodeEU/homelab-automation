@@ -23,6 +23,7 @@ services:
       - grafana-loki:3100
       - secobserve-api:19103
       - syncthing:8385
+      - iperf3-mljr:15201
     ports:
       - "127.0.0.1:19090:19090"
       - "127.0.0.1:3100:3100"
@@ -31,6 +32,8 @@ services:
       # syncthing-ugreen's provisioning -> nas Syncthing's REST API (8384 is
       # ugreen's own Syncthing)
       - "127.0.0.1:8385:8385"
+      # speedtest-metrics-ugreen -> iperf3 on mljr
+      - "127.0.0.1:15201:15201"
     volumes:
       - ./data:/identity
       - /usr/local/libexec/ziti-tcp-proxy:/opt/ziti-tcp-proxy:ro

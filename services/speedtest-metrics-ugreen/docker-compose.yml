@@ -1,0 +1,40 @@
+# iperf3-only instance of speedtest-metrics (tools/cmd/speedtest-metrics)
+# on ugreen, for the host matrix on the "Network map" dashboard: ugreen ->
+# nas directly on the LAN (the Wi-Fi mesh path) and ugreen -> mljr over
+# Ziti, both directions. No Ookla test (SPEEDTEST_INTERVAL=off): nuc runs
+# that for the whole house.
+#
+# Slots, so no two clients hit an iperf3 server at once (one test at a
+# time): nuc at :00/:30, ugreen at :10/:40, nas at :20/:50, nuc's Ookla
+# at :45. 30m for the 24 h study started 2026-12-28 (#810), then longer.
+# No LAN rounds 03:00-07:30 (backups cross the mesh); no Ziti rounds
+# 23:00-07:30 (the Nuclei scan loads mljr, then the backups).
+#
+# Metrics go to VictoriaMetrics on nuc through ziti-proxy-ugreen
+# (127.0.0.1:19090); iperf3-mljr through the same proxy (127.0.0.1:15201,
+# ziti/tofu/m2m.tf, m2m-ugreen).
+services:
+  speedtest-metrics:
+    build: .
+    image: speedtest-metrics:local
+    container_name: speedtest-metrics
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=Europe/Vienna
+      - SPEEDTEST_VM_URL=http://127.0.0.1:19090
+      - SPEEDTEST_HOST=ugreen
+      - SPEEDTEST_INTERVAL=off
+      - SPEEDTEST_IPERF_OFFSET=10m
+      - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201
+      - SPEEDTEST_IPERF_INTERVAL=30m
+      - SPEEDTEST_IPERF_QUIET=23:00-07:30
+      # nas's iperf3 (services/iperf3-nas); nas's firewall lets ugreen in on 5201
+      - SPEEDTEST_IPERF_LAN_TARGETS=nas=192.168.50.80:5201
+      - SPEEDTEST_IPERF_LAN_INTERVAL=30m
+      - SPEEDTEST_IPERF_LAN_QUIET=03:00-07:30
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

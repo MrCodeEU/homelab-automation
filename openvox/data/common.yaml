@@ -517,6 +517,22 @@ services_catalog:
     description: "Daily homelab health report (collect, triage, ntfy + email)"
     icon: "mdi:clipboard-pulse"
 
+  - name: speedtest-metrics-ugreen
+    enabled: true
+    port: 0
+    host: ugreen
+    build_from_source: true
+    description: "iperf3 from ugreen (LAN to nas, Ziti to mljr) into VictoriaMetrics"
+    icon: "mdi:speedometer"
+
+  - name: speedtest-metrics-nas
+    enabled: true
+    port: 0
+    host: nas
+    build_from_source: true
+    description: "iperf3 from nas (Ziti to mljr) into VictoriaMetrics"
+    icon: "mdi:speedometer"
+
   - name: speedtest-metrics
     backup_exempt: "Ziti enrollment identity only; a lost one is re-enrolled from the controller (docs/DISASTER_RECOVERY.md)"
     enabled: true
