@@ -1,0 +1,245 @@
+{
+  "uid": "homelab-network-map",
+  "title": "Network map",
+  "tags": [
+    "homelab",
+    "network"
+  ],
+  "schemaVersion": 39,
+  "refresh": "5m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "description": "Throughput between the home hosts, mljr and the internet, from speedtest-metrics on nuc (iperf3 over the LAN and Ziti, Ookla). Independent of the test interval: each panel takes the chosen statistic over the dashboard's time range.",
+  "templating": {
+    "list": [
+      {
+        "name": "stat",
+        "label": "Statistic",
+        "type": "custom",
+        "query": "Last : last, Average : avg, Worst : min, Best : max",
+        "current": {
+          "text": "Last",
+          "value": "last"
+        },
+        "options": [
+          {
+            "text": "Last",
+            "value": "last",
+            "selected": true
+          },
+          {
+            "text": "Average",
+            "value": "avg",
+            "selected": false
+          },
+          {
+            "text": "Worst",
+            "value": "min",
+            "selected": false
+          },
+          {
+            "text": "Best",
+            "value": "max",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "nodeGraph",
+      "title": "Links",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "description": "Measured throughput between the hosts, from speedtest-metrics on nuc (iperf3 -t 10 both directions, receiver rate). On each edge, the main number is nuc → other host (nuc's upload for the internet edge), the second number the way back. nuc ↔ nas runs directly on the LAN, so it is the FRITZ Wi-Fi mesh path (Repeater 3000 AX → FRITZ!Box → Repeater 6000) of every cross-side flow, nas ↔ ugreen included. nuc ↔ ugreen and nuc ↔ mljr run over Ziti. Statistic and time range come from the dashboard: any test interval works, the panel only needs one run inside the range.",
+      "targets": [
+        {
+          "refId": "nodes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(count by (id) (label_replace(${stat}_over_time(iperf_bits_per_second[$__range]), \"id\", \"$1\", \"src\", \"(.*)\") or label_replace(${stat}_over_time(iperf_bits_per_second[$__range]), \"id\", \"$1\", \"dst\", \"(.*)\") or label_replace(max by (host) (${stat}_over_time(speedtest_upload_bits_per_second[$__range])), \"id\", \"internet\", \"host\", \".*\")), \"subtitle\", \"Repeater 6000 (living room)\", \"id\", \"nas\"), \"subtitle\", \"switch, Repeater 3000 AX\", \"id\", \"nuc|ugreen\"), \"subtitle\", \"VPS, reached over Ziti\", \"id\", \"mljr\"), \"subtitle\", \"Ookla speedtest server\", \"id\", \"internet\"), \"title\", \"$1\", \"id\", \"(.*)\")"
+        },
+        {
+          "refId": "fwd",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "label_replace(label_replace(label_join(label_replace(label_replace(${stat}_over_time(iperf_bits_per_second{src=\"nuc\"}[$__range]) / 1e6, \"source\", \"$1\", \"src\", \"(.*)\"), \"target\", \"$1\", \"dst\", \"(.*)\") or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"source\", \"$1\", \"host\", \"(.*)\"), \"target\", \"internet\", \"host\", \".*\"), \"id\", \"-\", \"source\", \"target\"), \"detail__path\", \"$1\", \"path\", \"(.+)\"), \"detail__path\", \"Ookla speedtest\", \"target\", \"internet\")"
+        },
+        {
+          "refId": "rev",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "max by (id) (label_join(label_replace(label_replace(${stat}_over_time(iperf_bits_per_second{dst=\"nuc\"}[$__range]) / 1e6, \"source\", \"$1\", \"dst\", \"(.*)\"), \"target\", \"$1\", \"src\", \"(.*)\") or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"source\", \"$1\", \"host\", \"(.*)\"), \"target\", \"internet\", \"host\", \".*\"), \"id\", \"-\", \"source\", \"target\"))"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "filter": {
+            "id": "byRefId",
+            "options": "/^(fwd|rev)$/"
+          },
+          "options": {
+            "byField": "id",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Value #nodes": true,
+              "src": true,
+              "dst": true,
+              "path": true,
+              "host": true
+            },
+            "renameByName": {
+              "Value #fwd": "mainstat",
+              "Value #rev": "secondarystat"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "layoutAlgorithm": "layered",
+        "nodes": {},
+        "edges": {
+          "mainStatUnit": "Mbits",
+          "secondaryStatUnit": "Mbits"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Matrix (Mbit/s, row → column)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Same data as the map, one cell per direction: the row host sends, the column host receives.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "max by (src, dst) (${stat}_over_time(iperf_bits_per_second[$__range]) / 1e6) or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"src\", \"$1\", \"host\", \"(.*)\"), \"dst\", \"internet\", \"host\", \".*\") or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"dst\", \"$1\", \"host\", \"(.*)\"), \"src\", \"internet\", \"host\", \".*\")"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "src",
+            "columnField": "dst",
+            "valueField": "Value",
+            "emptyValue": "null"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "All links over time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "interval": "5m",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (src, dst, path) (max_over_time(iperf_bits_per_second[$__interval]))",
+          "legendFormat": "{{src}} → {{dst}} ({{path}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "custom": {
+            "drawStyle": "line",
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": 21600000
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}
