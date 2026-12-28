@@ -61,9 +61,9 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 18
+        "h": 16
       },
-      "description": "Measured throughput between the hosts, from speedtest-metrics on nuc (iperf3 -t 10 both directions, receiver rate). On each edge, the main number is nuc → other host (nuc's upload for the internet edge), the second number the way back. nuc ↔ nas runs directly on the LAN, so it is the FRITZ Wi-Fi mesh path (Repeater 3000 AX → FRITZ!Box → Repeater 6000) of every cross-side flow, nas ↔ ugreen included. nuc ↔ ugreen and nuc ↔ mljr run over Ziti. Statistic and time range come from the dashboard: any test interval works, the panel only needs one run inside the range.",
+      "description": "Physical layout of the home network (docs/HOME_NETWORK.md) with the throughput speedtest-metrics on nuc measures (iperf3 -t 10, receiver rate). In each host: ↓ = what it receives from nuc, ↑ = what it sends to nuc, in Mbit/s; for the internet node, nuc's upload and download (Ookla). nuc ↔ nas runs directly on the LAN, so it is the Wi-Fi mesh path (Repeater 3000 AX → FRITZ!Box → Repeater 6000) of every cross-side flow, nas ↔ ugreen included. nuc ↔ ugreen and nuc ↔ mljr run over Ziti. Statistic and time range come from the dashboard, so any test interval works. Hover an edge for the link type.",
       "targets": [
         {
           "refId": "nodes",
@@ -73,27 +73,37 @@
           },
           "instant": true,
           "format": "table",
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(count by (id) (label_replace(${stat}_over_time(iperf_bits_per_second[$__range]), \"id\", \"$1\", \"src\", \"(.*)\") or label_replace(${stat}_over_time(iperf_bits_per_second[$__range]), \"id\", \"$1\", \"dst\", \"(.*)\") or label_replace(max by (host) (${stat}_over_time(speedtest_upload_bits_per_second[$__range])), \"id\", \"internet\", \"host\", \".*\")), \"subtitle\", \"Repeater 6000 (living room)\", \"id\", \"nas\"), \"subtitle\", \"switch, Repeater 3000 AX\", \"id\", \"nuc|ugreen\"), \"subtitle\", \"VPS, reached over Ziti\", \"id\", \"mljr\"), \"subtitle\", \"Ookla speedtest server\", \"id\", \"internet\"), \"title\", \"$1\", \"id\", \"(.*)\")"
+          "expr": "label_replace(label_replace(label_replace(vector(1), \"id\", \"box\", \"\", \"\"), \"title\", \"FRITZ!Box 5690 Pro\", \"\", \"\"), \"subtitle\", \"middle of the house\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"rep3000\", \"\", \"\"), \"title\", \"Repeater 3000 AX\", \"\", \"\"), \"subtitle\", \"owner's room\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"switch\", \"\", \"\"), \"title\", \"2.5G switch\", \"\", \"\"), \"subtitle\", \"\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"nuc\", \"\", \"\"), \"title\", \"nuc\", \"\", \"\"), \"subtitle\", \"measures from here\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"ugreen\", \"\", \"\"), \"title\", \"ugreen\", \"\", \"\"), \"subtitle\", \"from nuc over Ziti\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"rep6000\", \"\", \"\"), \"title\", \"Repeater 6000\", \"\", \"\"), \"subtitle\", \"living room\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"nas\", \"\", \"\"), \"title\", \"nas\", \"\", \"\"), \"subtitle\", \"from nuc on the LAN (mesh)\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"internet\", \"\", \"\"), \"title\", \"internet\", \"\", \"\"), \"subtitle\", \"Ookla speedtest\", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"id\", \"mljr\", \"\", \"\"), \"title\", \"mljr\", \"\", \"\"), \"subtitle\", \"VPS, from nuc over Ziti\", \"\", \"\")"
         },
         {
-          "refId": "fwd",
+          "refId": "recv",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "instant": true,
           "format": "table",
-          "expr": "label_replace(label_replace(label_join(label_replace(label_replace(${stat}_over_time(iperf_bits_per_second{src=\"nuc\"}[$__range]) / 1e6, \"source\", \"$1\", \"src\", \"(.*)\"), \"target\", \"$1\", \"dst\", \"(.*)\") or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"source\", \"$1\", \"host\", \"(.*)\"), \"target\", \"internet\", \"host\", \".*\"), \"id\", \"-\", \"source\", \"target\"), \"detail__path\", \"$1\", \"path\", \"(.+)\"), \"detail__path\", \"Ookla speedtest\", \"target\", \"internet\")"
+          "expr": "max by (id) (label_replace(${stat}_over_time(iperf_bits_per_second{src=\"nuc\"}[$__range]), \"id\", \"$1\", \"dst\", \"(.*)\") / 1e6 or label_replace(max(${stat}_over_time(speedtest_upload_bits_per_second[$__range])), \"id\", \"internet\", \"\", \"\") / 1e6)"
         },
         {
-          "refId": "rev",
+          "refId": "send",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "instant": true,
           "format": "table",
-          "expr": "max by (id) (label_join(label_replace(label_replace(${stat}_over_time(iperf_bits_per_second{dst=\"nuc\"}[$__range]) / 1e6, \"source\", \"$1\", \"dst\", \"(.*)\"), \"target\", \"$1\", \"src\", \"(.*)\") or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"source\", \"$1\", \"host\", \"(.*)\"), \"target\", \"internet\", \"host\", \".*\"), \"id\", \"-\", \"source\", \"target\"))"
+          "expr": "max by (id) (label_replace(${stat}_over_time(iperf_bits_per_second{dst=\"nuc\"}[$__range]), \"id\", \"$1\", \"src\", \"(.*)\") / 1e6 or label_replace(max(${stat}_over_time(speedtest_download_bits_per_second[$__range])), \"id\", \"internet\", \"\", \"\") / 1e6)"
+        },
+        {
+          "refId": "edges",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"box-rep3000\", \"\", \"\"), \"source\", \"box\", \"\", \"\"), \"target\", \"rep3000\", \"\", \"\"), \"detail__link\", \"Wi-Fi 5 GHz backhaul\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"rep3000-switch\", \"\", \"\"), \"source\", \"rep3000\", \"\", \"\"), \"target\", \"switch\", \"\", \"\"), \"detail__link\", \"LAN\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"switch-nuc\", \"\", \"\"), \"source\", \"switch\", \"\", \"\"), \"target\", \"nuc\", \"\", \"\"), \"detail__link\", \"LAN 1G\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"switch-ugreen\", \"\", \"\"), \"source\", \"switch\", \"\", \"\"), \"target\", \"ugreen\", \"\", \"\"), \"detail__link\", \"LAN 2.5G\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"box-rep6000\", \"\", \"\"), \"source\", \"box\", \"\", \"\"), \"target\", \"rep6000\", \"\", \"\"), \"detail__link\", \"Wi-Fi 5 GHz backhaul\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"rep6000-nas\", \"\", \"\"), \"source\", \"rep6000\", \"\", \"\"), \"target\", \"nas\", \"\", \"\"), \"detail__link\", \"LAN 2.5G\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"box-internet\", \"\", \"\"), \"source\", \"box\", \"\", \"\"), \"target\", \"internet\", \"\", \"\"), \"detail__link\", \"fiber 300/300\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(vector(1), \"id\", \"internet-mljr\", \"\", \"\"), \"source\", \"internet\", \"\", \"\"), \"target\", \"mljr\", \"\", \"\"), \"detail__link\", \"internet\", \"\", \"\")"
         }
       ],
       "transformations": [
@@ -101,7 +111,7 @@
           "id": "joinByField",
           "filter": {
             "id": "byRefId",
-            "options": "/^(fwd|rev)$/"
+            "options": "/^(nodes|recv|send)$/"
           },
           "options": {
             "byField": "id",
@@ -115,15 +125,119 @@
               "Time": true,
               "Time 1": true,
               "Time 2": true,
+              "Time 3": true,
               "Value #nodes": true,
-              "src": true,
-              "dst": true,
-              "path": true,
-              "host": true
+              "Value #edges": true
             },
             "renameByName": {
-              "Value #fwd": "mainstat",
-              "Value #rev": "secondarystat"
+              "Value #recv": "mainstat",
+              "Value #send": "secondarystat"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mainstat"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ↓"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "secondarystat"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: ↑"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "layoutAlgorithm": "layered",
+        "nodes": {},
+        "edges": {}
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Measured (Mbit/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      },
+      "description": "One row per host: nuc → host and host → nuc, with the path the test takes. The internet row is nuc's Ookla upload and download.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "max by (host, path) (label_replace(${stat}_over_time(iperf_bits_per_second{src=\"nuc\"}[$__range]), \"host\", \"$1\", \"dst\", \"(.*)\") / 1e6) or label_replace(label_replace(max(${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"host\", \"internet\", \"\", \"\"), \"path\", \"ookla\", \"\", \"\")"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "format": "table",
+          "expr": "max by (host, path) (label_replace(${stat}_over_time(iperf_bits_per_second{dst=\"nuc\"}[$__range]), \"host\", \"$1\", \"src\", \"(.*)\") / 1e6) or label_replace(label_replace(max(${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"host\", \"internet\", \"\", \"\"), \"path\", \"ookla\", \"\", \"\")"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "host": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "path": 3
+            },
+            "renameByName": {
+              "host": "Host",
+              "Value #A": "nuc → host",
+              "Value #B": "host → nuc",
+              "path": "Path"
             }
           }
         }
@@ -136,61 +250,13 @@
         "overrides": []
       },
       "options": {
-        "layoutAlgorithm": "layered",
-        "nodes": {},
-        "edges": {
-          "mainStatUnit": "Mbits",
-          "secondaryStatUnit": "Mbits"
-        }
-      }
-    },
-    {
-      "id": 2,
-      "type": "table",
-      "title": "Matrix (Mbit/s, row → column)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 18,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Same data as the map, one cell per direction: the row host sends, the column host receives.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "format": "table",
-          "expr": "max by (src, dst) (${stat}_over_time(iperf_bits_per_second[$__range]) / 1e6) or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"src\", \"$1\", \"host\", \"(.*)\"), \"dst\", \"internet\", \"host\", \".*\") or label_replace(label_replace(max by (host) (${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"dst\", \"$1\", \"host\", \"(.*)\"), \"src\", \"internet\", \"host\", \".*\")"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "groupingToMatrix",
-          "options": {
-            "rowField": "src",
-            "columnField": "dst",
-            "valueField": "Value",
-            "emptyValue": "null"
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Host",
+            "desc": false
           }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Mbits",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true
+        ]
       }
     },
     {
@@ -203,9 +269,9 @@
       },
       "interval": "5m",
       "gridPos": {
-        "x": 12,
-        "y": 18,
-        "w": 12,
+        "x": 8,
+        "y": 16,
+        "w": 16,
         "h": 8
       },
       "targets": [
