@@ -40,6 +40,28 @@ if [ -f "$UGREEN_CONFIG" ] && rclone --config "$UGREEN_CONFIG" mkdir "ugreen:pro
     rclone --config "$UGREEN_CONFIG" rmdir "ugreen:probe-$$" >/dev/null 2>&1
     UGREEN_AVAILABLE=1
 fi
+# Nothing heavy runs in the daytime: every pCloud and ugreen leg stops at
+# $BACKUP_CUTOFF (rclone --max-duration, soft: transfers in flight finish)
+# and the rest continues the next night. The Monday upload of the weekly
+# appdata archive (~76 GB at the 4 MiB/s limit) ran 04:48-10:10 on
+# 2026-12-28 and the ugreen copy after it until mid-afternoon, both over
+# links the household shares. A stopped leg is "deferred", not failed:
+# rclone exits 10 at the duration limit. BACKUP_CUTOFF=off disables the
+# window (manual daytime runs).
+BACKUP_CUTOFF="${BACKUP_CUTOFF:-07:30}"
+declare -a deferred_paths=()
+night_rclone() {
+    if [ "$BACKUP_CUTOFF" = off ]; then
+        rclone "$@"
+        return
+    fi
+    local left
+    left=$(( $(date -d "today $BACKUP_CUTOFF" +%s) - $(date +%s) ))
+    if [ "$left" -le 60 ]; then
+        return 10
+    fi
+    rclone --max-duration "${left}s" --cutoff-mode soft "$@"
+}
 # No "data/" prefix: the sftp session already lands directly in the backup
 # user's home, which IS the data directory (see roles/backup-remote-target).
 
@@ -82,7 +104,7 @@ BACKUP_DATE="$(date +%Y%m%d)"
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/Fotos/Fotos -> pcloud:Fotos (pCloud)"
-if rclone sync "/mnt/user/Fotos/Fotos" "pcloud:Fotos" \
+if night_rclone sync "/mnt/user/Fotos/Fotos" "pcloud:Fotos" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/fotos/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -90,18 +112,28 @@ if rclone sync "/mnt/user/Fotos/Fotos" "pcloud:Fotos" \
     log "SUCCESS: /mnt/user/Fotos/Fotos backed up to pCloud"
     record_stats "fotos" "/mnt/user/Fotos/Fotos" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/Fotos/Fotos to pCloud"
-    failed_paths+=("pcloud:Fotos")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/Fotos/Fotos to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Fotos")
+    else
+        log_error "Failed to sync /mnt/user/Fotos/Fotos to pCloud"
+        failed_paths+=("pcloud:Fotos")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Fotos -> ugreen:nas/fotos"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Fotos" "ugreen:nas/fotos" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Fotos" "ugreen:nas/fotos" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/Fotos/Fotos backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/Fotos/Fotos to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/Fotos/Fotos to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/Fotos/Fotos")
+        else
+            log_warn "Failed to sync /mnt/user/Fotos/Fotos to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 log "Backing up /mnt/user/Fotos/Fotos -> wd-cloud:Fotos"
@@ -127,7 +159,7 @@ fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/Fotos/Videos -> pcloud:Fotos-Videos (pCloud)"
-if rclone sync "/mnt/user/Fotos/Videos" "pcloud:Fotos-Videos" \
+if night_rclone sync "/mnt/user/Fotos/Videos" "pcloud:Fotos-Videos" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/fotos-videos/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -135,18 +167,28 @@ if rclone sync "/mnt/user/Fotos/Videos" "pcloud:Fotos-Videos" \
     log "SUCCESS: /mnt/user/Fotos/Videos backed up to pCloud"
     record_stats "fotos-videos" "/mnt/user/Fotos/Videos" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/Fotos/Videos to pCloud"
-    failed_paths+=("pcloud:Fotos-Videos")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/Fotos/Videos to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Fotos-Videos")
+    else
+        log_error "Failed to sync /mnt/user/Fotos/Videos to pCloud"
+        failed_paths+=("pcloud:Fotos-Videos")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Videos -> ugreen:nas/fotos-videos"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Videos" "ugreen:nas/fotos-videos" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Videos" "ugreen:nas/fotos-videos" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos-videos/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/Fotos/Videos backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/Fotos/Videos to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/Fotos/Videos to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/Fotos/Videos")
+        else
+            log_warn "Failed to sync /mnt/user/Fotos/Videos to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 log "Backing up /mnt/user/Fotos/Videos -> wd-cloud:Videos"
@@ -172,7 +214,7 @@ fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/Fotos/Wichtiges Scans Adressen -> pcloud:Fotos-Wichtiges-Scans-Adressen (pCloud)"
-if rclone sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "pcloud:Fotos-Wichtiges-Scans-Adressen" \
+if night_rclone sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "pcloud:Fotos-Wichtiges-Scans-Adressen" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/fotos-wichtiges-scans-adressen/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -180,24 +222,34 @@ if rclone sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "pcloud:Fotos-Wichtige
     log "SUCCESS: /mnt/user/Fotos/Wichtiges Scans Adressen backed up to pCloud"
     record_stats "fotos-wichtiges-scans-adressen" "/mnt/user/Fotos/Wichtiges Scans Adressen" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/Fotos/Wichtiges Scans Adressen to pCloud"
-    failed_paths+=("pcloud:Fotos-Wichtiges-Scans-Adressen")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/Fotos/Wichtiges Scans Adressen to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Fotos-Wichtiges-Scans-Adressen")
+    else
+        log_error "Failed to sync /mnt/user/Fotos/Wichtiges Scans Adressen to pCloud"
+        failed_paths+=("pcloud:Fotos-Wichtiges-Scans-Adressen")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Wichtiges Scans Adressen -> ugreen:nas/fotos-wichtiges-scans-adressen"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "ugreen:nas/fotos-wichtiges-scans-adressen" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Wichtiges Scans Adressen" "ugreen:nas/fotos-wichtiges-scans-adressen" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos-wichtiges-scans-adressen/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/Fotos/Wichtiges Scans Adressen backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/Fotos/Wichtiges Scans Adressen to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/Fotos/Wichtiges Scans Adressen to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/Fotos/Wichtiges Scans Adressen")
+        else
+            log_warn "Failed to sync /mnt/user/Fotos/Wichtiges Scans Adressen to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/Fotos/Musik -> pcloud:Musik (pCloud)"
-if rclone sync "/mnt/user/Fotos/Musik" "pcloud:Musik" \
+if night_rclone sync "/mnt/user/Fotos/Musik" "pcloud:Musik" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/musik/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -205,18 +257,28 @@ if rclone sync "/mnt/user/Fotos/Musik" "pcloud:Musik" \
     log "SUCCESS: /mnt/user/Fotos/Musik backed up to pCloud"
     record_stats "musik" "/mnt/user/Fotos/Musik" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/Fotos/Musik to pCloud"
-    failed_paths+=("pcloud:Musik")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/Fotos/Musik to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Musik")
+    else
+        log_error "Failed to sync /mnt/user/Fotos/Musik to pCloud"
+        failed_paths+=("pcloud:Musik")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/Musik -> ugreen:nas/musik"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Musik" "ugreen:nas/musik" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/Musik" "ugreen:nas/musik" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/musik/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/Fotos/Musik backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/Fotos/Musik to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/Fotos/Musik to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/Fotos/Musik")
+        else
+            log_warn "Failed to sync /mnt/user/Fotos/Musik to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 log "Backing up /mnt/user/Fotos/Musik -> wd-cloud:Musik"
@@ -242,7 +304,7 @@ fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/Fotos/SB -> pcloud:Fotos-SB (pCloud)"
-if rclone sync "/mnt/user/Fotos/SB" "pcloud:Fotos-SB" \
+if night_rclone sync "/mnt/user/Fotos/SB" "pcloud:Fotos-SB" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/fotos-sb/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -250,24 +312,34 @@ if rclone sync "/mnt/user/Fotos/SB" "pcloud:Fotos-SB" \
     log "SUCCESS: /mnt/user/Fotos/SB backed up to pCloud"
     record_stats "fotos-sb" "/mnt/user/Fotos/SB" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/Fotos/SB to pCloud"
-    failed_paths+=("pcloud:Fotos-SB")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/Fotos/SB to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Fotos-SB")
+    else
+        log_error "Failed to sync /mnt/user/Fotos/SB to pCloud"
+        failed_paths+=("pcloud:Fotos-SB")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/Fotos/SB -> ugreen:nas/fotos-sb"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/SB" "ugreen:nas/fotos-sb" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/Fotos/SB" "ugreen:nas/fotos-sb" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/fotos-sb/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/Fotos/SB backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/Fotos/SB to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/Fotos/SB to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/Fotos/SB")
+        else
+            log_warn "Failed to sync /mnt/user/Fotos/SB to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/borgbackup/borg -> pcloud:Nextcloud-Borg (pCloud)"
-if rclone sync "/mnt/user/borgbackup/borg" "pcloud:Nextcloud-Borg" \
+if night_rclone sync "/mnt/user/borgbackup/borg" "pcloud:Nextcloud-Borg" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/nextcloud-borg/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -275,24 +347,34 @@ if rclone sync "/mnt/user/borgbackup/borg" "pcloud:Nextcloud-Borg" \
     log "SUCCESS: /mnt/user/borgbackup/borg backed up to pCloud"
     record_stats "nextcloud-borg" "/mnt/user/borgbackup/borg" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/borgbackup/borg to pCloud"
-    failed_paths+=("pcloud:Nextcloud-Borg")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/borgbackup/borg to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Nextcloud-Borg")
+    else
+        log_error "Failed to sync /mnt/user/borgbackup/borg to pCloud"
+        failed_paths+=("pcloud:Nextcloud-Borg")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/borgbackup/borg -> ugreen:nas/nextcloud-borg"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/borgbackup/borg" "ugreen:nas/nextcloud-borg" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/borgbackup/borg" "ugreen:nas/nextcloud-borg" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/nextcloud-borg/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/borgbackup/borg backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/borgbackup/borg to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/borgbackup/borg to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/borgbackup/borg")
+        else
+            log_warn "Failed to sync /mnt/user/borgbackup/borg to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 
 total_count=$((total_count + 1))
 log "Backing up /boot -> pcloud:unraid-flash (pCloud)"
-if rclone sync "/boot" "pcloud:unraid-flash" \
+if night_rclone sync "/boot" "pcloud:unraid-flash" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/unraid-flash/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -300,24 +382,53 @@ if rclone sync "/boot" "pcloud:unraid-flash" \
     log "SUCCESS: /boot backed up to pCloud"
     record_stats "unraid-flash" "/boot" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /boot to pCloud"
-    failed_paths+=("pcloud:unraid-flash")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /boot to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:unraid-flash")
+    else
+        log_error "Failed to sync /boot to pCloud"
+        failed_paths+=("pcloud:unraid-flash")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /boot -> ugreen:nas/unraid-flash"
-    if rclone --config "$UGREEN_CONFIG" sync "/boot" "ugreen:nas/unraid-flash" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/boot" "ugreen:nas/unraid-flash" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/unraid-flash/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /boot backed up to ugreen"
     else
-        log_warn "Failed to sync /boot to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /boot to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/boot")
+        else
+            log_warn "Failed to sync /boot to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 
 total_count=$((total_count + 1))
+# ugreen first for the appdata archive: the LAN copy of the weekly ~76 GB
+# is done in the night, and the pCloud upload after it may be deferred
+# (night_rclone) without leaving the archive with no second copy.
+if [ "$UGREEN_AVAILABLE" = "1" ]; then
+    log "Backing up /mnt/user/backup/appdata -> ugreen:nas/appdata-backup"
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/appdata" "ugreen:nas/appdata-backup" --bwlimit "$UGREEN_BWLIMIT" \
+        --backup-dir "ugreen:nas/.deleted/appdata-backup/${BACKUP_DATE}" \
+        --exclude "**/.stfolder/**" \
+        --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
+        log "SUCCESS: /mnt/user/backup/appdata backed up to ugreen"
+    else
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/backup/appdata to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/backup/appdata")
+        else
+            log_warn "Failed to sync /mnt/user/backup/appdata to ugreen (on-prem copy only, pCloud leg below is authoritative)"
+        fi
+    fi
+fi
 log "Backing up /mnt/user/backup/appdata -> pcloud:unraid-appdata-backup (pCloud)"
-if rclone sync "/mnt/user/backup/appdata" "pcloud:unraid-appdata-backup" \
+if night_rclone sync "/mnt/user/backup/appdata" "pcloud:unraid-appdata-backup" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/appdata-backup/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -325,24 +436,18 @@ if rclone sync "/mnt/user/backup/appdata" "pcloud:unraid-appdata-backup" \
     log "SUCCESS: /mnt/user/backup/appdata backed up to pCloud"
     record_stats "appdata-backup" "/mnt/user/backup/appdata" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/backup/appdata to pCloud"
-    failed_paths+=("pcloud:unraid-appdata-backup")
-fi
-if [ "$UGREEN_AVAILABLE" = "1" ]; then
-    log "Backing up /mnt/user/backup/appdata -> ugreen:nas/appdata-backup"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/appdata" "ugreen:nas/appdata-backup" --bwlimit "$UGREEN_BWLIMIT" \
-        --backup-dir "ugreen:nas/.deleted/appdata-backup/${BACKUP_DATE}" \
-        --exclude "**/.stfolder/**" \
-        --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
-        log "SUCCESS: /mnt/user/backup/appdata backed up to ugreen"
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/backup/appdata to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:unraid-appdata-backup")
     else
-        log_warn "Failed to sync /mnt/user/backup/appdata to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        log_error "Failed to sync /mnt/user/backup/appdata to pCloud"
+        failed_paths+=("pcloud:unraid-appdata-backup")
     fi
 fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/backup/origami -> pcloud:origami (pCloud)"
-if rclone sync "/mnt/user/backup/origami" "pcloud:origami" \
+if night_rclone sync "/mnt/user/backup/origami" "pcloud:origami" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/origami/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -350,24 +455,34 @@ if rclone sync "/mnt/user/backup/origami" "pcloud:origami" \
     log "SUCCESS: /mnt/user/backup/origami backed up to pCloud"
     record_stats "origami" "/mnt/user/backup/origami" --exclude "**/.stfolder/**"
 else
-    log_error "Failed to sync /mnt/user/backup/origami to pCloud"
-    failed_paths+=("pcloud:origami")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/backup/origami to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:origami")
+    else
+        log_error "Failed to sync /mnt/user/backup/origami to pCloud"
+        failed_paths+=("pcloud:origami")
+    fi
 fi
 if [ "$UGREEN_AVAILABLE" = "1" ]; then
     log "Backing up /mnt/user/backup/origami -> ugreen:nas/origami"
-    if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/origami" "ugreen:nas/origami" --bwlimit "$UGREEN_BWLIMIT" \
+    if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/origami" "ugreen:nas/origami" --bwlimit "$UGREEN_BWLIMIT" \
         --backup-dir "ugreen:nas/.deleted/origami/${BACKUP_DATE}" \
         --exclude "**/.stfolder/**" \
         --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
         log "SUCCESS: /mnt/user/backup/origami backed up to ugreen"
     else
-        log_warn "Failed to sync /mnt/user/backup/origami to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/backup/origami to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("ugreen:/mnt/user/backup/origami")
+        else
+            log_warn "Failed to sync /mnt/user/backup/origami to ugreen (on-prem copy only, pCloud leg above is authoritative)"
+        fi
     fi
 fi
 
 total_count=$((total_count + 1))
 log "Backing up /mnt/user/Sync -> pcloud:Sync (pCloud)"
-if rclone sync "/mnt/user/Sync" "pcloud:Sync" \
+if night_rclone sync "/mnt/user/Sync" "pcloud:Sync" \
     --bwlimit "$PCLOUD_BWLIMIT" \
     --backup-dir "pcloud:.deleted/sync/${BACKUP_DATE}" \
     --exclude "**/.stfolder/**" \
@@ -428,8 +543,13 @@ if rclone sync "/mnt/user/Sync" "pcloud:Sync" \
         --exclude "**/Library/**" \
         --exclude "**/BA_Speaker_Diarization/data_vox/**"
 else
-    log_error "Failed to sync /mnt/user/Sync to pCloud"
-    failed_paths+=("pcloud:Sync")
+    if [ $? -eq 10 ]; then
+        log_warn "Deferred /mnt/user/Sync to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+        deferred_paths+=("pcloud:Sync")
+    else
+        log_error "Failed to sync /mnt/user/Sync to pCloud"
+        failed_paths+=("pcloud:Sync")
+    fi
 fi
 
 # paperless-ngx: refresh the plain-file export (originals under their
@@ -451,13 +571,18 @@ if docker exec paperless document_exporter ../export -d -f -na -nt --no-progress
     record_stats "paperless-export" "/mnt/user/backup/paperless-export"
     if [ "$UGREEN_AVAILABLE" = "1" ]; then
         log "Backing up /mnt/user/backup/paperless-export -> ugreen:nas/paperless-export"
-        if rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/paperless-export" "ugreen:nas/paperless-export" --bwlimit "$UGREEN_BWLIMIT" \
+        if night_rclone --config "$UGREEN_CONFIG" sync "/mnt/user/backup/paperless-export" "ugreen:nas/paperless-export" --bwlimit "$UGREEN_BWLIMIT" \
             --backup-dir "ugreen:nas/.deleted/paperless-export/${BACKUP_DATE}" \
             --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
             log "SUCCESS: /mnt/user/backup/paperless-export backed up to ugreen"
         else
-            log_error "Failed to sync /mnt/user/backup/paperless-export to ugreen"
-            failed_paths+=("ugreen:paperless-export")
+            if [ $? -eq 10 ]; then
+                log_warn "Deferred /mnt/user/backup/paperless-export to ugreen: backup window ends at $BACKUP_CUTOFF, continues next night"
+                deferred_paths+=("ugreen:paperless-export")
+            else
+                log_error "Failed to sync /mnt/user/backup/paperless-export to ugreen"
+                failed_paths+=("ugreen:paperless-export")
+            fi
         fi
     else
         log_error "ugreen unavailable - paperless export has no off-box copy tonight"
@@ -502,13 +627,19 @@ log "Total services: $total_count"
 log "Successful: $((total_count - ${#failed_paths[@]}))"
 log "Critical failures: 0"
 log "Non-critical failures: ${#failed_paths[@]}"
+log "Deferred to the next night: ${#deferred_paths[@]}"
+[ ${#deferred_paths[@]} -gt 0 ] && log_warn "Deferred uploads (window ends $BACKUP_CUTOFF): ${deferred_paths[*]}"
 
 if [ ${#failed_paths[@]} -gt 0 ]; then
     log_warn "Non-critical backup failures: ${failed_paths[*]}"
     send_notification "⚠️ NAS backup failures: ${failed_paths[*]}" "default"
 else
     log "SUCCESS: All backups completed successfully!"
-    send_notification "✅ NAS backups completed successfully ($total_count/$total_count)"
+    if [ ${#deferred_paths[@]} -gt 0 ]; then
+        send_notification "✅ NAS backups completed; continues next night: ${deferred_paths[*]}"
+    else
+        send_notification "✅ NAS backups completed successfully ($total_count/$total_count)"
+    fi
 fi
 
 # 30-day retention, matching the rocky backup role's default.
