@@ -49,6 +49,10 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+	// The alpine image has no zoneinfo: without the embedded copy TZ is
+	// ignored, time.Local is UTC and every slot and quiet window runs an
+	// hour off (seen 2026-12-28).
+	_ "time/tzdata"
 
 	"github.com/showwin/speedtest-go/speedtest"
 )
@@ -143,7 +147,7 @@ func main() {
 			return
 		}
 		rs := iperfAll(ctx, host, targets)
-		body := renderIperf(rs, path, time.Now())
+		body := renderIperf(rs, host, path, time.Now())
 		if once {
 			fmt.Print(body)
 		}
@@ -191,8 +195,8 @@ func main() {
 		return
 	}
 	// One goroutine for all jobs, so a speedtest and an iperf3 round never
-	// share the uplink; a job whose slot passed while another ran waits
-	// for its next slot.
+	// share the uplink; a job whose slot passed while another ran starts
+	// right after it.
 	runJobs(ctx, jobs)
 }
 

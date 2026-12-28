@@ -532,7 +532,7 @@
     {
       "id": 101,
       "type": "row",
-      "title": "Between hosts (iperf3 over Ziti, from nuc)",
+      "title": "Between hosts (iperf3 over Ziti, from nuc, ugreen and nas)",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -618,7 +618,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max(iperf_last_run_timestamp_seconds{path=\"ziti\"})",
+          "expr": "time() - min(max by (host) (last_over_time(iperf_last_run_timestamp_seconds{path=\"ziti\"}[1d])))",
           "instant": true
         }
       ],
@@ -634,11 +634,11 @@
               },
               {
                 "color": "orange",
-                "value": 14400
+                "value": 36000
               },
               {
                 "color": "red",
-                "value": 28800
+                "value": 43200
               }
             ]
           },
@@ -657,7 +657,8 @@
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value"
-      }
+      },
+      "description": "Age of the oldest host's last round (nuc, ugreen, nas). Orange from 10 h, red from 12 h: the Ziti round pauses 23:00-07:30, the LAN round 03:00-07:30."
     },
     {
       "id": 12,
@@ -955,7 +956,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max(iperf_last_run_timestamp_seconds{path=\"lan\"})",
+          "expr": "time() - min(max by (host) (last_over_time(iperf_last_run_timestamp_seconds{path=\"lan\"}[1d])))",
           "instant": true
         }
       ],
@@ -971,11 +972,11 @@
               },
               {
                 "color": "orange",
-                "value": 14400
+                "value": 36000
               },
               {
                 "color": "red",
-                "value": 28800
+                "value": 43200
               }
             ]
           },
@@ -994,7 +995,8 @@
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value"
-      }
+      },
+      "description": "Age of the oldest host's last round (nuc, ugreen, nas). Orange from 10 h, red from 12 h: the Ziti round pauses 23:00-07:30, the LAN round 03:00-07:30."
     },
     {
       "id": 18,
