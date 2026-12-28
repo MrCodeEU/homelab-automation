@@ -72,8 +72,8 @@ class roles::nas_lan_firewall (
     ensure  => file,
     mode    => '0644',
     content => epp('roles/lan_firewall/forward.epp', {
-      'mode'       => $egress_mode,
-      'lan_cidrs'  => $lan_cidrs,
+      'mode'                 => $egress_mode,
+      'lan_cidrs'            => $lan_cidrs,
       'exceptions'           => $egress_exceptions,
       'class_name'           => 'roles::nas_lan_firewall',
       'published_mode'       => $published_mode,
