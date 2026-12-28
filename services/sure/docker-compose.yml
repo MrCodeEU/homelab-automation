@@ -2,9 +2,11 @@
 # https://github.com/we-promise/sure
 #
 # The image tag is pinned on purpose (env.epp forces IMAGE_TAG=latest for
-# every service, and the upstream `stable` tag moves). Sure is pre-1.0 and
-# ships schema changes often: read the release notes before bumping the tag,
-# and never use the -alpha tags. After a change run
+# every service, and the upstream `stable` tag moves). Sure ships schema
+# changes often: read the release notes before bumping the tag, and never
+# use the -alpha or -nightly tags. Since 2026-12 the stable releases carry
+# date tags (2026.12.9; 0.7.7-hotfix.1 is the same image as a compatibility
+# alias), and renovate.json allows only those. After a change run
 # `make sync-openvox-services`.
 #
 # Login is OpenID Connect against Authelia (client "sure", see
@@ -33,7 +35,7 @@ x-sure-env: &sure-env
 
 services:
   web:
-    image: ghcr.io/we-promise/sure:0.7.6-hotfix.2
+    image: ghcr.io/we-promise/sure:2026.12.9
     container_name: ${COMPOSE_PROJECT_NAME:-sure}
     restart: unless-stopped
     ports:
@@ -69,7 +71,7 @@ services:
         max-file: "3"
 
   worker:
-    image: ghcr.io/we-promise/sure:0.7.6-hotfix.2
+    image: ghcr.io/we-promise/sure:2026.12.9
     container_name: ${COMPOSE_PROJECT_NAME:-sure}-worker
     command: bundle exec sidekiq
     restart: unless-stopped
