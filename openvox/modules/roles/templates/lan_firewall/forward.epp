@@ -3,6 +3,9 @@
   Array[String]          $lan_cidrs,
   Array[String]          $exceptions,
   String                 $class_name,
+  Enum['off', 'log', 'enforce'] $published_mode = 'off',
+  Array[String]          $published_interfaces = [],
+  Array[String]          $published_exceptions = [],
 | -%>
 # Managed by OpenVox (<%= $class_name %>). Loaded by setup.sh with
 # iptables-restore --noflush; hooked first into DOCKER-USER.
@@ -10,10 +13,29 @@
 # Containers (docker0 and the compose bridges) to the home LAN.
 # mode=<%= $mode %>: <%= $mode ? { 'enforce' => 'new connections to the LAN are rejected after a rate-limited log line, except the listed exceptions.', default => 'nothing is blocked. New connections to the LAN get a rate-limited "homelab-fwd: " kernel log line (Loki), then return to Docker.' } %>
 # Exceptions (proto:port, any container to the LAN): <%= $exceptions.sort.join(' ') %>
+<% if $published_mode != 'off' { -%>
+#
+# The LAN (<%= $published_interfaces.join(' ') %>) to ports Docker publishes on this host.
+# Docker's DNAT runs before INPUT, so HOMELAB-INPUT never sees them.
+# mode=<%= $published_mode %>: <%= $published_mode ? { 'enforce' => 'new connections are rejected after a rate-limited "homelab-pub: " log line, except the listed host ports.', default => 'nothing is blocked; new connections get a rate-limited "homelab-pub: " log line.' } %>
+# Exceptions (proto:host port, matched on the original destination): <%= $published_exceptions.sort.join(' ') %>
+<% } -%>
 *filter
 :HOMELAB-FORWARD - [0:0]
 -A HOMELAB-FORWARD -m comment --comment "homelab-sha=@SHA@ mode=<%= $mode %>"
 -A HOMELAB-FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+<% if $published_mode != 'off' { -%>
+<% $published_interfaces.each |$i| { -%>
+<% $published_exceptions.sort.each |$e| { -%>
+<% $pp = $e.split(':') -%>
+-A HOMELAB-FORWARD -i <%= $i %> -p <%= $pp[0] %> -m conntrack --ctstate DNAT --ctorigdstport <%= $pp[1] %> -j RETURN
+<% } -%>
+-A HOMELAB-FORWARD -i <%= $i %> -m conntrack --ctstate NEW -m conntrack --ctstate DNAT -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "homelab-pub: " --log-level 6
+<% if $published_mode == 'enforce' { -%>
+-A HOMELAB-FORWARD -i <%= $i %> -m conntrack --ctstate DNAT -j REJECT
+<% } -%>
+<% } -%>
+<% } -%>
 <% $lan_cidrs.each |$cidr| { -%>
 <% $exceptions.sort.each |$e| { -%>
 <% $pp = $e.split(':') -%>

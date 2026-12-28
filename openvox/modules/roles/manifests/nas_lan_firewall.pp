@@ -22,6 +22,17 @@ class roles::nas_lan_firewall (
   # Accepted only from a source (proto:port@cidr), e.g. SMB from the LAN
   # or Home Assistant's polling. IPv4 and IPv6 cidrs go to their family.
   Array[Pattern[/\A(tcp|udp):[0-9]+@[0-9a-f.:]+\/[0-9]+\z/]] $source_rules = [],
+  # The LAN to ports Docker publishes on nas (IPv4). Docker DNATs them
+  # before INPUT, so the lists above never apply: Nextcloud's apache,
+  # Dockhand and the AIO community containers were all reachable from the
+  # LAN past the enforce mode (Phase 8 port scan, 2026-12-28). 'off' adds
+  # nothing; 'log' logs ("homelab-pub: "); 'enforce' rejects new
+  # connections except $published_exceptions, "proto:host port" as
+  # published (the original destination, not the container port). Ziti
+  # reaches the services on 127.0.0.1, which never passes FORWARD.
+  Enum['off', 'log', 'enforce'] $published_mode = 'off',
+  Array[String] $published_interfaces = ['br0'],
+  Array[Pattern[/\A(tcp|udp):[0-9]+\z/]] $published_exceptions = [],
   String $staging_dir = '/var/lib/openvox-nas-lan-firewall',
   String $work_dir = '/usr/local/libexec/openvox-nas-lan-firewall',
 ) {
@@ -63,8 +74,11 @@ class roles::nas_lan_firewall (
     content => epp('roles/lan_firewall/forward.epp', {
       'mode'       => $egress_mode,
       'lan_cidrs'  => $lan_cidrs,
-      'exceptions' => $egress_exceptions,
-      'class_name' => 'roles::nas_lan_firewall',
+      'exceptions'           => $egress_exceptions,
+      'class_name'           => 'roles::nas_lan_firewall',
+      'published_mode'       => $published_mode,
+      'published_interfaces' => $published_interfaces,
+      'published_exceptions' => $published_exceptions,
     }),
   }
 

@@ -148,6 +148,35 @@ describe 'roles::nas_lan_firewall' do
     )
   end
 
+  it 'adds nothing for published ports by default' do
+    is_expected.to contain_file("#{stage}/rules.fwd.v4").without_content(%r{ctstate DNAT|homelab-pub})
+  end
+
+  context 'with published ports enforced' do
+    let(:params) { { published_mode: 'enforce', published_exceptions: ['udp:22000', 'tcp:7282'] } }
+
+    it 'returns the exceptions by original port, then logs and rejects the rest from the LAN' do
+      fwd = catalogue.resource('File', "#{stage}/rules.fwd.v4")[:content]
+      lines = fwd.lines.map(&:strip).grep(%r{-i br0})
+      expect(lines).to eq([
+        '-A HOMELAB-FORWARD -i br0 -p tcp -m conntrack --ctstate DNAT --ctorigdstport 7282 -j RETURN',
+        '-A HOMELAB-FORWARD -i br0 -p udp -m conntrack --ctstate DNAT --ctorigdstport 22000 -j RETURN',
+        '-A HOMELAB-FORWARD -i br0 -m conntrack --ctstate NEW -m conntrack --ctstate DNAT -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "homelab-pub: " --log-level 6',
+        '-A HOMELAB-FORWARD -i br0 -m conntrack --ctstate DNAT -j REJECT',
+      ])
+      expect(fwd.index('ctorigdstport')).to be > fwd.index('RELATED,ESTABLISHED')
+    end
+  end
+
+  context 'with published ports in log mode' do
+    let(:params) { { published_mode: 'log' } }
+
+    it 'logs and rejects nothing' do
+      is_expected.to contain_file("#{stage}/rules.fwd.v4").with_content(%r{homelab-pub})
+      is_expected.to contain_file("#{stage}/rules.fwd.v4").without_content(%r{-i br0 -m conntrack --ctstate DNAT -j REJECT})
+    end
+  end
+
   it 'drives nas over nas-mgmt, guarded for noop' do
     is_expected.to contain_exec('nas-lan-firewall').with(
       unless: 'test -f /usr/local/libexec/openvox-nas-lan-firewall/check.sh && /bin/bash /usr/local/libexec/openvox-nas-lan-firewall/check.sh',
