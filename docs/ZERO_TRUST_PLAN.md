@@ -1078,6 +1078,15 @@ Progress, 2026-12-28 (Phase 7 enforced on nas, nuc and ugreen):
 
 - **SSH through the IdP: confirmed by the owner.** opkssh is the final
   design, no SSH CA.
+- **Tailscale's final role: confirmed by the owner,** emergency access
+  only. The IaC keeps it working (`roles::ugreen_tailscale`, the
+  wd_mycloud updater, watchdog and boot hook, the Tailscale step in
+  `dnf-upgrade-apply.sh`, `tailscale+` and udp 41641 in the LAN firewall)
+  and depends on it nowhere else: #911 removed Caddy's ordering after
+  `tailscaled.service`, the old docker drop-in cleanup and the stale
+  Tailscale comments. The proxy `exec` pattern for the appliances runs
+  over Ziti SSH since Phase 5 (nas-mgmt, wd-mycloud); nothing of its
+  Tailscale fallback is left.
 - **Ports reachable from the LAN** (`nmap -Pn -p- -T4`, TCP, from nuc as a
   plain LAN client, nuc itself from nas):
 
