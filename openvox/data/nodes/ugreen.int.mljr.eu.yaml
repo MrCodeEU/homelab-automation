@@ -85,6 +85,19 @@ roles::lan_firewall::udp_ports: [21027, 22000, 41641]
 # The UGOS UI and API (9999 HTTP, 9443 HTTPS) from the LAN: the UGREEN
 # app's direct local access (owner decision 2026-12-27). Home Assistant's
 # UGREEN NAS integration, the other LAN client, was removed by the owner.
+# SMB (139, 445) and mDNS (5353, how file managers find the shares) from
+# the LAN, IPv6 link-local and ULA included: the owner's file browser lost
+# ugreen after enforce (2026-12-28). The 7 days of log mode had no SMB
+# client, the shares were simply not used that week.
 roles::lan_firewall::source_rules:
   - 'tcp:9443@192.168.50.0/24'
   - 'tcp:9999@192.168.50.0/24'
+  - 'tcp:139@192.168.50.0/24'
+  - 'tcp:445@192.168.50.0/24'
+  - 'udp:5353@192.168.50.0/24'
+  - 'tcp:139@fe80::/10'
+  - 'tcp:445@fe80::/10'
+  - 'udp:5353@fe80::/10'
+  - 'tcp:139@fc00::/7'
+  - 'tcp:445@fc00::/7'
+  - 'udp:5353@fc00::/7'

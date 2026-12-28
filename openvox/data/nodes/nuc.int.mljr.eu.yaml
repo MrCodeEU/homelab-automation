@@ -154,7 +154,9 @@ roles::lan_firewall::egress_exceptions: ['icmp', 'tcp:8442']
 # (2026-12-27) plus the owner's list: SMB and Windows discovery
 # (WS-Discovery 3702) from the whole LAN, IPv6 link-local and ULA
 # included; the Unraid web UI (80, 443) from the LAN as the backup access
-# path when Ziti is down; iperf3 for Home Assistant's iperf3 integration.
+# path when Ziti is down; iperf3 for Home Assistant's iperf3 integration;
+# mDNS (5353), how Linux and macOS file managers find the SMB shares (the
+# owner's file browser lost nas after enforce, 2026-12-28).
 # Not allowed, on purpose: NFS (2049, rpcbind 111; no LAN client).
 # Container ports Docker publishes are DNATed before INPUT, so they are
 # not decided here (services/exposure-allowlist.yml reviews them). The
@@ -169,14 +171,17 @@ roles::nas_lan_firewall::source_rules:
   - 'tcp:445@192.168.50.0/24'
   - 'tcp:3702@192.168.50.0/24'
   - 'udp:3702@192.168.50.0/24'
+  - 'udp:5353@192.168.50.0/24'
   - 'tcp:139@fe80::/10'
   - 'tcp:445@fe80::/10'
   - 'tcp:3702@fe80::/10'
   - 'udp:3702@fe80::/10'
+  - 'udp:5353@fe80::/10'
   - 'tcp:139@fc00::/7'
   - 'tcp:445@fc00::/7'
   - 'tcp:3702@fc00::/7'
   - 'udp:3702@fc00::/7'
+  - 'udp:5353@fc00::/7'
   - 'tcp:5201@192.168.50.31/32'
 
 # The journal had 3.9 GB of the 70 GB root disk.
