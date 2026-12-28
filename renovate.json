@@ -24,6 +24,12 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "Sure moved its stable releases to date tags (2026.11.30, 2026.12.9) and still publishes 0.7.x compatibility aliases plus -alpha and -nightly tags. Only plain date tags count, so Renovate neither proposes an alpha nor jumps back to the 0.7 line (2026-12-28). Every bump is reviewed by hand: Sure ships schema migrations.",
+      "matchPackageNames": ["ghcr.io/we-promise/sure"],
+      "allowedVersions": "/^\\d{4}\\.\\d{1,2}\\.\\d{1,2}$/",
+      "automerge": false
+    },
+    {
       "description": "Container images wait 1 day instead of the global 7 (owner decision 2026-12-11), so fixes reach the hosts sooner. timestamp-optional (owner decision, same day): ghcr.io and other registries report no release timestamp for a digest, and since Renovate 42 a missing timestamp held the update in 'Pending Status Checks' forever (immich stuck on 3.3.5 for seven weeks, uptime-kuma #709 since 2026-11-24). Accepted trade-off: an update without a timestamp now skips the wait entirely, and digest/patch updates automerge once CI passes. Where the registry has a timestamp (Docker Hub), the 1 day still applies.",
       "matchDatasources": ["docker"],
       "minimumReleaseAge": "1 day",
