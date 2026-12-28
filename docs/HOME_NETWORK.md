@@ -1,7 +1,8 @@
 # Home network
 
 Physical layout of the home LAN (`192.168.50.0/24`), as described by the
-owner on 2026-12-25. Use it to work out which traffic shares a link: the
+owner on 2026-12-25 and corrected on 2026-12-28 (the two big repeaters had
+been swapped in a test weeks before). Use it to work out which traffic shares a link: the
 Ziti overlay, the backups and the monitoring all run on top of it.
 
 ## Layout
@@ -13,11 +14,11 @@ fiber 300/300 Mbit/s
       |
 FRITZ!Box 5690 Pro (192.168.50.1, middle of the house)
       |
-      +-- mesh -- FRITZ!Repeater 3000 AX (living room)
-      |             +-- nas         192.168.50.80   2.5G port
-      |             +-- wd-mycloud  192.168.50.176  1G port
+      +-- mesh -- FRITZ!Repeater 6000 (living room)
+      |             +-- nas         192.168.50.80
+      |             +-- wd-mycloud  192.168.50.176
       |
-      +-- mesh -- FRITZ!Repeater 6000 (owner's room, opposite side)
+      +-- mesh -- FRITZ!Repeater 3000 AX (owner's room, opposite side)
       |             +-- 2.5G switch
       |                   +-- ugreen         192.168.50.86  2.5G
       |                   +-- nuc            192.168.50.30  1G
@@ -42,12 +43,12 @@ of the house crosses two mesh hops (repeater -> FRITZ!Box -> repeater):
 
 | Flow | Path | Notes |
 |---|---|---|
-| nas <-> ugreen, nas <-> nuc | 3000 AX -> Box -> 6000 | 99 Mbit/s measured nas -> ugreen (iperf3, 2026-11-04, `ZERO_TRUST_INVENTORY.md`) |
-| nas backup -> ugreen (rclone SFTP over Ziti) | 3000 AX -> Box -> 6000 | nightly around 04:00-05:00 |
-| nuc backup -> wd-mycloud (SMB, `wd-cloud` remote) | 6000 -> Box -> 3000 AX | ~83 Mbit/s around 03:30 |
-| Ziti link nas router <-> nuc router | 3000 AX -> Box -> 6000 | every nas vhost goes this way or via mljr |
-| nuc, ugreen, HA <-> internet (incl. Ziti control channel to mljr) | 6000 -> Box | speedtest-metrics on nuc fills it hourly for ~23 s |
-| nas, wd-mycloud <-> internet (pCloud upload capped at 4 MiB/s) | 3000 AX -> Box | |
+| nas <-> ugreen, nas <-> nuc | 6000 -> Box -> 3000 AX | 99 Mbit/s measured nas -> ugreen (iperf3, 2026-11-04, `ZERO_TRUST_INVENTORY.md`) |
+| nas backup -> ugreen (rclone SFTP over Ziti) | 6000 -> Box -> 3000 AX | nightly around 04:00-05:00 |
+| nuc backup -> wd-mycloud (SMB, `wd-cloud` remote) | 3000 AX -> Box -> 6000 | ~83 Mbit/s around 03:30 |
+| Ziti link nas router <-> nuc router | 6000 -> Box -> 3000 AX | every nas vhost goes this way or via mljr |
+| nuc, ugreen, HA <-> internet (incl. Ziti control channel to mljr) | 3000 AX -> Box | speedtest-metrics on nuc fills it hourly for ~23 s |
+| nas, wd-mycloud <-> internet (pCloud upload capped at 4 MiB/s) | 6000 -> Box | |
 
 Local, no mesh hop: the nuc backup to ugreen (700+ Mbit/s around 03:30),
 the iperf3 tests nuc <-> ugreen, nas <-> wd-mycloud.
@@ -57,6 +58,44 @@ the iperf3 tests nuc <-> ugreen, nas <-> wd-mycloud.
 - Internet: about 300 down and 190-240 up (speedtest-metrics on nuc, December 2026).
 - nas -> ugreen across the mesh: 99 Mbit/s (2026-11-04).
 - nuc <-> ugreen on the switch: 700-940 Mbit/s (iperf3 over Ziti; nuc's 1G port is the limit).
+
+### Asymmetry and powerline tests, 2026-12-28
+
+iperf3 direct on the LAN, 10 s runs, idle link:
+
+| Path | Wi-Fi mesh | Powerline (devolo, clean) |
+|---|---|---|
+| nas -> nuc | 82-93, later 108 | 46-50 |
+| nuc -> nas | 218-242, later 155-164 | 54-64 |
+| nas -> ugreen | 65-77, later 157 | 50-53 |
+| nuc <-> ugreen | 940 both ways (switch) | - |
+
+- nas sends slowly to every host on the switch side, so the slow hop is
+  the 6000 -> Box uplink; ugreen is not involved. Internet downloads on
+  nuc (Box -> 3000 AX) reach about 300 Mbit/s.
+- The Box's 2.4 GHz link to the repeaters stayed idle under load, and the
+  upstream rates it shows per repeater are not throughput (single digits
+  while 75 Mbit/s flowed). The 6000's 5 GHz link runs at 80 MHz, the
+  3000 AX's at 160 MHz.
+- Cubic instead of BBR on nas is slower (43-63 Mbit/s at 400-600 ms RTT
+  under load): a deep queue in front of the link, not TCP tuning.
+- The later Wi-Fi values came after the mesh re-associated during the
+  re-plugging; one sample each, to be confirmed.
+- Powerline (devolo G.hn, PHY 309-460 Mbit/s) delivered about a sixth of
+  its PHY rate with nas wired only through it. It loses to the Wi-Fi
+  backhaul in both directions and has dropped to about 10 Mbit/s for
+  hours before.
+- **Never connect powerline adapters to both repeaters while their Wi-Fi
+  backhaul is up.** That is a layer 2 loop (FRITZ devices run no STP); it
+  pulled every nas path down to 19-52 Mbit/s and the FRITZ mesh view still
+  showed only Wi-Fi links. A repeater on powerline must be set to
+  "LAN-Brücke" so it has one uplink only.
+- MoCA collides with the SAT IF band (950-2150 MHz) unless it uses band E
+  (500-650 MHz); either way it needs a passive coax path between the two
+  outlets, which is unknown in the attic.
+- Remaining option: a tri-band FRITZ!Repeater 6700 Pro (not released yet)
+  in place of the 6000 or between it and the Box. A dual-band repeater in
+  between halves airtime; the mesh never picks the 1200 AX there anyway.
 
 ## Incidents
 
