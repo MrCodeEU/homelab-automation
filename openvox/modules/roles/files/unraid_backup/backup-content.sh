@@ -554,8 +554,9 @@ fi
 
 # paperless-ngx: refresh the plain-file export (originals under their
 # document names plus manifest.json with every DB record, restorable with
-# document_importer), then ship it to ugreen only. No pCloud leg: this holds
-# identity documents and payslips and the pCloud remote is not encrypted.
+# document_importer), then ship it to ugreen and pCloud. It holds identity
+# documents and payslips and the pCloud remote is not encrypted; the owner
+# chose an offsite copy over encryption (2026-12-28, openvox/data/common.yaml).
 total_count=$((total_count + 1))
 # Unraid's Appdata Backup plugin (weekly, Sunday 05:00) stops paperless for
 # its archive and starts it again a minute later; this run reached the
@@ -585,8 +586,23 @@ if docker exec paperless document_exporter ../export -d -f -na -nt --no-progress
             fi
         fi
     else
-        log_error "ugreen unavailable - paperless export has no off-box copy tonight"
+        log_error "ugreen unavailable - paperless export has no ugreen copy tonight"
         failed_paths+=("ugreen:paperless-export")
+    fi
+    log "Backing up /mnt/user/backup/paperless-export -> pcloud:Paperless-Export (pCloud)"
+    if night_rclone sync "/mnt/user/backup/paperless-export" "pcloud:Paperless-Export" \
+        --bwlimit "$PCLOUD_BWLIMIT" \
+        --backup-dir "pcloud:.deleted/paperless-export/${BACKUP_DATE}" \
+        --transfers 2 --checkers 8 --log-file="$LOG_FILE" --log-level INFO; then
+        log "SUCCESS: /mnt/user/backup/paperless-export backed up to pCloud"
+    else
+        if [ $? -eq 10 ]; then
+            log_warn "Deferred /mnt/user/backup/paperless-export to pCloud: backup window ends at $BACKUP_CUTOFF, continues next night"
+            deferred_paths+=("pcloud:Paperless-Export")
+        else
+            log_error "Failed to sync /mnt/user/backup/paperless-export to pCloud"
+            failed_paths+=("pcloud:Paperless-Export")
+        fi
     fi
 else
     log_error "paperless-ngx document_exporter failed"
@@ -618,6 +634,7 @@ rclone delete --min-age 30d "pcloud:.deleted/appdata-backup" >/dev/null 2>&1 || 
 rclone delete --min-age 30d "pcloud:.deleted/origami" >/dev/null 2>&1 || true
 [ "$UGREEN_AVAILABLE" = "1" ] && rclone --config "$UGREEN_CONFIG" delete --min-age 30d "ugreen:nas/.deleted/origami" >/dev/null 2>&1 || true
 [ "$UGREEN_AVAILABLE" = "1" ] && rclone --config "$UGREEN_CONFIG" delete --min-age 30d "ugreen:nas/.deleted/paperless-export" >/dev/null 2>&1 || true
+rclone delete --min-age 30d "pcloud:.deleted/paperless-export" >/dev/null 2>&1 || true
 rclone delete --min-age 30d "pcloud:.deleted/sync" >/dev/null 2>&1 || true
 
 log "=========================================="
