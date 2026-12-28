@@ -8,7 +8,7 @@ fits:
 | Folder | Dashboards |
 |---|---|
 | `Overview/` | Homelab Overview, Health report |
-| `Infrastructure/` | Storage & Host Health, Internet speed, Ziti mesh |
+| `Infrastructure/` | Storage & Host Health, Internet speed, Ziti mesh, Network map |
 | `Security/` | Homelab Security, CrowdSec, DMARC Reports |
 | `Logs/` | Logs explorer, Web Traffic |
 | `Home/` | Home Assistant |
