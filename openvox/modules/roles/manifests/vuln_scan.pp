@@ -46,12 +46,13 @@ class roles::vuln_scan (
   Boolean $nuclei_enabled = true,
   # The unit's limit. At 100 requests/s a run took ~90 min, so at 50/s it
   # needs ~3h. 2h (2026-12-23) and 2h45min (2026-12-24) both killed the run
-  # before it finished. 3h45min from 23:00 (plus the timer's up to 10 min
-  # delay) still ends by 02:55, before Nextcloud AIO's 03:00 backup.
+  # before it finished. Since 2026-12-28 a run is half the targets at 25/s
+  # (nuclei-scan.sh), again ~3h. 3h45min from 23:00 (plus the timer's up to
+  # 10 min delay) still ends by 02:55, before Nextcloud AIO's 03:00 backup.
   String $nuclei_timeout = '3h45min',
   # Network-only, so it can run in the quiet window before the backups;
-  # Trivy is disk-heavy and runs after them. A run takes ~3h at 50
-  # requests/s (nuclei-scan.sh) and must end before Nextcloud AIO's daily
+  # Trivy is disk-heavy and runs after them. A run (half the targets at 25
+  # requests/s, nuclei-scan.sh) takes ~3h and must end before Nextcloud AIO's daily
   # backup (03:00, stops Nextcloud, so the scan saw 502s there) and must not
   # overlap the Sunday maintenance windows (nuc 01:00 reboots and would kill
   # it, mljr 01:30). Hence 23:00 Sunday-Friday, and Saturday 21:00 (ends by
