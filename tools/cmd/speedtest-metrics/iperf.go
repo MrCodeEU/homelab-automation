@@ -10,16 +10,19 @@ import (
 	"time"
 )
 
-// IperfTarget is one iperf3 server, reached through the Ziti proxy.
+// IperfTarget is one iperf3 server, reached through the Ziti proxy
+// (path ziti) or directly on the home LAN (path lan).
 type IperfTarget struct {
 	Name string // host label of the server, e.g. mljr
-	Addr string // host:port of the proxy listener
+	Addr string // host:port of the proxy listener or the server
+	Path string // value of the path label: ziti or lan
 }
 
 // IperfResult of one direction of one test. Rate is bits per second at
 // the receiver.
 type IperfResult struct {
 	Src, Dst    string
+	Path        string
 	Bps         float64
 	Retransmits float64
 	Err         error
@@ -38,8 +41,9 @@ var (
 	iperfRetry = 15 * time.Second
 )
 
-// parseIperfTargets reads "mljr=127.0.0.1:15201,ugreen=127.0.0.1:15202".
-func parseIperfTargets(s string) ([]IperfTarget, error) {
+// parseIperfTargets reads "mljr=127.0.0.1:15201,ugreen=127.0.0.1:15202";
+// every target gets the given path label.
+func parseIperfTargets(s, path string) ([]IperfTarget, error) {
 	var ts []IperfTarget
 	for _, part := range strings.Split(s, ",") {
 		part = strings.TrimSpace(part)
@@ -50,7 +54,7 @@ func parseIperfTargets(s string) ([]IperfTarget, error) {
 		if !ok || name == "" || !strings.Contains(addr, ":") {
 			return nil, fmt.Errorf("iperf target %q: want name=host:port", part)
 		}
-		ts = append(ts, IperfTarget{Name: name, Addr: addr})
+		ts = append(ts, IperfTarget{Name: name, Addr: addr, Path: path})
 	}
 	return ts, nil
 }
@@ -67,7 +71,7 @@ func iperfAll(ctx context.Context, self string, targets []IperfTarget) []IperfRe
 				return rs
 			}
 			first = false
-			r := IperfResult{Src: self, Dst: t.Name}
+			r := IperfResult{Src: self, Dst: t.Name, Path: t.Path}
 			if reverse {
 				r.Src, r.Dst = t.Name, self
 			}
@@ -87,6 +91,46 @@ func iperfOnce(ctx context.Context, addr string, reverse bool) (bps, retransmits
 		return 0, 0, err
 	}
 	return parseIperf(out)
+}
+
+// quietWindow is a daily time range in local time, "03:00-07:30"; an end
+// before the start wraps past midnight. The zero value is never active.
+type quietWindow struct{ from, to int } // minutes after midnight; from == to: none
+
+func parseQuietWindow(s string) (quietWindow, error) {
+	if s == "" {
+		return quietWindow{}, nil
+	}
+	a, b, ok := strings.Cut(s, "-")
+	if !ok {
+		return quietWindow{}, fmt.Errorf("quiet window %q: want HH:MM-HH:MM", s)
+	}
+	var w quietWindow
+	for i, v := range []string{a, b} {
+		t, err := time.Parse("15:04", strings.TrimSpace(v))
+		if err != nil {
+			return quietWindow{}, fmt.Errorf("quiet window %q: %w", s, err)
+		}
+		m := t.Hour()*60 + t.Minute()
+		if i == 0 {
+			w.from = m
+		} else {
+			w.to = m
+		}
+	}
+	return w, nil
+}
+
+func (w quietWindow) active(t time.Time) bool {
+	m := t.Hour()*60 + t.Minute()
+	switch {
+	case w.from == w.to:
+		return false
+	case w.from < w.to:
+		return m >= w.from && m < w.to
+	default:
+		return m >= w.from || m < w.to
+	}
 }
 
 // sleepCtx waits d; false if ctx ended first.
@@ -145,12 +189,14 @@ func parseIperf(out []byte) (bps, retransmits float64, err error) {
 }
 
 // renderIperf formats rs like render: iperf_up per direction always, the
-// rate and retransmits only for a successful run.
-func renderIperf(rs []IperfResult, now time.Time) string {
+// rate and retransmits only for a successful run. The last-run timestamp
+// carries the path of the round, since the ziti and lan rounds run on
+// their own intervals.
+func renderIperf(rs []IperfResult, path string, now time.Time) string {
 	ts := now.UnixMilli()
 	var b strings.Builder
 	for _, r := range rs {
-		labels := fmt.Sprintf(`src="%s",dst="%s",path="ziti"`, escape(r.Src), escape(r.Dst))
+		labels := fmt.Sprintf(`src="%s",dst="%s",path="%s"`, escape(r.Src), escape(r.Dst), escape(r.Path))
 		up := 1.0
 		if r.Err != nil {
 			up = 0
@@ -162,6 +208,6 @@ func renderIperf(rs []IperfResult, now time.Time) string {
 		fmt.Fprintf(&b, "iperf_bits_per_second{%s} %g %d\n", labels, r.Bps, ts)
 		fmt.Fprintf(&b, "iperf_retransmits{%s} %g %d\n", labels, r.Retransmits, ts)
 	}
-	fmt.Fprintf(&b, "iperf_last_run_timestamp_seconds %g %d\n", float64(now.Unix()), ts)
+	fmt.Fprintf(&b, "iperf_last_run_timestamp_seconds{path=\"%s\"} %g %d\n", escape(path), float64(now.Unix()), ts)
 	return b.String()
 }
