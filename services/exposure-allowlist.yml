@@ -35,6 +35,10 @@ host_network:
     reason: Scraped by host-network Alloy on loopback; single-purpose SMART reader.
   - service: speedtest-metrics/speedtest-metrics
     reason: Measures nuc's own uplink and pushes to VictoriaMetrics on nuc's loopback.
+  - service: speedtest-metrics-nas/speedtest-metrics
+    reason: Measures nas's own link; reaches iperf3-mljr and VictoriaMetrics through ziti-proxy-nas on loopback.
+  - service: speedtest-metrics-ugreen/speedtest-metrics
+    reason: Measures ugreen's own link (LAN to nas); reaches iperf3-mljr and VictoriaMetrics through ziti-proxy-ugreen on loopback.
   - service: syncthing-ugreen/syncthing
     reason: Syncthing's LAN discovery and relays expect the host's real network.
   - service: ziti-console/ziti-console

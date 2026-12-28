@@ -108,13 +108,13 @@ func TestRenderIperf(t *testing.T) {
 	got := renderIperf([]IperfResult{
 		{Src: "nuc", Dst: "mljr", Path: "ziti", Bps: 1.5e8, Retransmits: 3},
 		{Src: "mljr", Dst: "nuc", Path: "ziti", Err: errors.New("timeout")},
-	}, "ziti", now)
+	}, "nuc", "ziti", now)
 	want := strings.Join([]string{
 		`iperf_up{src="nuc",dst="mljr",path="ziti"} 1 1794168000000`,
 		`iperf_bits_per_second{src="nuc",dst="mljr",path="ziti"} 1.5e+08 1794168000000`,
 		`iperf_retransmits{src="nuc",dst="mljr",path="ziti"} 3 1794168000000`,
 		`iperf_up{src="mljr",dst="nuc",path="ziti"} 0 1794168000000`,
-		`iperf_last_run_timestamp_seconds{path="ziti"} 1.794168e+09 1794168000000`,
+		`iperf_last_run_timestamp_seconds{host="nuc",path="ziti"} 1.794168e+09 1794168000000`,
 	}, "\n") + "\n"
 	if got != want {
 		t.Errorf("renderIperf:\n got: %s\nwant: %s", got, want)
@@ -122,9 +122,9 @@ func TestRenderIperf(t *testing.T) {
 }
 
 func TestRenderIperfLAN(t *testing.T) {
-	got := renderIperf([]IperfResult{{Src: "nas", Dst: "nuc", Path: "lan", Bps: 9e7}}, "lan", now)
+	got := renderIperf([]IperfResult{{Src: "nas", Dst: "nuc", Path: "lan", Bps: 9e7}}, "nuc", "lan", now)
 	if !strings.Contains(got, `iperf_bits_per_second{src="nas",dst="nuc",path="lan"} 9e+07`) ||
-		!strings.Contains(got, `iperf_last_run_timestamp_seconds{path="lan"}`) {
+		!strings.Contains(got, `iperf_last_run_timestamp_seconds{host="nuc",path="lan"}`) {
 		t.Errorf("renderIperf lan: %s", got)
 	}
 }
@@ -152,5 +152,35 @@ func TestQuietWindow(t *testing.T) {
 	}
 	if _, err := parseQuietWindow("3-7"); err == nil {
 		t.Error("want error for 3-7")
+	}
+}
+
+func TestSlot(t *testing.T) {
+	s, err := newSlot(30*time.Minute, "5m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(h, m, sec int) time.Time { return time.Date(2026, 12, 28, h, m, sec, 0, time.UTC) }
+	for _, c := range []struct{ in, want time.Time }{
+		{at(18, 0, 0), at(18, 5, 0)},
+		{at(18, 5, 0), at(18, 35, 0)},
+		{at(18, 34, 59), at(18, 35, 0)},
+		{at(18, 50, 0), at(19, 5, 0)},
+	} {
+		if got := s.next(c.in); !got.Equal(c.want) {
+			t.Errorf("next(%s) = %s, want %s", c.in.Format("15:04:05"), got.Format("15:04:05"), c.want.Format("15:04:05"))
+		}
+	}
+	if _, err := newSlot(30*time.Minute, "30m"); err == nil {
+		t.Error("offset equal to the interval accepted")
+	}
+	if z, _ := newSlot(time.Hour, ""); !z.next(at(18, 0, 0)).Equal(at(19, 0, 0)) {
+		t.Error("zero offset")
+	}
+}
+
+func TestTimezoneEmbedded(t *testing.T) {
+	if _, err := time.LoadLocation("Europe/Vienna"); err != nil {
+		t.Fatalf("zoneinfo not embedded: %v", err)
 	}
 }

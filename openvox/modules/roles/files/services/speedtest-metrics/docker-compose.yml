@@ -17,14 +17,19 @@ services:
       - TZ=${TZ}
       - SPEEDTEST_VM_URL=http://127.0.0.1:19090
       - SPEEDTEST_INTERVAL=1h
+      # Fixed slots shared with the iperf3-only instances on ugreen and nas
+      # (services/speedtest-metrics-ugreen): nuc's iperf3 at :00/:30,
+      # ugreen at :10/:40, nas at :20/:50, this Ookla test at :45.
+      - SPEEDTEST_OFFSET=45m
       - SPEEDTEST_HOST=nuc
       - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201,ugreen=127.0.0.1:15202
-      - SPEEDTEST_IPERF_INTERVAL=2h
+      - SPEEDTEST_IPERF_INTERVAL=30m
+      # The Nuclei scan loads mljr from 23:00, the backups follow.
+      - SPEEDTEST_IPERF_QUIET=23:00-07:30
       # nas's iperf3 (services/iperf3-nas) on its LAN address; nas's
-      # firewall lets nuc in on 5201. nuc and ugreen share the switch, so
-      # nuc <-> nas is the mesh path of every cross-side flow. 30m for the
-      # 24 h mesh study started 2026-12-28 (#810), then back to 2h. No
-      # round 03:00-07:30: the night backups cross the same mesh.
+      # firewall lets nuc in on 5201. 30m for the 24 h study started
+      # 2026-12-28 (#810), then longer. No round 03:00-07:30: the night
+      # backups cross the same mesh.
       - SPEEDTEST_IPERF_LAN_TARGETS=nas=192.168.50.80:5201
       - SPEEDTEST_IPERF_LAN_INTERVAL=30m
       - SPEEDTEST_IPERF_LAN_QUIET=03:00-07:30

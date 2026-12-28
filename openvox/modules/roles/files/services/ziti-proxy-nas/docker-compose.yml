@@ -30,11 +30,14 @@ services:
       - backup-sftp-ugreen:2422
       - hawser-nuc:2376
       - hawser-mljr:2377
+      - iperf3-mljr:15201
     ports:
       - "127.0.0.1:19090:19090"
       - "127.0.0.1:3100:3100"
       # SFTP to ugreen for the nas backup (roles::unraid_backup_proxy)
       - "127.0.0.1:2422:2422"
+      # speedtest-metrics-nas -> iperf3 on mljr
+      - "127.0.0.1:15201:15201"
       # Dockhand (Unraid template, default bridge) -> Hawser on nuc and mljr.
       # Its environments point here: NUC 172.17.0.1:2376, MLJR 172.17.0.1:2377.
       - "172.17.0.1:2376:2376"

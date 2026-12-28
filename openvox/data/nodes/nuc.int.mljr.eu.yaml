@@ -155,7 +155,8 @@ roles::lan_firewall::egress_exceptions: ['icmp', 'tcp:8442']
 # (WS-Discovery 3702) from the whole LAN, IPv6 link-local and ULA
 # included; the Unraid web UI (80, 443) from the LAN as the backup access
 # path when Ziti is down; iperf3 for Home Assistant's iperf3 integration
-# and for speedtest-metrics on nuc (the LAN mesh round, 2026-12-28);
+# and for speedtest-metrics on nuc and ugreen (the LAN mesh rounds,
+# 2026-12-28);
 # mDNS (5353), how Linux and macOS file managers find the SMB shares (the
 # owner's file browser lost nas after enforce, 2026-12-28).
 # Not allowed, on purpose: NFS (2049, rpcbind 111; no LAN client).
@@ -193,6 +194,7 @@ roles::nas_lan_firewall::source_rules:
   - 'udp:5353@fc00::/7'
   - 'tcp:5201@192.168.50.31/32'
   - 'tcp:5201@192.168.50.30/32'
+  - 'tcp:5201@192.168.50.86/32'
 
 # The journal had 3.9 GB of the 70 GB root disk.
 roles::base::journald_max_use: '1G'

@@ -1,0 +1,35 @@
+# iperf3-only instance of speedtest-metrics (tools/cmd/speedtest-metrics)
+# on nas, for the host matrix on the "Network map" dashboard: nas -> mljr
+# over Ziti, both directions. That is the one-hop path through the
+# Repeater 6000 (docs/HOME_NETWORK.md); nas's LAN pairs are measured from
+# nuc and ugreen. No Ookla test (SPEEDTEST_INTERVAL=off).
+#
+# Slots: nuc at :00/:30, ugreen at :10/:40, nas at :20/:50, nuc's Ookla
+# at :45 (see services/speedtest-metrics-ugreen). 30m for the 24 h study
+# started 2026-12-28 (#810), then longer. No rounds 23:00-07:30 (the
+# Nuclei scan loads mljr, then the backups).
+#
+# Metrics go to VictoriaMetrics on nuc through ziti-proxy-nas
+# (127.0.0.1:19090); iperf3-mljr through the same proxy (127.0.0.1:15201,
+# ziti/tofu/m2m.tf, m2m-nas).
+services:
+  speedtest-metrics:
+    build: .
+    image: speedtest-metrics:local
+    container_name: speedtest-metrics
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=Europe/Vienna
+      - SPEEDTEST_VM_URL=http://127.0.0.1:19090
+      - SPEEDTEST_HOST=nas
+      - SPEEDTEST_INTERVAL=off
+      - SPEEDTEST_IPERF_OFFSET=20m
+      - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201
+      - SPEEDTEST_IPERF_INTERVAL=30m
+      - SPEEDTEST_IPERF_QUIET=23:00-07:30
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

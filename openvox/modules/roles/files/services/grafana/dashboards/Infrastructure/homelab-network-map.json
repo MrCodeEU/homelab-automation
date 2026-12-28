@@ -63,7 +63,7 @@
         "w": 24,
         "h": 16
       },
-      "description": "Physical layout of the home network (docs/HOME_NETWORK.md) with the throughput speedtest-metrics on nuc measures (iperf3 -t 10, receiver rate). In each host: ↓ = what it receives from nuc, ↑ = what it sends to nuc, in Mbit/s; for the internet node, nuc's upload and download (Ookla). nuc ↔ nas runs directly on the LAN, so it is the Wi-Fi mesh path (Repeater 3000 AX → FRITZ!Box → Repeater 6000) of every cross-side flow, nas ↔ ugreen included. nuc ↔ ugreen and nuc ↔ mljr run over Ziti. Statistic and time range come from the dashboard, so any test interval works. Hover an edge for the link type.",
+      "description": "Physical layout of the home network (docs/HOME_NETWORK.md) with the throughput speedtest-metrics on nuc measures (iperf3 -t 10, receiver rate). In each host: ↓ = what it receives from nuc, ↑ = what it sends to nuc (the full matrix is in the table below), in Mbit/s; for the internet node, nuc's upload and download (Ookla). nuc ↔ nas runs directly on the LAN, so it is the Wi-Fi mesh path (Repeater 3000 AX → FRITZ!Box → Repeater 6000) of every cross-side flow, nas ↔ ugreen included. nuc ↔ ugreen and nuc ↔ mljr run over Ziti. Statistic and time range come from the dashboard, so any test interval works. Hover an edge for the link type.",
       "targets": [
         {
           "refId": "nodes",
@@ -182,7 +182,7 @@
     {
       "id": 2,
       "type": "table",
-      "title": "Measured (Mbit/s)",
+      "title": "Matrix (Mbit/s, row sends → column receives)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -190,10 +190,10 @@
       "gridPos": {
         "x": 0,
         "y": 16,
-        "w": 8,
+        "w": 10,
         "h": 8
       },
-      "description": "One row per host: nuc → host and host → nuc, with the path the test takes. The internet row is nuc's Ookla upload and download.",
+      "description": "Every measured direction: nuc, ugreen and nas run iperf3 (LAN between home hosts where a server listens, Ziti to mljr), each test both ways. The internet row and column are nuc's Ookla download and upload. nuc ↔ nas and ugreen ↔ nas are the Wi-Fi mesh path; nuc ↔ ugreen is the switch (over Ziti).",
       "targets": [
         {
           "refId": "A",
@@ -203,41 +203,32 @@
           },
           "instant": true,
           "format": "table",
-          "expr": "max by (host, path) (label_replace(${stat}_over_time(iperf_bits_per_second{src=\"nuc\"}[$__range]), \"host\", \"$1\", \"dst\", \"(.*)\") / 1e6) or label_replace(label_replace(max(${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"host\", \"internet\", \"\", \"\"), \"path\", \"ookla\", \"\", \"\")"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "format": "table",
-          "expr": "max by (host, path) (label_replace(${stat}_over_time(iperf_bits_per_second{dst=\"nuc\"}[$__range]), \"host\", \"$1\", \"src\", \"(.*)\") / 1e6) or label_replace(label_replace(max(${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"host\", \"internet\", \"\", \"\"), \"path\", \"ookla\", \"\", \"\")"
+          "expr": "max by (src, dst) (${stat}_over_time(iperf_bits_per_second[$__range]) / 1e6) or label_replace(label_replace(max(${stat}_over_time(speedtest_upload_bits_per_second[$__range])) / 1e6, \"src\", \"nuc\", \"\", \"\"), \"dst\", \"internet\", \"\", \"\") or label_replace(label_replace(max(${stat}_over_time(speedtest_download_bits_per_second[$__range])) / 1e6, \"src\", \"internet\", \"\", \"\"), \"dst\", \"nuc\", \"\", \"\")"
         }
       ],
       "transformations": [
         {
-          "id": "merge",
-          "options": {}
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "src",
+            "columnField": "dst",
+            "valueField": "Value",
+            "emptyValue": "null"
+          }
         },
         {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true
-            },
             "indexByName": {
-              "host": 0,
-              "Value #A": 1,
-              "Value #B": 2,
-              "path": 3
+              "src\\dst": 0,
+              "nuc": 1,
+              "ugreen": 2,
+              "nas": 3,
+              "mljr": 4,
+              "internet": 5
             },
             "renameByName": {
-              "host": "Host",
-              "Value #A": "nuc → host",
-              "Value #B": "host → nuc",
-              "path": "Path"
+              "src\\dst": "from \\ to"
             }
           }
         }
@@ -245,18 +236,18 @@
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
-          "decimals": 0
+          "decimals": 0,
+          "custom": {
+            "minWidth": 60,
+            "align": "center"
+          },
+          "noValue": "–"
         },
         "overrides": []
       },
       "options": {
         "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "Host",
-            "desc": false
-          }
-        ]
+        "cellHeight": "sm"
       }
     },
     {
@@ -269,9 +260,9 @@
       },
       "interval": "5m",
       "gridPos": {
-        "x": 8,
+        "x": 10,
         "y": 16,
-        "w": 16,
+        "w": 14,
         "h": 8
       },
       "targets": [

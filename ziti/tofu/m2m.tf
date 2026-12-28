@@ -17,11 +17,13 @@ locals {
     # healthreport's triage LLM (ollama on nas)
     "m2m-nuc" = ["backup-sftp-ugreen", "facts-ssh-mljr", "facts-ssh-ugreen", "nas-ssh", "ollama", "wd-mycloud-exporter", "wd-mycloud-ssh"]
     # Alloy on nas -> VictoriaMetrics and Loki on nuc; nas backup -> ugreen;
-    # Dockhand -> Hawser on mljr and nuc (hawser.tf)
-    "m2m-nas" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "hawser-mljr", "hawser-nuc"]
+    # Dockhand -> Hawser on mljr and nuc (hawser.tf); speedtest-metrics-nas
+    # -> iperf3 on mljr
+    "m2m-nas" = ["grafana-victoriametrics", "grafana-loki", "backup-sftp-ugreen", "hawser-mljr", "hawser-nuc", "iperf3-mljr"]
     # Alloy on ugreen -> the same; Trivy uploads -> SecObserve; syncthing-ugreen's
-    # provisioning -> nas Syncthing's REST API
-    "m2m-ugreen" = ["grafana-victoriametrics", "grafana-loki", "secobserve-api", "syncthing"]
+    # provisioning -> nas Syncthing's REST API; speedtest-metrics-ugreen ->
+    # iperf3 on mljr
+    "m2m-ugreen" = ["grafana-victoriametrics", "grafana-loki", "secobserve-api", "syncthing", "iperf3-mljr"]
     # homepage on mljr (live homelab panel) -> VictoriaMetrics, PromQL
     "homepage-mljr" = ["grafana-victoriametrics"]
     # CrowdSec agents on nuc and nas -> mljr's LAPI

@@ -190,9 +190,9 @@ func parseIperf(out []byte) (bps, retransmits float64, err error) {
 
 // renderIperf formats rs like render: iperf_up per direction always, the
 // rate and retransmits only for a successful run. The last-run timestamp
-// carries the path of the round, since the ziti and lan rounds run on
-// their own intervals.
-func renderIperf(rs []IperfResult, path string, now time.Time) string {
+// carries the host that ran the round and its path, since one instance
+// runs per host and the ziti and lan rounds have their own intervals.
+func renderIperf(rs []IperfResult, host, path string, now time.Time) string {
 	ts := now.UnixMilli()
 	var b strings.Builder
 	for _, r := range rs {
@@ -208,6 +208,6 @@ func renderIperf(rs []IperfResult, path string, now time.Time) string {
 		fmt.Fprintf(&b, "iperf_bits_per_second{%s} %g %d\n", labels, r.Bps, ts)
 		fmt.Fprintf(&b, "iperf_retransmits{%s} %g %d\n", labels, r.Retransmits, ts)
 	}
-	fmt.Fprintf(&b, "iperf_last_run_timestamp_seconds{path=\"%s\"} %g %d\n", escape(path), float64(now.Unix()), ts)
+	fmt.Fprintf(&b, "iperf_last_run_timestamp_seconds{host=\"%s\",path=\"%s\"} %g %d\n", escape(host), escape(path), float64(now.Unix()), ts)
 	return b.String()
 }

@@ -16,15 +16,24 @@
 // push stays on the host. Environment:
 //
 //	SPEEDTEST_VM_URL     VictoriaMetrics base URL (default http://127.0.0.1:19090)
-//	SPEEDTEST_INTERVAL   time between tests (default 1h)
+//	SPEEDTEST_INTERVAL   time between tests (default 1h); off: no speedtest
+//	                     (an iperf3-only instance on another host)
+//	SPEEDTEST_OFFSET     where in each interval the test runs (default 0)
 //	SPEEDTEST_SERVER_ID  Ookla server id; empty picks the lowest-latency server
 //	SPEEDTEST_HOST       value of the host label (default nuc)
 //	SPEEDTEST_IPERF_TARGETS   name=host:port,... iperf3 servers; empty: none
 //	SPEEDTEST_IPERF_INTERVAL  time between iperf3 rounds (default 2h)
+//	SPEEDTEST_IPERF_QUIET     HH:MM-HH:MM local time with no Ziti round; empty: none
+//	SPEEDTEST_IPERF_OFFSET    where in each interval both iperf3 rounds run (default 0)
 //	SPEEDTEST_IPERF_LAN_TARGETS   name=host:port,... iperf3 servers on the LAN; empty: none
 //	SPEEDTEST_IPERF_LAN_INTERVAL  time between LAN rounds (default 2h, at least 15m)
 //	SPEEDTEST_IPERF_LAN_QUIET     HH:MM-HH:MM local time with no LAN round
 //	                              (the night backups); empty: none
+//
+// Every job runs in fixed slots: multiples of its interval plus its offset
+// (rounds at :05 and :35 for 30m and 5m). One instance runs per host
+// (services/speedtest-metrics*), and an iperf3 server takes one test at a
+// time, so the hosts get different offsets instead of colliding.
 //
 // --once runs one speedtest and one iperf3 round, prints the metrics and
 // pushes them, then exits.
@@ -40,6 +49,10 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+	// The alpine image has no zoneinfo: without the embedded copy TZ is
+	// ignored, time.Local is UTC and every slot and quiet window runs an
+	// hour off (seen 2026-12-28).
+	_ "time/tzdata"
 
 	"github.com/showwin/speedtest-go/speedtest"
 )
@@ -52,9 +65,14 @@ func main() {
 
 	vmURL := envOr("SPEEDTEST_VM_URL", "http://127.0.0.1:19090")
 	host := envOr("SPEEDTEST_HOST", "nuc")
-	interval, err := time.ParseDuration(envOr("SPEEDTEST_INTERVAL", "1h"))
-	if err != nil || interval < 10*time.Minute {
-		fatal(fmt.Errorf("SPEEDTEST_INTERVAL must be a duration of at least 10m: %q", os.Getenv("SPEEDTEST_INTERVAL")))
+	speedtestOn := envOr("SPEEDTEST_INTERVAL", "1h") != "off"
+	interval := time.Hour
+	if speedtestOn {
+		var err error
+		interval, err = time.ParseDuration(envOr("SPEEDTEST_INTERVAL", "1h"))
+		if err != nil || interval < 10*time.Minute {
+			fatal(fmt.Errorf("SPEEDTEST_INTERVAL must be off or a duration of at least 10m: %q", os.Getenv("SPEEDTEST_INTERVAL")))
+		}
 	}
 	var serverIDs []int
 	if v := os.Getenv("SPEEDTEST_SERVER_ID"); v != "" {
@@ -85,6 +103,22 @@ func main() {
 	if err != nil || iperfInterval < 30*time.Minute {
 		fatal(fmt.Errorf("SPEEDTEST_IPERF_INTERVAL must be a duration of at least 30m: %q", os.Getenv("SPEEDTEST_IPERF_INTERVAL")))
 	}
+	zitiQuiet, err := parseQuietWindow(os.Getenv("SPEEDTEST_IPERF_QUIET"))
+	if err != nil {
+		fatal(err)
+	}
+	speedtestSlot, err := newSlot(interval, os.Getenv("SPEEDTEST_OFFSET"))
+	if err != nil {
+		fatal(fmt.Errorf("SPEEDTEST_OFFSET: %w", err))
+	}
+	zitiSlot, err := newSlot(iperfInterval, os.Getenv("SPEEDTEST_IPERF_OFFSET"))
+	if err != nil {
+		fatal(fmt.Errorf("SPEEDTEST_IPERF_OFFSET: %w", err))
+	}
+	lanSlot, err := newSlot(lanInterval, os.Getenv("SPEEDTEST_IPERF_OFFSET"))
+	if err != nil {
+		fatal(fmt.Errorf("SPEEDTEST_IPERF_OFFSET: %w", err))
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -113,7 +147,7 @@ func main() {
 			return
 		}
 		rs := iperfAll(ctx, host, targets)
-		body := renderIperf(rs, path, time.Now())
+		body := renderIperf(rs, host, path, time.Now())
 		if once {
 			fmt.Print(body)
 		}
@@ -131,6 +165,12 @@ func main() {
 		}
 	}
 
+	runZiti := func() {
+		if zitiQuiet.active(time.Now()) {
+			return
+		}
+		runIperf(targets, "ziti")
+	}
 	runLAN := func() {
 		if lanQuiet.active(time.Now()) {
 			return
@@ -138,31 +178,81 @@ func main() {
 		runIperf(lanTargets, "lan")
 	}
 
-	run()
-	runIperf(targets, "ziti")
-	runLAN()
+	var jobs []job
+	if speedtestOn {
+		jobs = append(jobs, job{speedtestSlot, run})
+	}
+	if len(targets) > 0 {
+		jobs = append(jobs, job{zitiSlot, runZiti})
+	}
+	if len(lanTargets) > 0 {
+		jobs = append(jobs, job{lanSlot, runLAN})
+	}
 	if once {
+		for _, j := range jobs {
+			j.run()
+		}
 		return
 	}
-	// One goroutine for both, so a speedtest and an iperf3 round never
-	// share the uplink.
-	t := time.NewTicker(interval)
-	defer t.Stop()
-	it := time.NewTicker(iperfInterval)
-	defer it.Stop()
-	lt := time.NewTicker(lanInterval)
-	defer lt.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			run()
-		case <-it.C:
-			runIperf(targets, "ziti")
-		case <-lt.C:
-			runLAN()
+	// One goroutine for all jobs, so a speedtest and an iperf3 round never
+	// share the uplink; a job whose slot passed while another ran starts
+	// right after it.
+	runJobs(ctx, jobs)
+}
+
+// slot is a fixed schedule: every interval, offset into it.
+type slot struct{ every, offset time.Duration }
+
+func newSlot(every time.Duration, offset string) (slot, error) {
+	s := slot{every: every}
+	if offset != "" {
+		d, err := time.ParseDuration(offset)
+		if err != nil {
+			return slot{}, err
 		}
+		if d < 0 || d >= every {
+			return slot{}, fmt.Errorf("%s is not within the interval %s", d, every)
+		}
+		s.offset = d
+	}
+	return s, nil
+}
+
+// next is the first slot strictly after t.
+func (s slot) next(t time.Time) time.Time {
+	n := t.Truncate(s.every).Add(s.offset)
+	for !n.After(t) {
+		n = n.Add(s.every)
+	}
+	return n
+}
+
+type job struct {
+	slot slot
+	run  func()
+}
+
+func runJobs(ctx context.Context, jobs []job) {
+	if len(jobs) == 0 {
+		<-ctx.Done()
+		return
+	}
+	due := make([]time.Time, len(jobs))
+	for i, j := range jobs {
+		due[i] = j.slot.next(time.Now())
+	}
+	for {
+		i := 0
+		for k := range due {
+			if due[k].Before(due[i]) {
+				i = k
+			}
+		}
+		if !sleepCtx(ctx, time.Until(due[i])) {
+			return
+		}
+		jobs[i].run()
+		due[i] = jobs[i].slot.next(time.Now())
 	}
 }
 
