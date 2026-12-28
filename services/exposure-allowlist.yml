@@ -86,7 +86,7 @@ non_loopback_port:
   - service: endlessh/endlessh
     reason: SSH tarpit on mljr's public IP port 22; the real sshd listens elsewhere.
   - service: immich-kiosk/immich-kiosk
-    reason: LAN on purpose, opened from wall tablets and photo frames.
+    reason: LAN on purpose, for wall tablets and photo frames; unused since 2026-12-28, so the nas firewall rejects it from the LAN (add tcp:3000 to roles::nas_lan_firewall::published_exceptions to use it).
   - service: nextcloud-aio/nextcloud-aio-mastercontainer
     reason: AIO admin UI on nas's LAN address only (break-glass LAN access reaches it).
   - service: photon/photon
