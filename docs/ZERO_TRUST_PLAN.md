@@ -1074,6 +1074,31 @@ Progress, 2026-11-27 (the gate itself waits for Phase 7's enforcement):
   reachable from the LAN and the throughput are measured after Phase 7's
   enforcement, because nas and ugreen are still in log mode.
 
+Progress, 2026-12-28 (Phase 7 enforced on nas, nuc and ugreen):
+
+- **SSH through the IdP: confirmed by the owner.** opkssh is the final
+  design, no SSH CA.
+- **Ports reachable from the LAN** (`nmap -Pn -p- -T4`, TCP, from nuc as a
+  plain LAN client, nuc itself from nas):
+
+  | Host | Reachable from the LAN |
+  |---|---|
+  | nuc | 22, 8442 |
+  | ugreen | 22, 139, 445, 8442, 9443, 9999, 22000 |
+  | nas | 22, 80, 443, 139, 445, 3702, 7282, 8442, 22000 |
+
+  The first nas scan also found six Docker-published container ports past
+  enforce mode (11000 Nextcloud apache, 3054 Dockhand, 5801/5804 AIO GUIs,
+  3000 Immich-Kiosk, 7282): Docker DNATs published ports before INPUT.
+  #909 rejects the LAN on them in DOCKER-USER (`published_mode`), except
+  Syncthing 22000 and the AIO admin UI 7282 (break-glass); the rescan
+  matches the table. Ziti reaches the services on 127.0.0.1. Before
+  Phase 7 every listener on these hosts was reachable from the LAN.
+- **LAN throughput nas to ugreen:** not measured yet; the first try ran
+  next to the appdata backup sync (about 250 Mbit/s from nas) and spread
+  from 13 to 108 Mbit/s. To be re-run on an idle link. nuc and ugreen over
+  Ziti: 633 to 748 Mbit/s (7-day average of the iperf collector).
+
 ## Metrics
 
 Baselined in Phase 0 and re-measured at every gate.
