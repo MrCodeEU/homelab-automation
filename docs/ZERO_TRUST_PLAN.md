@@ -1110,8 +1110,9 @@ Progress, 2026-12-28 (Phase 7 enforced on nas, nuc and ugreen):
   first try next to the appdata backup sync (about 250 Mbit/s from nas)
   spread from 13 to 108 Mbit/s. nuc and ugreen over Ziti: 633 to 748
   Mbit/s (7-day average of the iperf collector).
-  The asymmetry is the Wi-Fi mesh uplink on nas's side (Repeater 6000 to
-  the FRITZ!Box; nas sends as slowly to nuc), not TCP: nas to ugreen with cubic gave 43-63
+  The asymmetry is the Wi-Fi mesh (nas sends as slowly to nuc; a 24 h
+  study on 2026-12-28/29 measured a constant ~200 from nas against ~280
+  to nas at every time of day, docs/HOME_NETWORK.md), not TCP: nas to ugreen with cubic gave 43-63
   Mbit/s at 410-630 ms RTT under load (a deep queue in front of a ~75
   Mbit/s link), BBR 73 Mbit/s at 110-210 ms, four parallel streams 56 in
   total. Powerline was tested and is slower (docs/HOME_NETWORK.md); the

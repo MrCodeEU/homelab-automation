@@ -23,15 +23,18 @@ services:
       - SPEEDTEST_OFFSET=45m
       - SPEEDTEST_HOST=nuc
       - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201,ugreen=127.0.0.1:15202
-      - SPEEDTEST_IPERF_INTERVAL=30m
-      # The Nuclei scan loads mljr from 23:00, the backups follow.
+      # 30m during the 24 h mesh study (2026-12-28), 1h since.
+      - SPEEDTEST_IPERF_INTERVAL=1h
+      # The Nuclei scan loads mljr 23:00-02:00, the backups follow
+      # 03:00-07:30 (cutoff, #912).
       - SPEEDTEST_IPERF_QUIET=23:00-07:30
       # nas's iperf3 (services/iperf3-nas) on its LAN address; nas's
-      # firewall lets nuc in on 5201. 30m for the 24 h study started
-      # 2026-12-28 (#810), then longer. No round 03:00-07:30: the night
-      # backups cross the same mesh.
+      # firewall lets nuc in on 5201. 30m for the 24 h study of
+      # 2026-12-28 (#810), 2h since: the medians did not move with the
+      # time of day (docs/HOME_NETWORK.md). No round 03:00-07:30: the
+      # night backups cross the same mesh.
       - SPEEDTEST_IPERF_LAN_TARGETS=nas=192.168.50.80:5201
-      - SPEEDTEST_IPERF_LAN_INTERVAL=30m
+      - SPEEDTEST_IPERF_LAN_INTERVAL=2h
       - SPEEDTEST_IPERF_LAN_QUIET=03:00-07:30
     logging:
       driver: json-file

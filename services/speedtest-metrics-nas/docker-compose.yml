@@ -26,7 +26,7 @@ services:
       - SPEEDTEST_INTERVAL=off
       - SPEEDTEST_IPERF_OFFSET=20m
       - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201
-      - SPEEDTEST_IPERF_INTERVAL=30m
+      - SPEEDTEST_IPERF_INTERVAL=1h
       - SPEEDTEST_IPERF_QUIET=23:00-07:30
     logging:
       driver: json-file
