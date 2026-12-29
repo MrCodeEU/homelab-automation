@@ -373,16 +373,18 @@ describe 'roles::caddy' do
         caddyfile = catalogue.resource('file', '/etc/caddy/Caddyfile.openvox-staging')[:content]
         expect(caddyfile).to include('api_key {env.CROWDSEC_BOUNCER_KEY}')
         expect(caddyfile).to include('appsec_url http://127.0.0.1:7422', 'appsec_fail_open', 'appsec_timeout 2s')
+        # appsec before Authelia's forward_auth, the mode header before appsec
+        expect(caddyfile).to include("order request_header before basic_auth\n    order appsec after request_header")
       end
 
       it 'opts vhosts in per catalog entry and fixes the mode server-side' do
         log = catalogue.resource('file', '/etc/caddy/conf.d.openvox-staging/appsec-log.caddy')[:content]
-        expect(log).to include("    request_header -X-Appsec-Mode\n    route {\n        appsec\n    }")
+        expect(log).to include("    request_header -X-Appsec-Mode\n    appsec\n")
         expect(log).not_to include('X-Appsec-Mode block')
 
         blk = catalogue.resource('file', '/etc/caddy/conf.d.openvox-staging/appsec-block.caddy')[:content]
         expect(blk).to include('request_header X-Appsec-Mode block')
-        expect(blk).to include('@appsec_inspect not path /upload/* /dav/*', 'route @appsec_inspect {')
+        expect(blk).to include('@appsec_inspect not path /upload/* /dav/*', 'appsec @appsec_inspect')
 
         other = catalogue.resource('file', '/etc/caddy/conf.d.openvox-staging/remote-https.caddy')[:content]
         expect(other).not_to include('route {')

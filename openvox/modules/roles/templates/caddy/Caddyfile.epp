@@ -34,6 +34,18 @@
         appsec_timeout 2s
     }
 
+    # AppSec inspects every request before the login, Authelia's
+    # forward_auth and basic_auth included, so probes against login-protected
+    # vhosts are seen and banned too. Caddy's default order runs those auth
+    # handlers first and request_header after them; the mode header
+    # (X-Appsec-Mode, set or stripped per vhost) has to be in place before
+    # appsec reads it, so request_header moves up as well. Only the mode
+    # header uses request_header (2026-12-29). Not done with route: a route
+    # around the auth handler would sort after handle blocks, and
+    # secobserve's handle /api/* would then skip the login.
+    order request_header before basic_auth
+    order appsec after request_header
+
 <% } -%>
     # Caddy's own messages (ACME, TLS, CrowdSec bouncer) and requests no
     # site logs itself (unknown hosts, the bare IP). Requests of sites with
