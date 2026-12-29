@@ -123,6 +123,8 @@ The custom release is pinned in three places that must be bumped together: mljr'
 
 **Order of directives.** Caddy runs `forward_auth` and `basicauth` before `route`, so AppSec inspects requests of authenticated vhosts only after Authelia let them through. Public, unauthenticated surface is inspected first; that is the surface that matters.
 
+**Since 2026-12-29: AppSec before the login.** The 16 Authelia vhosts in log-only (#870) saw no unauthenticated traffic in six days, while scanners sent them hundreds of `.env` and `.git` probes that only Authelia answered (302/401), without a CrowdSec ban. The global Caddyfile now sets `order request_header before basic_auth` and `order appsec after request_header`, and the vhosts use a bare `appsec` directive instead of `route { appsec }`. Checked with `caddy-crowdsec adapt` (v2.11.9): request_header, appsec, basic_auth, forward_auth, then `handle` blocks and the proxy. Wrapping the auth handler in a `route` instead would sort it after `handle` blocks and open secobserve's `handle /api/*` without a login. The Authelia vhosts get a fresh log-only week from 2026-12-29, as they see unauthenticated traffic for the first time.
+
 Next:
 
 1. Watch the log-only week: `cscli metrics show appsec`, alerts by rule and vhost, healthreport. Any rule that matches real traffic is tuned away with a `pre_eval` rule removal and written down here.

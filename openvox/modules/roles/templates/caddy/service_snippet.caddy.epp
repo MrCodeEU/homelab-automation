@@ -48,14 +48,10 @@
     request_header -X-Appsec-Mode
 <% } -%>
 <% if $appsec_exclude.empty { -%>
-    route {
-        appsec
-    }
+    appsec
 <% } else { -%>
     @appsec_inspect not path <%= $appsec_exclude.join(' ') %>
-    route @appsec_inspect {
-        appsec
-    }
+    appsec @appsec_inspect
 <% } -%>
 <% } -%>
 <% if $auth_type == 'basicauth' { -%>
