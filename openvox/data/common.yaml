@@ -468,6 +468,10 @@ services_catalog:
     description: "Strava session, activities and API"
     icon: "mdi:strava"
     caddy_auth: authelia
+    # Home Assistant cannot log in to Authelia; the gateway answers the API
+    # only with a bearer token (256 bit), the web page stays behind the login.
+    caddy_auth_bypass:
+      - /api/v3/*
     ziti_via_caddy: true
 
   - name: sure
