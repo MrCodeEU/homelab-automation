@@ -44,6 +44,12 @@
 -A HOMELAB-INPUT -i <%= $i %> -p <%= $pp[0] %> -m <%= $pp[0] %> --dport <%= $pp[1] %> -j <%= $verdict %>
 <% } -%>
 <% } -%>
+<%# Broadcast and multicast on a bridge (Syncthing's local discovery from the host network, 2026-12-29) is no new connection from a container and filled the log limit: dropped without a log line. -%>
+<% if $mode == 'enforce' { -%>
+-A HOMELAB-INPUT -i <%= $i %> -m pkttype ! --pkt-type unicast -j REJECT
+<% } else { -%>
+-A HOMELAB-INPUT -i <%= $i %> -m pkttype ! --pkt-type unicast -j RETURN
+<% } -%>
 -A HOMELAB-INPUT -i <%= $i %> -m conntrack --ctstate NEW -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "homelab-ctr: " --log-level 6
 <% if $mode == 'enforce' { -%>
 -A HOMELAB-INPUT -i <%= $i %> -j REJECT
