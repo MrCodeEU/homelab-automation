@@ -837,7 +837,7 @@ services_catalog:
     build_from_source: true
 
   - name: homepage
-    appsec: log
+    appsec: block
     backup_exempt: "homepage-data only holds the synced mljr-data copy; ./ziti is an enrollment identity (docs/DISASTER_RECOVERY.md)"
     enabled: true
     domain: "mljr.eu"
@@ -959,7 +959,7 @@ services_catalog:
     icon: "mdi:code-braces"
 
   - name: newsletter
-    appsec: log
+    appsec: block
     enabled: true
     domain: "newsletter.mljr.eu"
     port: 8087
@@ -1287,7 +1287,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: godrive-demo
-    appsec: log
+    appsec: block
     enabled: true
     domain: "godrive.mljr.eu"
     port: 3605
@@ -1297,7 +1297,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: service-template
-    appsec: log
+    appsec: block
     enabled: true
     domain: "template.mljr.eu"
     port: 8181
