@@ -43,7 +43,7 @@ of the house crosses two mesh hops (repeater -> FRITZ!Box -> repeater):
 
 | Flow | Path | Notes |
 |---|---|---|
-| nas <-> ugreen, nas <-> nuc | 6000 -> Box -> 3000 AX | 99 Mbit/s measured nas -> ugreen (iperf3, 2026-11-04, `ZERO_TRUST_INVENTORY.md`) |
+| nas <-> ugreen, nas <-> nuc | 6000 -> Box -> 3000 AX | about 200 from nas, 280 to nas (24 h study, see below) |
 | nas backup -> ugreen (rclone SFTP over Ziti) | 6000 -> Box -> 3000 AX | nightly around 04:00-05:00 |
 | nuc backup -> wd-mycloud (SMB, `wd-cloud` remote) | 3000 AX -> Box -> 6000 | ~83 Mbit/s around 03:30 |
 | Ziti link nas router <-> nuc router | 6000 -> Box -> 3000 AX | every nas vhost goes this way or via mljr |
@@ -56,7 +56,7 @@ the iperf3 tests nuc <-> ugreen, nas <-> wd-mycloud.
 ## Measured
 
 - Internet: about 300 down and 190-240 up (speedtest-metrics on nuc, December 2026).
-- nas -> ugreen across the mesh: 99 Mbit/s (2026-11-04).
+- nas -> ugreen across the mesh: 99 Mbit/s (2026-11-04); about 200 from nas and 280 to nas in the 24 h study below.
 - nuc <-> ugreen on the switch: 700-940 Mbit/s (iperf3 over Ziti; nuc's 1G port is the limit).
 
 ### Asymmetry and powerline tests, 2026-12-28
@@ -70,9 +70,10 @@ iperf3 direct on the LAN, 10 s runs, idle link:
 | nas -> ugreen | 65-77, later 157 | 50-53 |
 | nuc <-> ugreen | 940 both ways (switch) | - |
 
-- nas sends slowly to every host on the switch side, so the slow hop is
-  the 6000 -> Box uplink; ugreen is not involved. Internet downloads on
-  nuc (Box -> 3000 AX) reach about 300 Mbit/s.
+- nas sends slowly to every host on the switch side; ugreen is not
+  involved. These one-off values were low: the 24 h study below measured
+  about twice as much. Internet downloads on nuc (Box -> 3000 AX) reach
+  about 300 Mbit/s.
 - The Box's 2.4 GHz link to the repeaters stayed idle under load, and the
   upstream rates it shows per repeater are not throughput (single digits
   while 75 Mbit/s flowed). The 6000's 5 GHz link runs at 80 MHz, the
@@ -96,6 +97,30 @@ iperf3 direct on the LAN, 10 s runs, idle link:
 - Remaining option: a tri-band FRITZ!Repeater 6700 Pro (not released yet)
   in place of the 6000 or between it and the Box. A dual-band repeater in
   between halves airtime; the mesh never picks the 1200 AX there anyway.
+
+### 24 h study, 2026-12-28/29
+
+speedtest-metrics on nuc and ugreen ran iperf3 against nas on the LAN
+every 30 minutes (10 s each way, no round 03:00-07:30), 18:30 to 10:00.
+Medians in Mbit/s:
+
+| Path | 18-23 h | 00-03 h | 08-10 h |
+|---|---|---|---|
+| nas -> nuc | 185 | 229 | 202 |
+| nuc -> nas | 274 | 277 | 297 |
+| nas -> ugreen | 180 | 211 | 222 |
+| ugreen -> nas | 281 | 296 | 299 |
+| nuc <-> ugreen (switch, over Ziti) | 935 | - | 823 |
+
+- The asymmetry is constant: nas sends about 25 % slower than it
+  receives, in the evening, at night and in the morning. Household load
+  costs about 20 % in the evening, so the cause is the radio path, not
+  traffic.
+- Which hop is slow (6000 -> Box or Box -> 3000 AX) cannot be told from
+  these hosts: nothing that runs iperf3 is wired to the Box itself.
+- Single bad samples (49-74 Mbit/s) are rare, one or two a day.
+- Since 2026-12-29 the LAN round runs every 2 h and the Ziti round every
+  hour (Grafana: Network map and Speedtest dashboards).
 
 ## Incidents
 

@@ -27,11 +27,11 @@ services:
       - SPEEDTEST_INTERVAL=off
       - SPEEDTEST_IPERF_OFFSET=10m
       - SPEEDTEST_IPERF_TARGETS=mljr=127.0.0.1:15201
-      - SPEEDTEST_IPERF_INTERVAL=30m
+      - SPEEDTEST_IPERF_INTERVAL=1h
       - SPEEDTEST_IPERF_QUIET=23:00-07:30
       # nas's iperf3 (services/iperf3-nas); nas's firewall lets ugreen in on 5201
       - SPEEDTEST_IPERF_LAN_TARGETS=nas=192.168.50.80:5201
-      - SPEEDTEST_IPERF_LAN_INTERVAL=30m
+      - SPEEDTEST_IPERF_LAN_INTERVAL=2h
       - SPEEDTEST_IPERF_LAN_QUIET=03:00-07:30
     logging:
       driver: json-file
