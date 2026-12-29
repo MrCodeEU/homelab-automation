@@ -12,7 +12,7 @@
 # is https://strava.<domain>.
 services:
   glucava:
-    image: ghcr.io/mrcodeeu/glucava:0.10.0
+    image: ghcr.io/mrcodeeu/glucava:0.10.1
     container_name: ${COMPOSE_PROJECT_NAME:-glucava}
     restart: unless-stopped
     ports:
@@ -71,7 +71,7 @@ services:
         max-file: "3"
 
   gateway:
-    image: ghcr.io/mrcodeeu/strava-gateway:0.10.0
+    image: ghcr.io/mrcodeeu/strava-gateway:0.10.1
     container_name: strava-gateway
     restart: unless-stopped
     ports:
