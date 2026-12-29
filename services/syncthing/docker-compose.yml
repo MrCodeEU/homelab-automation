@@ -3,14 +3,19 @@ services:
     image: lscr.io/linuxserver/syncthing:latest@sha256:f48292008d25ac2322d009866166d26ef0fcd3ae9a469ddb6c3b19f9bedd51dc
     container_name: syncthing
     restart: unless-stopped
-    ports:
-      # GUI: sync.mljr.eu is proxied to nas:8384 by Caddy (Authelia in front).
-      - "${BIND_ADDR:-127.0.0.1}:8384:8384"
-      # Sync protocol, used directly by peers on the LAN (the nas firewall
-      # keeps 22000 open to the LAN, roles::nas_lan_firewall).
-      - "0.0.0.0:22000:22000/tcp"
-      - "0.0.0.0:22000:22000/udp"
-      - "0.0.0.0:21027:21027/udp"
+    # Host network like syncthing-ugreen (since 2026-12-29, #810). With a
+    # published 21027/udp, the peers' broadcast announcements reached the
+    # container through docker-proxy with the bridge gateway as source, so
+    # Syncthing recorded 172.28.0.1:22000 as their address and dialled it
+    # about 1,950 times an hour; the LAN firewall dropped every try, and the
+    # log lines used up homelab-ctr's rate limit on nas.
+    # GUI: the image binds 0.0.0.0:8384; sync.mljr.eu reaches it over Ziti
+    # (Caddy, Authelia in front). The nas host firewall keeps 8384 closed to
+    # the LAN and opens 22000/tcp+udp and 21027/udp (roles::nas_lan_firewall).
+    # NAT traversal is off in config.xml (natEnabled false, set 2026-12-29
+    # with `syncthing cli config options nat-enabled set false`): the ports
+    # need no router mapping, and the FRITZ!Box answered its NAT-PMP queries.
+    network_mode: host
     environment:
       - TZ=${TZ:-Europe/Vienna}
       - PUID=99

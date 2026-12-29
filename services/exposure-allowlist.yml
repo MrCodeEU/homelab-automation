@@ -41,6 +41,8 @@ host_network:
     reason: Measures ugreen's own link (LAN to nas); reaches iperf3-mljr and VictoriaMetrics through ziti-proxy-ugreen on loopback.
   - service: syncthing-ugreen/syncthing
     reason: Syncthing's LAN discovery and relays expect the host's real network.
+  - service: syncthing/syncthing
+    reason: Syncthing's LAN discovery expects the host's real network; through a bridge, peers' announcements arrived from the gateway address.
   - service: ziti-console/ziti-console
     reason: Proxies the controller's admin listener on mljr's loopback.
   - service: ziti-controller/ziti-controller
@@ -95,8 +97,6 @@ non_loopback_port:
     reason: AIO admin UI on nas's LAN address only (break-glass LAN access reaches it).
   - service: photon/photon
     reason: On the docker0 gateway 172.17.0.1, for Dawarich's containers and nas itself, not the LAN.
-  - service: syncthing/syncthing
-    reason: Sync protocol and local discovery for LAN peers (ugreen, phones).
   - service: ziti-proxy-nas/ziti-proxy-nas
     reason: On the docker0 gateway 172.17.0.1 for Dockhand (default bridge) to reach Hawser on nuc and mljr.
 
