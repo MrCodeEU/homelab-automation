@@ -394,6 +394,7 @@ authelia_oidc_clients:
 
 services_catalog:
   - name: authelia
+    appsec: log
     enabled: true
     domain: "auth.mljr.eu"
     port: 9091
@@ -427,6 +428,7 @@ services_catalog:
     caddy_auth: authelia
 
   - name: nocturne
+    appsec: log
     enabled: true
     domain: "nc.mljr.eu"
     port: 8093
@@ -436,6 +438,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: glucava
+    appsec: log
     enabled: true
     domain: "glucava.mljr.eu"
     port: 8095
@@ -446,6 +449,7 @@ services_catalog:
     ziti_via_caddy: true
 
   - name: sure
+    appsec: log
     enabled: true
     domain: "sure.mljr.eu"
     port: 8097
@@ -594,6 +598,7 @@ services_catalog:
       loki: 3100
 
   - name: ntfy
+    appsec: log
     enabled: true
     domain: "ntfy.mljr.eu"
     port: 2586
@@ -704,6 +709,7 @@ services_catalog:
     icon: "mdi:router-network"
 
   - name: homeassistant
+    appsec: log
     enabled: true
     managed: false
     domain: "home.mljr.eu"
@@ -781,6 +787,7 @@ services_catalog:
       lapi: 8088
 
   - name: csp-reports
+    appsec: log
     enabled: true
     domain: "csp.mljr.eu"
     # Kuma probes this path: the collector 404s on "/" (POST-only endpoints).
@@ -902,6 +909,10 @@ services_catalog:
       - /api/send
 
   - name: forgejo
+    appsec: log
+    # Git over HTTP carries binary pack data, which the rules would read as
+    # text; the repo pages and the API stay inspected.
+    appsec_exclude_paths: ['*/git-upload-pack', '*/git-receive-pack']
     enabled: true
     domain:
       - "git.mljr.eu"
@@ -1216,6 +1227,7 @@ services_catalog:
     icon: "mdi:clipboard-list"
 
   - name: dawarich
+    appsec: log
     enabled: true
     managed: true
     domain: "dawarich.mljr.eu"
