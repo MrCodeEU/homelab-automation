@@ -41,6 +41,8 @@ describe 'roles::lan_firewall' do
       expect(v4).to include('-A HOMELAB-INPUT -i docker0 -j RETURN')
       expect(v4).not_to include('REJECT')
       expect(v4.index('--dport 8442 -j RETURN')).to be < v4.index('-j LOG --log-prefix "homelab-ctr: "')
+      # bridge broadcast/multicast leaves without a log line, before the LOG rule
+      expect(v4.index('-i br-+ -m pkttype ! --pkt-type unicast')).to be < v4.index('-i br-+ -m conntrack --ctstate NEW -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "homelab-ctr: "')
     end
 
     context 'in enforce mode' do
