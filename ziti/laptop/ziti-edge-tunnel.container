@@ -24,7 +24,7 @@ After=network-online.target systemd-resolved.service
 
 [Container]
 # 1.18.7.2, the latest non-prerelease
-Image=docker.io/openziti/ziti-edge-tunnel@sha256:2a103bdd5d242bccd7627e7b860bd37d0c49758b3f2dcda4cc7003c027910c38
+Image=docker.io/openziti/ziti-edge-tunnel@sha256:83b4175d3e0eaf3689d8d671c17a644e7008cc75189fdbef13430c5383d3b03c
 ContainerName=ziti-edge-tunnel
 Network=host
 AddDevice=/dev/net/tun
