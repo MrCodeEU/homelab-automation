@@ -230,6 +230,7 @@ ntfy_topic_whitelist:
   - uptime
   - homelab-health
   - backup
+  - glucava
 
 # Anonymous read-write on every topic in ntfy_topic_whitelist. Off since
 # the cutover on 2026-12-26 (#810 ntfy hardening): every publisher and
@@ -277,6 +278,12 @@ ntfy_users:
     # Unraid notification agent, backup-content.sh, auto-media-sort
     write: [Unraid, backup, image-sort]
     tokens: [nas]
+  glucava:
+    # Glucava's own notifications (glucose alerts, sync errors) on nuc. The
+    # token is set in Glucava's settings UI, not rendered from the repo, so
+    # it lives only in mljr's eyaml.
+    write: [glucava]
+    tokens: [nuc]
 
 # OIDC clients registered in Authelia (roles::authelia renders them into
 # identity_providers.oidc). secret_digest is a pbkdf2 hash of a random
