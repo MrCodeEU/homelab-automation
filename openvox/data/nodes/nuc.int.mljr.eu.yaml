@@ -166,13 +166,14 @@ roles::lan_firewall::egress_exceptions: ['icmp', 'tcp:8442']
 # gateway, where nothing listens.
 roles::nas_lan_firewall::mode: 'enforce'
 # The LAN to Docker-published ports on nas (Phase 8 port scan 2026-12-28,
-# owner decision): only Syncthing's sync port and the Nextcloud AIO admin
-# UI (break-glass) stay reachable. Rejected: Nextcloud's apache 11000
+# owner decision): only the Nextcloud AIO admin UI (break-glass) stays
+# reachable. Syncthing's sync port was here until 2026-12-29; Syncthing now
+# runs on the host network, so HOMELAB-INPUT's 22000 rule covers it. Rejected: Nextcloud's apache 11000
 # (plain HTTP past Caddy and CrowdSec), Dockhand 3054, the AIO
 # container-management and borgbackup-viewer GUIs 5804/5801 and
 # Immich-Kiosk 3000; Ziti reaches all of them on 127.0.0.1.
 roles::nas_lan_firewall::published_mode: 'enforce'
-roles::nas_lan_firewall::published_exceptions: ['tcp:22000', 'udp:22000', 'tcp:7282']
+roles::nas_lan_firewall::published_exceptions: ['tcp:7282']
 roles::nas_lan_firewall::egress_mode: 'enforce'
 roles::nas_lan_firewall::source_rules:
   - 'tcp:80@192.168.50.0/24'
