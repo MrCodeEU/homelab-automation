@@ -2,21 +2,30 @@
 # https://github.com/MrCodeEU/glucava
 #
 # The image tag is pinned on purpose (env.epp forces IMAGE_TAG=latest for
-# every service). To upgrade, change the tag here and run
+# every service). To upgrade, change both tags here (same release) and run
 # `make sync-openvox-services`.
 #
 # GLUCAVA_ADMIN_* and GLUCAVA_DEXCOM_* / GLUCAVA_SMTP_* only seed settings
 # on the first start; afterwards edit them in the web UI.
+#
+# strava-gateway holds the Strava session; glucava only calls it. Its web page
+# is https://strava.<domain>.
 services:
   glucava:
-    image: ghcr.io/mrcodeeu/glucava:0.9.9
+    image: ghcr.io/mrcodeeu/glucava:0.10.0
     container_name: ${COMPOSE_PROJECT_NAME:-glucava}
     restart: unless-stopped
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8095:8090"
     volumes:
       - glucava-data:/data
+    depends_on:
+      gateway:
+        condition: service_healthy
     environment:
+      GLUCAVA_GATEWAY_URL: http://gateway:8091
+      GLUCAVA_GATEWAY_TOKEN: ${GATEWAY_WRITE_TOKEN:?}
+      GLUCAVA_GATEWAY_PUBLIC_URL: https://strava.${DOMAIN:-mljr.eu}/strava
       TZ: ${TZ:-Europe/Vienna}
       HOME: /tmp
       GLUCAVA_ADMIN_EMAIL: ${GLUCAVA_ADMIN_EMAIL:?}
@@ -61,6 +70,43 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  gateway:
+    image: ghcr.io/mrcodeeu/strava-gateway:0.10.0
+    container_name: strava-gateway
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8110:8091"
+    volumes:
+      - strava-gateway-data:/data
+    environment:
+      TZ: ${TZ:-Europe/Vienna}
+      HOME: /tmp
+      # Shared with glucava. The web page's password is chosen on first run.
+      GATEWAY_WRITE_TOKEN: ${GATEWAY_WRITE_TOKEN:?}
+      # Caddy over Ziti, as for glucava above.
+      GATEWAY_TRUSTED_PROXIES: 172.16.0.0/12
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "strava-gateway", "healthcheck"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   glucava-data:
     name: glucava-data
+  strava-gateway-data:
+    name: strava-gateway-data

@@ -419,8 +419,11 @@ class roles::backup (
     # hook; a copy torn by a commit mid-copy is recovered by SQLite from the
     # WAL on first open. Stored credentials are encrypted with
     # vault_glucava_secret_key (nuc eyaml), which this backup does not contain.
+    # strava-gateway-data: the gateway's synced activities, password and
+    # encrypted Strava cookies. It could be rebuilt, at the price of a new
+    # sign-in and days of backfill.
     'glucava' => {
-      'volumes'         => ['glucava-data'],
+      'volumes'         => ['glucava-data', 'strava-gateway-data'],
       'critical'        => true,
       'history_volumes' => ['glucava-data'],
     },

@@ -448,6 +448,21 @@ services_catalog:
     backup_critical: true
     ziti_via_caddy: true
 
+  # strava-gateway, the second container of services/glucava: its own vhost,
+  # nothing deploys it on its own. It holds a signed-in Strava session, so
+  # Authelia sits in front of its own login.
+  - name: strava-gateway
+    appsec: log
+    enabled: true
+    managed: false
+    domain: "strava.mljr.eu"
+    port: 8110
+    host: nuc
+    description: "Strava session, activities and API"
+    icon: "mdi:strava"
+    caddy_auth: authelia
+    ziti_via_caddy: true
+
   - name: sure
     appsec: log
     enabled: true

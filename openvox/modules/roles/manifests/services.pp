@@ -168,6 +168,7 @@ class roles::services (
       'dexcom_password'   => lookup('vault_glucava_dexcom_password', { 'default_value' => '' }),
       'smtp_username'     => lookup('vault_glucava_smtp_username', { 'default_value' => '' }),
       'smtp_password'     => lookup('vault_glucava_smtp_password', { 'default_value' => '' }),
+      'gateway_write_token' => lookup('vault_glucava_gateway_write_token', { 'default_value' => '' }),
     },
     'paperless-mail-export' => {
       'api_key' => lookup('vault_mailarchiver_api_key', { 'default_value' => '' }),
