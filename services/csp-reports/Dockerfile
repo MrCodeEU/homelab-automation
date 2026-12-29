@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Long-running HTTP service (unlike healthreport/backup-dashboard-collect's
 # one-shot batch jobs) - needs a real healthcheck for docker compose /
